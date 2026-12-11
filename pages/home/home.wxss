@@ -1630,6 +1630,7 @@
 }
 
 .ai-bot.is-paused,
-.ai-bot.is-paused * {
+.ai-bot.is-paused view,
+.ai-bot.is-paused text {
   animation-play-state: paused !important;
 }

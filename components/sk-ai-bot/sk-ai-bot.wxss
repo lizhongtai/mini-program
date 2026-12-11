@@ -257,6 +257,7 @@
 }
 
 .sb.is-paused,
-.sb.is-paused * {
+.sb.is-paused view,
+.sb.is-paused text {
   animation-play-state: paused !important;
 }
