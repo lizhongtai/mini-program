@@ -1,0 +1,1282 @@
+/* ═══════════ 学员档案分析 · 暖手账视觉与动效 ═══════════
+   扫描态与结果态统一采用暖色手账纸面语言（纸纹 + 朱红书眉 + 墨线硬投影），
+   消除旧版黑盒扫描切换浅色报告时的视觉割裂，全部颜色走主题令牌。 */
+
+.an-wrap {
+  padding-bottom: 32px;
+}
+
+/* ══════ 结果态阶梯入场 ══════ */
+.an-in {
+  animation: an-rise .42s var(--ease) both;
+}
+
+.an-in-1 { animation-delay: 0ms; }
+.an-in-2 { animation-delay: 70ms; }
+.an-in-3 { animation-delay: 140ms; }
+.an-in-4 { animation-delay: 210ms; }
+.an-in-5 { animation-delay: 280ms; }
+
+@keyframes an-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ══════ 扫描态：暖色手账多维扫描罗盘 ══════ */
+.an-scan-card {
+  position: relative;
+  overflow: hidden;
+  margin-top: 8px;
+  padding: 16px 16px 18px;
+  border-radius: 14px;
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(180deg,
+    var(--sk-paper-line) 0 1px, transparent 1px 26px);
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  animation: an-rise .32s var(--ease) both;
+}
+
+/* 顶边朱红书眉：与结果报告卡 .an-report 保持同一笔法，切态自然过渡 */
+.an-scan-card:before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  top: 0;
+  height: 4px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, transparent, var(--sk-red-solid) 12%, transparent 72%);
+  pointer-events: none;
+}
+
+/* 柔和扫光带：自上而下轻扫纸面 */
+.an-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sk-red-line), transparent);
+  opacity: .55;
+  pointer-events: none;
+  animation: an-scan-beam 3.2s linear infinite;
+}
+
+@keyframes an-scan-beam {
+  0% { transform: translateY(-4px); opacity: 0; }
+  12% { opacity: .6; }
+  88% { opacity: .6; }
+  100% { transform: translateY(420px); opacity: 0; }
+}
+
+.an-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.an-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--sk-green-fill);
+}
+
+.an-dot.work {
+  background: var(--sk-red-solid);
+  box-shadow: 0 0 0 3px var(--sk-red-soft);
+  animation: an-blink 1.15s ease-in-out infinite;
+}
+
+@keyframes an-blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .45; transform: scale(.86); }
+}
+
+.an-head-t {
+  font-family: var(--sk-kai);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .8px;
+  color: var(--ink);
+}
+
+.an-head-r {
+  margin-left: auto;
+  font-family: 'DIN Alternate', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--sk-red-text);
+  letter-spacing: .4px;
+}
+
+/* 中央手账多维罗盘 */
+.an-compass {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  margin: 16px auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.an-ring {
+  position: absolute;
+  border-radius: 50%;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.an-ring.r1 {
+  width: 144px;
+  height: 144px;
+  border: 1.5px dashed var(--sk-x-line-ink-22);
+  animation: an-spin 20s linear infinite;
+}
+
+.an-ring.r2 {
+  width: 108px;
+  height: 108px;
+  border: 1.2px dotted var(--sk-red-line);
+  animation: an-spin-rev 14s linear infinite;
+}
+
+.an-ring.r3 {
+  width: 78px;
+  height: 78px;
+  border: 1px solid var(--sk-yellow-line);
+  background: var(--sk-yellow-soft);
+  animation: an-breathe 2.4s ease-in-out infinite;
+}
+
+/* 柔和扫描扇形 */
+.an-sweep {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 72px;
+  height: 144px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--sk-red-soft), transparent 88%);
+  clip-path: polygon(0 50%, 100% 12%, 100% 88%);
+  pointer-events: none;
+  animation: an-spin 2.8s linear infinite;
+}
+
+@keyframes an-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes an-spin-rev {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes an-breathe {
+  0%, 100% { transform: scale(.96); opacity: .65; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+/* 四维方位小纸签 */
+.an-axis {
+  position: absolute;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--sk-warm-4);
+  border: 1px solid var(--sk-x-line-ink-20);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  letter-spacing: .4px;
+  line-height: 1.45;
+  z-index: 2;
+}
+
+.an-axis.n { top: 0; left: 50%; transform: translateX(-50%); }
+.an-axis.s { bottom: 0; left: 50%; transform: translateX(-50%); }
+.an-axis.e { right: -4px; top: 50%; transform: translateY(-50%); }
+.an-axis.w { left: -4px; top: 50%; transform: translateY(-50%); }
+
+/* 罗盘中心机器人徽章 */
+.an-compass-core {
+  position: relative;
+  z-index: 3;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 五步流水线 */
+.an-steps {
+  position: relative;
+  margin-top: 12px;
+  padding: 4px 0;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.an-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  padding: 0 8px;
+  margin-top: 2px;
+  border-radius: 7px;
+  transition: background .25s var(--ease);
+}
+
+.an-step.run {
+  background: var(--sk-yellow-soft);
+}
+
+.an-step-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.4px solid var(--ink3);
+  box-sizing: border-box;
+  transition: background .25s, border-color .25s, transform .25s;
+}
+
+.an-step.run .an-step-dot {
+  border-color: var(--sk-red-solid);
+  background: var(--sk-red-face);
+  box-shadow: 0 0 0 3px var(--sk-red-soft);
+  animation: an-pulse 1.1s ease-in-out infinite;
+}
+
+.an-step.done .an-step-dot {
+  background: var(--sk-green-fill);
+  border-color: var(--sk-green-fill);
+}
+
+@keyframes an-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.38); opacity: .55; }
+}
+
+.an-step-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  letter-spacing: .2px;
+  transition: color .25s;
+}
+
+.an-step.run .an-step-t {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.an-step.done .an-step-t {
+  color: var(--ink2);
+}
+
+.an-step-v {
+  flex: none;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--sk-green-text);
+}
+
+/* 暖纸进度条 */
+.an-prog {
+  position: relative;
+  margin-top: 12px;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--sk-x-fill-ink-10);
+  overflow: hidden;
+}
+
+.an-prog-i {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--sk-yellow-text), var(--sk-red-solid));
+  transition: width .52s var(--ease);
+}
+
+.an-scan-label {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+}
+
+/* 错误态机器人 */
+.an-err-bot {
+  margin-bottom: 10px;
+}
+
+.an-retry {
+  margin-top: 16px;
+  min-height: 44px;
+  padding: 12px 22px;
+}
+
+/* ══════ 1. 学员档案条 ══════ */
+.an-stu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 14px 14px 18px;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-22);
+  border-radius: 12px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  overflow: hidden;
+}
+
+.an-stu:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--sk-red-solid);
+}
+
+.an-ava {
+  position: relative;
+  width: 66px;
+  height: 72px;
+  flex-shrink: 0;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-22);
+  border-radius: 3px;
+  padding: 4px;
+  transform: rotate(-2deg);
+  box-sizing: border-box;
+}
+
+.an-ava-tape {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 26px;
+  height: 10px;
+  margin-left: -13px;
+  background: var(--sk-yellow-soft-2);
+  border-left: 1px dashed var(--sk-x-line-ink-20);
+  border-right: 1px dashed var(--sk-x-line-ink-20);
+  transform: rotate(-3deg);
+  z-index: 2;
+}
+
+.an-ava-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 1.5px solid var(--sk-x-line-ink-20);
+  border-radius: 2px;
+  background: var(--sk-warm);
+}
+
+.an-ava-ph {
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--sk-x-line-ink-20);
+  border-radius: 2px;
+  background: linear-gradient(160deg, var(--sk-warm), var(--sk-warm-7));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-kai);
+  font-size: 28px;
+  color: var(--ink);
+}
+
+.an-stu-l {
+  flex: 1;
+  min-width: 0;
+}
+
+.an-name {
+  font-family: var(--sk-kai);
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.an-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.an-tag {
+  max-width: 132px;
+  padding: 1px 7px;
+  border: 1.2px solid var(--sk-x-line-ink-22);
+  border-radius: 5px;
+  background: var(--sk-warm-4);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.an-no {
+  margin-top: 5px;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.an-stamp {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--sk-red-solid);
+  border-radius: 50%;
+  color: var(--sk-red-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  letter-spacing: .5px;
+  transform: rotate(-12deg);
+}
+
+.an-stamp:before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 3px;
+  bottom: 3px;
+  border: 1px solid var(--sk-red-solid);
+  border-radius: 50%;
+  opacity: .45;
+}
+
+/* ══════ 2. 体检报告卡 ══════ */
+.an-report {
+  position: relative;
+  overflow: hidden;
+  margin-top: 14px;
+  padding: 14px 15px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(180deg,
+    var(--sk-paper-line) 0 1px, transparent 1px 26px);
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+}
+
+.an-report:before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  top: 0;
+  height: 4px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, transparent, var(--sk-red-solid) 12%, transparent 72%);
+  pointer-events: none;
+}
+
+.rp-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* 朱红小方章：带落印微弹 */
+.rp-seal {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: var(--sk-red-solid);
+  color: var(--sk-on-red);
+  border-radius: 4px;
+  font-family: var(--sk-kai);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-4deg);
+  box-shadow: 1.5px 2px 0 var(--sk-shadow-weak);
+  animation: an-stamp .46s var(--spring) .16s both;
+}
+
+@keyframes an-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.65) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(.92) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+
+.rp-head-t {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: var(--ink);
+}
+
+.rp-head-r {
+  margin-left: auto;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  color: var(--ink3-text);
+}
+
+/* ── 主指标 ── */
+.rp-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.rp-hero-l {
+  flex: 1;
+  min-width: 0;
+}
+
+.rp-k {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--ink3-text);
+}
+
+.rp-num {
+  margin-top: 2px;
+  font-family: 'DIN Alternate', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 38px;
+  line-height: 1.02;
+  letter-spacing: -.5px;
+  color: var(--ink);
+}
+
+.rp-num.sm {
+  font-size: 24px;
+  letter-spacing: -.2px;
+}
+
+.rp-unit {
+  font-size: 11px;
+  font-weight: 800;
+  margin-left: 2px;
+  color: var(--ink3-text);
+  vertical-align: 1.05em;
+}
+
+.rp-hero-r {
+  flex: none;
+  text-align: right;
+  padding-bottom: 3px;
+}
+
+.rp-verdict {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .6px;
+}
+
+.rp-verdict.ok {
+  color: var(--sk-green-text);
+  background: var(--sk-green-face);
+  border-color: var(--sk-green-line);
+}
+
+.rp-verdict.warn {
+  color: var(--sk-yellow-text-2);
+  background: var(--sk-yellow-face);
+  border-color: var(--sk-yellow-line);
+}
+
+.rp-verdict.bad {
+  color: var(--sk-red-text);
+  background: var(--sk-red-face);
+  border-color: var(--sk-red-line);
+}
+
+.rp-verdict.none {
+  color: var(--ink3-text);
+  background: transparent;
+  border-color: var(--sk-x-line-ink-22);
+}
+
+.rp-sub {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+/* ── 十格尺：逐格递进亮起 ── */
+.rp-scale {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.rp-scale-i {
+  flex: 1;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--sk-x-fill-ink-10);
+  transform: scaleY(.82);
+  transition: background .32s var(--ease), transform .32s var(--spring);
+}
+
+.rp-scale-i.on {
+  transform: scaleY(1);
+}
+
+.rp-scale-i.on.g { background: var(--sk-green-fill); }
+.rp-scale-i.on.y { background: var(--sk-yellow-text); }
+.rp-scale-i.on.r { background: var(--sk-red-fill); }
+
+.rp-scale-x {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--sk-line-strong);
+}
+
+/* ── 四态统计格 ── */
+.rp-cells {
+  position: relative;
+  display: flex;
+  margin-top: 12px;
+  padding: 9px 0;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+  border-bottom: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.rp-cell {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.rp-cell + .rp-cell {
+  border-left: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.rp-cell-v {
+  font-family: 'DIN Alternate', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.rp-cell-v.g { color: var(--sk-green-text); }
+.rp-cell-v.y { color: var(--sk-yellow-text-2); }
+.rp-cell-v.r { color: var(--sk-red-text); }
+.rp-cell-v.n { color: var(--ink3-text); }
+
+.rp-cell-k {
+  margin-top: 2px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+}
+
+/* ── 副指标两列 ── */
+.rp-row2 {
+  position: relative;
+  display: flex;
+  margin-top: 12px;
+}
+
+.rp-cell2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.rp-cell2 + .rp-cell2 {
+  padding-left: 14px;
+  border-left: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.rp-num.sm .rp-unit {
+  vertical-align: .85em;
+}
+
+.rp-bar {
+  position: relative;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--sk-x-fill-ink-10);
+  overflow: hidden;
+}
+
+.rp-bar-i {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink2);
+  transition: width .68s var(--ease);
+}
+
+.rp-bar-i.amber {
+  background: var(--sk-yellow-text);
+}
+
+.rp-bar-i.ink {
+  background: var(--ink2);
+}
+
+.rp-cell2 .rp-sub {
+  margin-top: 5px;
+}
+
+/* ── 当前状态 + 近期出勤脉络柱状图 ── */
+.rp-trend {
+  position: relative;
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.rp-trend-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rp-trend-t {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--ink3-text);
+}
+
+.rp-trend-m {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+.rp-stats {
+  display: flex;
+  margin-top: 10px;
+}
+
+.rp-stat {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.rp-stat + .rp-stat {
+  border-left: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.rp-stat-v {
+  font-family: 'DIN Alternate', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 18px;
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.rp-stat-u {
+  margin-left: 2px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink3-text);
+}
+
+.rp-stat-k {
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+}
+
+/* 近期出勤脉络迷你柱状图 */
+.rp-pulse {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--sk-x-line-ink-14);
+}
+
+.rp-pulse-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rp-pulse-t {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  color: var(--ink3-text);
+}
+
+.rp-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rp-lg {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.rp-lg.g { background: var(--sk-green-face); color: var(--sk-green-text); }
+.rp-lg.y { background: var(--sk-yellow-face); color: var(--sk-yellow-text-2); }
+.rp-lg.b { background: var(--sk-blue-face); color: var(--sk-blue-text); }
+.rp-lg.r { background: var(--sk-red-face); color: var(--sk-red-text); }
+
+.rp-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 54px;
+  margin-top: 8px;
+  padding: 4px 2px 0;
+}
+
+.rp-bar-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.rp-bar-track {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--sk-x-fill-ink-10);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.rp-bar-v {
+  width: 100%;
+  border-radius: 4px 4px 2px 2px;
+  transition: height .52s var(--spring);
+}
+
+.rp-bar-v.g { background: var(--sk-green-fill); }
+.rp-bar-v.y { background: var(--sk-yellow-text); }
+.rp-bar-v.b { background: var(--sk-blue-fill); }
+.rp-bar-v.r { background: var(--sk-red-fill); }
+
+.rp-bars-x {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+/* 口径脚注 */
+.rp-note {
+  position: relative;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+  font-size: 9.5px;
+  line-height: 1.6;
+  color: var(--ink3-text);
+}
+
+/* ══════ 3. AI 教学解读卡 ══════ */
+.an-card {
+  position: relative;
+  margin-top: 14px;
+  padding: 14px 16px 15px;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  border-radius: 12px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+}
+
+.an-card-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.an-card-bot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.an-card-t {
+  font-family: var(--sk-kai);
+  font-size: 15.5px;
+  color: var(--ink);
+  letter-spacing: .5px;
+}
+
+.an-card-rule {
+  flex: 1;
+  height: 0;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.an-sum {
+  margin-top: 11px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--sk-red-solid);
+  background: var(--sk-warm-3);
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--ink);
+}
+
+/* 风险与建议柔色分区 */
+.an-li-box {
+  margin-top: 11px;
+  padding: 10px 12px 9px;
+  border-radius: 9px;
+  border: 1px dashed var(--sk-x-line-ink-16);
+}
+
+.an-li-box.risk {
+  background: var(--sk-red-soft);
+  border-color: var(--sk-red-line-light);
+}
+
+.an-li-box.act {
+  background: var(--sk-green-face);
+  border-color: var(--sk-green-line-light);
+}
+
+.an-li-h {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .8px;
+  color: var(--ink3-text);
+}
+
+.an-li-h.risk { color: var(--sk-red-text); }
+.an-li-h.act { color: var(--sk-green-text); }
+
+.an-li {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px dashed var(--sk-x-line-ink-14);
+}
+
+.an-li:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.an-li-n {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1.2px solid var(--sk-red-line-light);
+  background: var(--card);
+  color: var(--sk-red-text);
+  font-size: 10.5px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.an-li.act .an-li-n {
+  border-color: var(--sk-green-line);
+  color: var(--sk-green-text);
+}
+
+.an-li-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--ink);
+}
+
+.an-fallback {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink3-text);
+}
+
+/* 底部双按钮栏：复制解读 + 重新分析 */
+.an-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.an-act {
+  flex: 1;
+  box-sizing: border-box;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  color: var(--ink);
+  transition: transform .12s var(--ease), box-shadow .12s var(--ease);
+}
+
+.an-act.copy {
+  background: var(--sk-yellow-face);
+}
+
+.an-act.again {
+  background: var(--paper);
+}
+
+.an-act--h {
+  transform: translateY(1px);
+  opacity: .88;
+  box-shadow: 1px 1px 0 var(--sk-shadow-weak);
+}
+
+/* ══════ 4 & 5. 课程与课堂反馈 ══════ */
+.an-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 2px 8px;
+}
+
+.an-sec-t {
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  color: var(--ink2);
+  letter-spacing: .5px;
+}
+
+.an-sec-r {
+  flex: 1;
+  height: 0;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.an-course {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  margin-bottom: 8px;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-22);
+  border-radius: 10px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+}
+
+.an-course-l {
+  flex: 1;
+  min-width: 0;
+}
+
+.an-course-n {
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.an-course-s {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+.an-course-bar {
+  margin-top: 7px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--sk-x-fill-ink-10);
+  overflow: hidden;
+}
+
+.an-course-bar-i {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink2);
+  transition: width .68s var(--ease);
+}
+
+.an-course-bar-i.low {
+  background: var(--red);
+}
+
+.an-course-r {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--sk-kai);
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.an-course-r.low {
+  color: var(--sk-red-text);
+}
+
+.an-course-u {
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  margin-left: 2px;
+}
+
+.an-fb {
+  padding: 11px 14px;
+  margin-bottom: 8px;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-22);
+  border-radius: 10px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+}
+
+.an-fb-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.an-fb-t {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: .3px;
+}
+
+.an-fb-stars {
+  display: flex;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.an-fb-star {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--sk-line-strong);
+}
+
+.an-fb-star.on {
+  color: var(--red);
+}
+
+.an-fb-c {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .an-in,
+  .an-scan-card,
+  .an-scan-beam,
+  .an-dot.work,
+  .an-ring.r1,
+  .an-ring.r2,
+  .an-ring.r3,
+  .an-sweep,
+  .an-step.run .an-step-dot,
+  .rp-seal {
+    animation: none;
+  }
+
+  .rp-scale-i,
+  .rp-bar-i,
+  .rp-bar-v,
+  .an-course-bar-i,
+  .an-prog-i {
+    transition: none;
+  }
+}

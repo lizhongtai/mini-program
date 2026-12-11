@@ -1,0 +1,117 @@
+<page-meta page-style="{{resolved ? 'overflow:hidden;' : ''}}"></page-meta>
+<sk-theme>
+<sk-shell title="扫码签到" back="{{true}}" backEvent="{{true}}" bindback="onShellBack">
+  <view slot="actions" class="tb-acts">
+    <view class="tb-ic wide" hover-class="tb-ic--h" bindtap="goSchedule">课表</view>
+  </view>
+
+  <!-- 老师：生成签到码 -->
+  <block wx:if="{{role === 'teacher'}}">
+    <view class="sk-ht page-t">点名，<view class="em">扫一个码</view></view>
+    <view class="greet-sub">选一节课生成签到口令，或停用当前口令</view>
+
+    <block wx:if="{{qr}}">
+      <view class="sk-card qr-card">
+        <view class="sk-tape qr-tape"></view>
+        <view class="qr-hd">
+          <text class="qr-course">{{qr.course}}</text>
+          <text class="sk-tag r">有效期 5 分钟</text>
+        </view>
+        <view class="qr-time">{{qr.time}}</view>
+
+        <!-- 真二维码：绘制后导出图片，销毁原生 canvas 避免真机层级穿透过期遮罩 -->
+        <view class="qr-box">
+          <canvas wx:if="{{!qrImage}}" style="width: {{qrSize}}px; height: {{qrSize}}px;" canvas-id="qrCanvas"></canvas>
+          <image wx:if="{{qrImage}}" src="{{qrImage}}" mode="aspectFit" style="width: {{qrSize}}px; height: {{qrSize}}px;"></image>
+          <view wx:if="{{qr.expired}}" class="qr-mask">
+            <text class="qr-mask-t">签到码已过期</text>
+            <text class="qr-mask-s">重新点一节课即可生成新的</text>
+          </view>
+        </view>
+        <view class="qr-left">{{qr.expired ? '已失效' : '剩 ' + (qr.leftMin || 0) + ' 分 ' + (qr.leftSec || 0) + ' 秒'}}</view>
+        <view class="qr-hint">让学生打开「扫码签到」扫这个码</view>
+        <view class="qr-acts">
+          <view class="sk-btn" hover-class="sk-btn--h" bindtap="refreshQr">刷新</view>
+          <view class="sk-btn solid" hover-class="sk-btn--h" bindtap="disableQr">停用签到码</view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="sk-lbl">进行中的课 <text class="sm">点一节课生成签到码</text></view>
+
+      <view wx:if="{{loading}}" class="sk-empty"><text class="t">正在读今天的课…</text></view>
+      <view wx:elif="{{error}}" class="sk-empty">
+        <text class="t">加载失败</text><text class="s">{{error}}</text>
+        <view class="sk-btn" hover-class="sk-btn--h" bindtap="loadToday" style="margin-top:14px">再试一次</view>
+      </view>
+      <view wx:elif="{{!lessons.length}}" class="sk-empty">
+        <text class="t">此刻没有进行中的课</text>
+        <text class="s">开始上课后，这里就会出现可签到的课次</text>
+      </view>
+
+      <view wx:else class="sk-card lesson-card">
+        <view
+          class="sk-row"
+          wx:for="{{lessons}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="pickLesson"
+          hover-class="row--h"
+        >
+          <view class="lc-time">{{item.s}}</view>
+          <view class="lc-b">
+            <view class="lc-n">{{item.n}}</view>
+            <view class="lc-s">{{item.r}} · {{item.p}}</view>
+          </view>
+          <text class="sk-tag {{item.cls}}">{{item.lb}}</text>
+        </view>
+        <view wx:if="{{creating}}" class="qr-loading">正在生成签到码…</view>
+      </view>
+    </block>
+  </block>
+
+  <!-- 学生 / 家长：扫码 -->
+  <block wx:else>
+    <view class="sk-ht page-t">到了，<view class="em">扫一下</view></view>
+    <view class="greet-sub">对准讲台上的签到码，识别后确认签到</view>
+
+    <view class="scan-frame">
+      <view class="corner tl"></view>
+      <view class="corner tr"></view>
+      <view class="corner bl"></view>
+      <view class="corner br"></view>
+      <view class="beam"></view>
+      <text class="scan-tip">扫描窗口</text>
+    </view>
+
+    <view class="sk-btn solid block scan-btn" hover-class="sk-btn--h" bindtap="startScan">
+      {{scanning ? '正在打开相机…' : '开始扫码'}}
+    </view>
+    <view class="scan-note">签到成功后，本节课的出勤会立刻同步给老师</view>
+  </block>
+</sk-shell>
+
+<!-- 解析结果 -->
+<view wx:if="{{resolved}}" class="sheet-mask" bindtap="closeResolved">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-bar"></view>
+    <view class="sheet-t">识别成功</view>
+    <view class="sheet-course">{{resolved.course}}</view>
+    <view class="sheet-meta">{{resolved.date}} · {{resolved.time}}</view>
+    <view class="sheet-meta">{{resolved.room}}{{resolved.teacher ? ' · ' + resolved.teacher : ''}}</view>
+
+    <view wx:if="{{!resolved.canSign}}" class="sheet-warn">{{resolved.message || '现在还不能签到，等老师开始上课'}}</view>
+
+    <view class="sheet-acts">
+      <view class="sk-btn" hover-class="sk-btn--h" bindtap="closeResolved">再扫一次</view>
+      <view
+        class="sk-btn solid {{resolved.canSign ? '' : 'off'}}"
+        hover-class="sk-btn--h"
+        bindtap="confirmSign"
+      >{{signing ? '签到中…' : '确认签到'}}</view>
+    </view>
+  </view>
+</view>
+</sk-theme>
+

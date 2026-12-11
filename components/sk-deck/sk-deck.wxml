@@ -1,0 +1,64 @@
+<wxs module="deckWxs" src="./sk-deck.wxs"></wxs>
+<view class='deck' style='height:{{deckH}}px'
+  data-order='{{orderStr}}'
+  data-step='{{stepPx}}'
+  layout='{{layoutState}}'
+  change:layout='{{deckWxs.onLayoutChange}}'
+  bindtouchstart='{{deckWxs.onStart}}'
+  bindtouchmove='{{deckWxs.onMove}}'
+  bindtouchend='{{deckWxs.onEnd}}'
+  bindtouchcancel='{{deckWxs.onEnd}}'
+>
+  <view wx:for='{{list}}' wx:key='id'
+    class="dc {{item.top ? 'top' : ''}}"
+    data-id='{{item.id}}'
+    bindtap='onCardTap'
+  >
+        <view class='dc-spine'></view>
+        <view class='dc-bar' style='background:{{item.barColor}}'></view>
+        <view class='dc-main'>
+          <view class='dc-top'>
+            <text class='dc-mt'>{{item.meta}}</text>
+            <text class='dc-no'>{{item.no}}</text>
+          </view>
+          <view class='dc-big' wx:if='{{item.bEm}}'><text>{{item.bPre}}</text><text class='em {{item.bEmCls}}'>{{item.bEm}}</text><text>{{item.bPost}}</text></view>
+          <view class='dc-prog' wx:if='{{item.progLabel}}'>
+            <text class='pl2'>签到</text>
+            <view class='track' style='width:{{item.progCells * 12}}px'><view class='fill' style='width:{{item.progW}}%;background:{{item.progColor}}'></view></view>
+            <text class='pl'>{{item.progLabel}}</text>
+          </view>
+          <view class='dc-acts'>
+            <view wx:for='{{item.acts}}' wx:for-item='act' wx:for-index='ai' wx:key='text'
+              class="dc-btn {{act.solid ? 'solid' : ''}}"
+              hover-class='dc-btn--h' data-id='{{item.id}}' data-ai='{{ai}}' catchtap='onAct'>{{act.text}}</view>
+          </view>
+        </view>
+        <view class='dc-strip' data-id='{{item.id}}' data-idx='{{index}}'>
+          <text class='dc-time' style='color:{{item.timeColor}}'>{{item.time}}</text>
+          <view class='dc-name'>
+            <view class='dc-l1'>
+              <text class='nm'>{{item.name}}</text>
+              <text class='dc-st {{item.tagClass}}' wx:if='{{item.tagText}}'>{{item.tagText}}</text>
+            </view>
+            <view class='dc-sub-row'>
+              <view wx:if='{{item.avList && item.avList.length}}' class='dc-avs'>
+                <text class='dc-av' wx:for='{{item.avList}}' wx:for-item='av' wx:key='name'>{{av.ch}}</text>
+              </view>
+              <text class='sm'>{{item.sub}}</text>
+            </view>
+          </view>
+          <text class='dc-arw'>›</text>
+        </view>  </view>
+
+  <view wx:if='{{!list.length}}' class='deck-empty'>
+    <text class='de-1'>正在翻这一页…</text>
+  </view>
+
+</view>
+
+<!-- 提示行在 .deck 之外：deck 绑定了滑动手势监听，按钮行留在内部会让空白点按/轻扫也触发翻页 -->
+<view class="deck-hint">
+  <view class="dh-nav {{canPrev ? '' : 'dh-nav--off'}}" aria-role="button" aria-label="上一张课程卡片" hover-class="dh-nav--h" catchtap="onPrevCard">‹ 上一张</view>
+  <text class="dh-mid">左右拖动翻卡</text>
+  <view class="dh-nav {{canNext ? '' : 'dh-nav--off'}}" aria-role="button" aria-label="下一张课程卡片" hover-class="dh-nav--h" catchtap="onNextCard">下一张 ›</view>
+</view>

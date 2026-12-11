@@ -1,0 +1,127 @@
+<sk-theme>
+<sk-shell title="布置作业" back="{{true}}" footbar="{{true}}" corner="pencil">
+  <view class="sk-ht page-t">写一张，<view class="em">贴到作业墙</view></view>
+  <view class="greet-sub">填完贴上去，学生和家长同步收到</view>
+
+  <view wx:if="{{loading}}" class="sk-empty"><text class="t">正在读课次与学员…</text></view>
+  <view wx:elif="{{error}}" class="sk-empty">
+    <text class="t">加载失败</text><text class="s">{{error}}</text>
+    <view class="sk-btn" style="margin-top:12px" hover-class="sk-btn--h" bindtap="loadAll">再试一次</view>
+  </view>
+
+  <block wx:else>
+    <view class="k-big">
+      <view class="sk-tape k-tape"></view>
+
+      <view class="k-f">
+        <view class="k-fl">给哪节课</view>
+        <picker mode="selector" range="{{courses}}" range-key="label" value="{{courseIdx}}" bindchange="onCourse">
+          <view class="k-fv k-pick">
+            <text class="k-fv-t {{courses.length ? '' : 'ph'}}">{{courseName || '还没有可布置的课次'}}</text>
+            <text wx:if="{{courses.length}}" class="k-fv-n">{{rosterText}}</text>
+            <text class="k-arw">›</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="k-f">
+        <view class="k-fl">写什么</view>
+        <input class="k-in" value="{{title}}" placeholder="如：一元二次方程练习（第 3 页）"
+               placeholder-class="k-ph" bindinput="onTitle" maxlength="60" />
+      </view>
+
+      <view class="k-f">
+        <view class="k-fl">要求<text class="k-opt">选填</text></view>
+        <textarea class="k-ta" value="{{req}}" placeholder="写清楚要求，家长也能看懂"
+                  placeholder-class="k-ph" bindinput="onReq" maxlength="500" cursor-spacing="96" auto-height></textarea>
+      </view>
+
+      <view class="k-f">
+        <view class="k-fl">什么时候交</view>
+        <view class="k-ds-row">
+          <picker class="k-ds-pick" mode="date" value="{{date}}" bindchange="onDate">
+            <view class="k-ds">{{dueMD}}<text class="k-ds-sm">{{dueWeek}}</text></view>
+          </picker>
+          <picker class="k-ds-pick" mode="time" value="{{time}}" bindchange="onTime">
+            <view class="k-ds">{{time}}<text class="k-ds-sm">{{timeWord}}</text></view>
+          </picker>
+          <text class="k-tip {{dueLate ? 'late' : ''}}">{{dueTip}}</text>
+        </view>
+      </view>
+
+      <view class="k-f last">
+        <view class="k-fl">发给<text class="k-opt">{{rosterHint}}</text></view>
+        <block wx:if="{{courses.length}}">
+          <view wx:if="{{rosterKnown && rosterCount === 0}}" class="k-note warn">这节课还没有学员，先去课次里加人</view>
+          <block wx:else>
+            <!-- 课次名单：进来就全选，点名字取消 -->
+            <view wx:if="{{recipients.length}}" class="k-rcp">
+              <view class="k-rcp-bar">
+                <text class="k-rcp-n">名单已选 <text class="k-rcp-em">{{rosterSel}}</text> / {{recipients.length}}</text>
+                <view class="k-rcp-all" hover-class="k-rcp-all--h" bindtap="toggleAll">{{allOn ? '全不选' : '全选'}}</view>
+              </view>
+              <view class="k-names">
+                <view wx:for="{{recipients}}" wx:key="id" class="k-name {{item.sel ? 'on' : 'off'}}"
+                      data-id="{{item.id}}" bindtap="toggleRecipient">
+                  <text wx:if="{{item.sel}}" class="k-name-c">✓</text>{{item.name}}
+                </view>
+              </view>
+            </view>
+
+            <!-- 名单外的学员：默认不发，勾上才补发 -->
+            <view wx:if="{{extras.length}}" class="k-sub">
+              <text>补发 · 名单外</text>
+              <text class="k-sub-n">{{extraIds.length}} / {{extras.length}}</text>
+            </view>
+            <view wx:if="{{extras.length}}" class="k-names">
+              <view wx:for="{{extras}}" wx:key="id" class="k-name {{item.sel ? 'on' : 'off'}}"
+                    data-id="{{item.id}}" bindtap="toggleExtra">
+                <text wx:if="{{item.sel}}" class="k-name-c">✓</text>{{item.name}}
+              </view>
+            </view>
+
+            <view wx:if="{{rosterKnown && total === 0}}" class="k-note warn">一个都没选，这份作业没人收到</view>
+            <view wx:elif="{{recipients.length}}" class="k-note">名单内默认全选，点名字可取消{{extras.length ? '；补发的人单独勾' : ''}}</view>
+            <view wx:elif="{{extras.length}}" class="k-note">名单内学员按课次发送；勾上要补发的人</view>
+            <view wx:else class="k-note">名单外没有其他学员</view>
+          </block>
+        </block>
+        <view wx:else class="k-note">先选课次，再决定发给谁</view>
+      </view>
+    </view>
+
+    <view wx:if="{{errText}}" class="k-err">{{errText}}</view>
+
+    <view class="k-pub-label"><text class="k-pub-b">贴上去后</text>长这样<text class="k-pub-r">下半张是票根</text></view>
+    <view class="k-preview">
+      <view class="k-card">
+        <view class="k-top">
+          <view class="k-row"><text class="k-tag">{{preview.tag}}</text></view>
+          <view class="k-title {{preview.titleEmpty ? 'ph' : ''}}">{{preview.title}}</view>
+          <view class="k-meta">{{preview.meta}}</view>
+          <view wx:if="{{rosterKnown && total > 0}}" class="k-tally">
+            <view wx:if="{{preview.bar}}" class="k-bar"></view>
+            <view wx:else class="k-dots">
+              <view class="k-dot" wx:for="{{preview.dots}}" wx:key="*this"></view>
+            </view>
+            <text class="k-frac">{{preview.frac}}</text>
+          </view>
+        </view>
+        <view class="k-perf"><view class="k-notch l"></view><view class="k-notch r"></view></view>
+        <view class="k-foot">
+          <view class="k-when"><text class="k-when-k">交</text><text class="k-when-v">{{preview.when}}</text></view>
+          <text class="k-wait">等交</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+</sk-shell>
+
+<view wx:if="{{!loading && !error}}" class="sk-footbar k-footbar">
+  <view class="sk-btn solid block k-pub-btn" hover-class="sk-btn--h" bindtap="submit">
+    {{submitting ? '正在贴…' : ctaText}}
+  </view>
+  <view class="k-pub-hint">{{footHint}}</view>
+</view>
+</sk-theme>

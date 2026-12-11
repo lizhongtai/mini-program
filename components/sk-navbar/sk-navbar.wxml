@@ -1,0 +1,4 @@
+<view class="nb" style="top:{{navTop}}px;height:{{navHeight}}px;right:{{rightInset}}px">
+  <view class="nb-l"><slot name="left" ></slot></view>
+  <view class="nb-r"><slot name="right" ></slot></view>
+</view>

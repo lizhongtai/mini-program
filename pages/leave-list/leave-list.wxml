@@ -1,0 +1,79 @@
+<sk-theme>
+<sk-shell title="{{isTeacher ? '请假审批' : '请假记录'}}" back="{{true}}" corner="note">
+  <view class="sk-ht page-t">{{isTeacher ? '批一下，' : '这段日子，'}}<view class="em">{{isTeacher ? '这几条请假' : '请过的假'}}</view></view>
+  <view class="greet-sub">{{isTeacher ? '批准后自动调课并通知家长' : '审批结果会通过通知告诉你'}}</view>
+
+  <view class="tabs" wx:if="{{isTeacher}}">
+    <view
+      class="tab-pill {{tab === index ? 'on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="*this"
+      data-i="{{index}}"
+      bindtap="cfTab"
+      hover-class="tab-pill--h"
+    >{{item}}<text wx:if="{{counts[index]}}" class="tab-n">{{counts[index]}}</text></view>
+  </view>
+
+  <!-- 读单子：三张会呼吸的假卡片，比「正在读请假单…」一行字更像在加载 -->
+  <view wx:if="{{loading}}" class="lv-skel">
+    <view class="skel-card" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="skel-hd">
+        <view class="skel-av"></view>
+        <view class="skel-body">
+          <view class="skel-l1"></view>
+          <view class="skel-l2"></view>
+        </view>
+      </view>
+      <view class="skel-note"></view>
+    </view>
+  </view>
+
+  <!-- 读不出来：说清原因 + 给一条真实出路 -->
+  <view wx:elif="{{error}}" class="sk-card err-card">
+    <view class="er-t">请假单没读出来</view>
+    <view class="er-s">{{error}}</view>
+    <view class="sk-btn solid er-b" hover-class="sk-btn--h" bindtap="retry">重试</view>
+    <view class="er-h">或者下拉刷新这一页</view>
+  </view>
+
+  <view wx:elif="{{!list.length}}" class="sk-empty">
+    <text class="t">{{isTeacher ? (tab === 0 ? '没有待批的请假' : '还没有过请假') : '还没有请假记录'}}</text>
+    <text class="s">{{isTeacher ? (tab === 0 ? '都处理完了，去喝口水' : '这个学期的申请都会留在这里') : '有需要时在课表里发起申请'}}</text>
+  </view>
+
+  <view wx:else>
+    <view class="sk-card lv-card {{item.ai ? 'on-ai' : ''}}" wx:for="{{list}}" wx:key="id">
+      <view class="lv-hd">
+        <view class="lv-av">{{item.ini}}</view>
+        <view class="lv-b">
+          <view class="lv-n">{{item.student}}</view>
+          <view class="lv-s">{{item.course}} · {{item.start}}</view>
+        </view>
+        <text class="sk-tag {{item.cls}}">{{item.lb}}</text>
+      </view>
+      <view class="lv-reason">{{item.reason}}</view>
+      <view wx:if="{{item.remark}}" class="lv-remark">审批备注：{{item.remark}}</view>
+
+      <view class="lv-foot">
+        <!-- 待审批报「压了多久」，已处理报「何时提交」：同一件事不在一张卡上写两遍 -->
+        <view wx:if="{{item.wait}}" class="lv-wait"><view class="lv-wdot"></view>{{item.wait}}</view>
+        <view wx:else class="lv-wait q">提交于 {{item.time}}</view>
+        <view
+          wx:if="{{item.scheduleId}}"
+          class="lv-go"
+          data-sid="{{item.scheduleId}}"
+          bindtap="goLesson"
+          hover-class="lv-go--h"
+        >看这节课<text class="lv-arw">›</text></view>
+      </view>
+
+      <view wx:if="{{isTeacher && item.status === 1}}" class="lv-acts">
+        <view class="sk-btn lv-btn" hover-class="sk-btn--h" data-id="{{item.id}}" data-name="{{item.student}}" bindtap="reject">驳回</view>
+        <view class="sk-btn solid lv-btn" hover-class="sk-btn--h" data-id="{{item.id}}" data-name="{{item.student}}" bindtap="approve">批准</view>
+      </view>
+    </view>
+
+    <view wx:if="{{capped}}" class="lv-cap">只取了最近 30 条，更早的申请去后台按日期查</view>
+  </view>
+</sk-shell>
+</sk-theme>

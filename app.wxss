@@ -1,0 +1,6 @@
+@import "styles/tokens.wxss";
+@import "styles/sk-theme.wxss";
+@import "styles/sk-font.wxss";
+/* 手动深/浅档的 class 载体（由 tools/_gen-theme-carriers.py 从 sk-theme.wxss 真值派生）。
+   必须放在 sk-theme.wxss 之后：同名变量后写覆盖先写。 */
+@import "styles/sk-theme-carriers.wxss";

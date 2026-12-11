@@ -1,0 +1,238 @@
+<sk-theme>
+<!-- footbar 只负责给底部留出高度；底栏本体写在 slot 里（站内统一做法） -->
+<sk-shell title="课后反馈" back="{{true}}" footbar="{{mode === 'edit'}}" corner="pencil">
+
+  <!-- 导航栏右侧：换一节课。放这里而不是封头上，是因为它属于「页面级动作」，
+       封头是内容，点内容换内容不合直觉 -->
+  <view slot="actions" wx:if="{{mode === 'edit' && picked && !loading}}" class="tb-ic wide ln-nav" hover-class="tb-ic--h" bindtap="changePick">换一节</view>
+
+  <!-- 读数据中 -->
+  <view wx:if="{{loading}}" class="sk-empty"><text class="t">正在读课次…</text></view>
+
+  <!-- 真·加载失败：网络/接口出错才走这里，必须给重试 -->
+  <view wx:elif="{{error}}" class="sk-empty">
+    <text class="t">加载失败</text>
+    <text class="s">{{error}}</text>
+    <view class="sk-btn ln-retry" hover-class="sk-btn--h" bindtap="retry">重试</view>
+  </view>
+
+  <!-- ══════════ ① 选课次 ══════════ -->
+  <block wx:elif="{{mode === 'pick'}}">
+
+    <!-- 封头＝档案袋：先把结论给出来（还欠几节），再往下列 -->
+    <view class="ln-hero">
+      <view class="ln-fold"></view>
+      <view class="ln-hero-top">
+        <view class="ln-pola">
+          <view class="ln-tape"></view>
+          <view class="ln-pola-in">
+            <text class="ln-b">{{today.md}}</text>
+            <text class="ln-i">{{today.wd}}</text>
+          </view>
+        </view>
+        <view class="ln-id">
+          <view class="ln-id-n">课后反馈</view>
+          <view class="ln-id-no">近 30 天 · {{stat.total}} 节</view>
+          <view wx:if="{{courses.length}}" class="ln-tags">
+            <text wx:for="{{courses}}" wx:key="*this" class="ln-tag">{{item}}</text>
+          </view>
+        </view>
+        <view class="ln-stamp">{{stat.todo ? '待写' : '已清'}}</view>
+      </view>
+      <view class="ln-kpis">
+        <view class="ln-kpi">
+          <view class="ln-kpi-v">{{stat.todo}}</view>
+          <view class="ln-kpi-k">待写</view>
+        </view>
+        <view class="ln-kpi">
+          <view class="ln-kpi-v">{{stat.done}}</view>
+          <view class="ln-kpi-k">已写</view>
+        </view>
+        <view class="ln-kpi">
+          <view class="ln-kpi-v">{{stat.pct}}<text class="ln-kpi-u">%</text></view>
+          <view class="ln-kpi-k">完成</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!stat.total}}" class="sk-empty">
+      <text class="t">近 30 天没有上过的课</text>
+      <text class="s">上完一节课，这里就会出现它</text>
+    </view>
+
+    <!-- 01 待写：完整一行 + 朱红「现在写」，是这一页的主角 -->
+    <block wx:if="{{todo.length}}">
+      <view class="ln-sec">
+        <text class="ln-sec-no">01</text>
+        <text class="ln-sec-t">待写</text>
+        <text class="ln-sec-sm">{{todo.length}} 节</text>
+        <view class="ln-sec-rule"></view>
+      </view>
+      <view class="ln-card">
+        <view wx:for="{{todo}}" wx:key="id" class="ln-row" hover-class="ln-row--h"
+              data-id="{{item.id}}" bindtap="pick">
+          <view class="ln-dchip">
+            <text class="ln-b">{{item.md}}</text>
+            <text class="ln-i">{{item.wd}}</text>
+          </view>
+          <view class="ln-rb">
+            <view class="ln-rt">{{item.course}}</view>
+            <view class="ln-rs">{{item.hm}} · {{item.names || item.count + ' 位学员'}}</view>
+          </view>
+          <view class="ln-go">现在写<text class="ln-go-a">›</text></view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 02 已写：压成一行灰字 + 一个绿勾。待写那几个红字因此才跳得出来 -->
+    <block wx:if="{{done.length}}">
+      <view class="ln-sec">
+        <text class="ln-sec-no">02</text>
+        <text class="ln-sec-t">已写</text>
+        <text class="ln-sec-sm">{{done.length}} 节</text>
+        <view class="ln-sec-rule"></view>
+      </view>
+      <view class="ln-card">
+        <view wx:for="{{doneShown}}" wx:key="id" class="ln-row ln-row--done" hover-class="ln-row--h"
+              data-id="{{item.id}}" bindtap="pick">
+          <view class="ln-dchip">
+            <text class="ln-b">{{item.md}}</text>
+            <text class="ln-i">{{item.wd}}</text>
+          </view>
+          <view class="ln-rb">
+            <view class="ln-rt">{{item.course}}</view>
+            <view class="ln-rs">{{item.hm}} · 已同步家长</view>
+          </view>
+          <text class="ln-ck">✓</text>
+        </view>
+      </view>
+      <view wx:if="{{doneMore}}" class="ln-more" bindtap="toggleMore">
+        {{moreOpen ? '收起' : '更早的 ' + doneMore + ' 节已写 · 展开 ⌄'}}
+      </view>
+    </block>
+  </block>
+
+  <!-- ══════════ ② 写反馈（全部平铺，可选择性写） ══════════ -->
+  <block wx:else>
+    <view wx:if="{{!roster.length}}" class="sk-empty">
+      <text class="t">这节课没有学员</text>
+      <text class="s">先在管理端把这节课的学员排上</text>
+    </view>
+
+    <block wx:else>
+      <!-- 封头：同一个档案袋，拍立得换成课程首字 -->
+      <view class="ln-hero">
+        <view class="ln-fold"></view>
+        <view class="ln-hero-top">
+          <view class="ln-pola">
+            <view class="ln-tape"></view>
+            <view class="ln-pola-in">
+              <text class="ln-b">{{picked.ini}}</text>
+              <text class="ln-i">{{picked.wd}}</text>
+            </view>
+          </view>
+          <view class="ln-id">
+            <view class="ln-id-n">{{picked.course}}</view>
+            <view class="ln-id-no">{{picked.md}} {{picked.wd}} {{picked.hm}}{{picked.room ? ' · ' + picked.room : ''}}</view>
+            <view class="ln-tags">
+              <text class="ln-tag">{{picked.count}} 位学员</text>
+              <text wx:if="{{editStat.todo}}" class="ln-tag ln-tag--rd">还有 {{editStat.todo}} 位没写</text>
+            </view>
+          </view>
+          <view class="ln-stamp">{{editStat.todo ? '待写' : '已写'}}</view>
+        </view>
+        <view class="ln-kpis">
+          <view class="ln-kpi">
+            <view class="ln-kpi-v">{{editStat.done}}</view>
+            <view class="ln-kpi-k">已写</view>
+          </view>
+          <view class="ln-kpi">
+            <view class="ln-kpi-v">{{editStat.todo}}</view>
+            <view class="ln-kpi-k">待写</view>
+          </view>
+          <view class="ln-kpi">
+            <view class="ln-kpi-v">{{editStat.avg}}</view>
+            <view class="ln-kpi-k">均分</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="ln-sec">
+        <text class="ln-sec-no">01</text>
+        <text class="ln-sec-t">写反馈</text>
+        <text class="ln-sec-sm">已写 {{editStat.done}} / {{roster.length}}</text>
+        <view class="ln-sec-rule"></view>
+      </view>
+
+      <!-- 学员卡：全部平铺，想写谁写谁。
+           不做「一人一屏 + 写下一位」—— 那等于替老师排了顺序，
+           而真实场景是「今天只有张三有问题，先写他；李四没来，不写」。
+           写过的人默认收起，把版面留给还没写的；点头部重新展开。 -->
+      <view wx:for="{{roster}}" wx:for-index="ri" wx:key="id" class="ln-stu">
+
+        <view class="ln-stu-h" data-idx="{{ri}}" bindtap="toggleCard">
+          <view class="ln-pola ln-pola--sm">
+            <view class="ln-tape"></view>
+            <view class="ln-pola-in">{{item.ini}}</view>
+          </view>
+          <view class="ln-stu-n">
+            <view class="ln-sn">
+              {{item.name}}
+              <text wx:if="{{item.att}}" class="ln-att {{item.attCls}}">{{item.att}}</text>
+            </view>
+            <view class="ln-sm">{{notes[ri].recordId ? '已写 · 反馈已同步家长' : '待写 · 写完同步给家长'}}</view>
+          </view>
+          <text class="ln-tog">{{notes[ri].open ? '收起' : '展开'}}</text>
+        </view>
+
+        <!-- 收起态：只留一行评语摘要，点一下展开 -->
+        <view wx:if="{{!notes[ri].open}}" class="ln-fold-t {{notes[ri].summary ? '' : 'off'}}"
+              data-idx="{{ri}}" bindtap="toggleCard">
+          {{notes[ri].summary || '这一位还没写 · 点开写一句'}}
+        </view>
+
+        <block wx:else>
+          <!-- 评分：星星给程度，右边那句给结论 -->
+          <view class="ln-frow">
+            <text class="ln-flb">评分</text>
+            <view class="ln-stars">
+              <view wx:for="{{stars}}" wx:for-item="sv" wx:key="*this"
+                    class="ln-star {{sv <= notes[ri].rating ? 'on' : ''}}"
+                    hover-class="ln-star--h" data-idx="{{ri}}" data-v="{{sv}}" bindtap="pickRating">★</view>
+            </view>
+            <text class="ln-verdict">{{notes[ri].verdict}}</text>
+          </view>
+
+          <!-- 快捷短语：点两下就是一条像样的评语 -->
+          <view wx:for="{{chipGroups[ri]}}" wx:for-item="g" wx:key="k" class="ln-qrow">
+            <text class="ln-flb">{{g.k}}</text>
+            <view class="ln-qs">
+              <view wx:for="{{g.items}}" wx:for-item="c" wx:key="w"
+                    class="ln-q {{c.on ? 'on' : ''}}" data-idx="{{ri}}" data-w="{{c.w}}" bindtap="tapChip">{{c.w}}</view>
+            </view>
+          </view>
+
+          <!-- 横格纸：写评语就该长这样 -->
+          <view class="ln-paper">
+            <textarea class="ln-ta" value="{{notes[ri].summary}}" placeholder="今天{{item.name}}的表现…"
+                      placeholder-class="ln-ph" maxlength="300" cursor-spacing="96" data-idx="{{ri}}" bindinput="onNote" auto-height />
+          </view>
+          <view class="ln-pfoot">
+            <text wx:if="{{notes[ri].last}}" class="ln-last" data-idx="{{ri}}" bindtap="reuse">沿用上次 {{notes[ri].last.md}}</text>
+            <text wx:else class="ln-last ln-last--off">暂无历史反馈</text>
+            <text class="ln-num">{{charCounts[ri]}} / 300</text>
+          </view>
+        </block>
+      </view>
+    </block>
+  </block>
+
+</sk-shell>
+
+<!-- 底栏放在 sk-shell 之外，避免被 sk-in 变换创建包含块影响 fixed 定位 -->
+<view wx:if="{{mode === 'edit' && picked && !loading}}" class="sk-footbar ln-foot">
+  <view class="sk-btn solid ln-save {{editStat.done ? '' : 'off'}} {{saving ? 'disabled' : ''}}" hover-class="{{saving ? '' : 'sk-btn--h'}}" bindtap="saveAll">
+    {{saving ? '保存中…' : (editStat.done ? '保存并发送给 ' + editStat.done + ' 位家长' : '保存')}}
+  </view>
+</view>
+</sk-theme>

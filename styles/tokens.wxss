@@ -1,0 +1,68 @@
+/**
+ * ============================================================
+ * Mochi Class 设计令牌（全局唯一定义源）
+ * app.wxss 通过 @import 引入；所有页面/组件共享，禁止再硬编码同类值。
+ * ============================================================
+ */
+
+/* ---------- 1. 颜色 ---------- */
+page{
+  --milk:#FFF7F2; --milk2:#FFEFEB; --card:#fff;
+  --plum:#4A3A55; --plum2:#8B7A96; --plum3:#BBAEC6;
+  --ube:#A78BFA; --ube-d:#7C5CE0; --ube-bg:#F0EAFE;
+  --sakura:#F58FB8; --sakura-d:#D9568A; --sakura-bg:#FDEBF2;
+  --mint:#5ECBA8; --mint-bg:#E4F8F0;
+  --butter:#F0A93C; --butter-bg:#FFF4DC;
+  --sky:#7EB5F0; --sky-bg:#E9F3FE;
+  --line:#F3E9E6; --ring:rgba(124,92,224,.14);
+}
+
+/* ---------- 2. 间距刻度（4 的倍数，避免随手写魔法值）---------- */
+page{
+  --sp-1:8rpx; --sp-2:12rpx; --sp-3:16rpx; --sp-4:20rpx;
+  --sp-5:24rpx; --sp-6:32rpx; --sp-7:40rpx; --sp-8:56rpx;
+}
+
+/* ---------- 3. 圆角 ---------- */
+page{
+  --r-card:40rpx;  /* 卡片圆角（沿用原命名） */
+  --r-cell:40rpx; --r-inner:28rpx; --r-modal:44rpx; --r-pill:999rpx;
+}
+
+/* ---------- 4. 阴影 ---------- */
+page{
+  --sh-1:0 2rpx 4rpx rgba(74,58,85,.06),0 24rpx 56rpx -32rpx rgba(124,92,224,.18);
+  --sh-2:0 36rpx 88rpx -36rpx rgba(74,58,85,.38);
+}
+
+/* ---------- 5. 动效与层级 ---------- */
+page{
+  --ez:cubic-bezier(.34,1.4,.44,1);
+  --z-float:30; --z-nav:53; --z-tab:60; --z-modal:260; --z-overlay:900;
+}
+
+/* ---------- 6. 安全区与导航（唯一来源）---------- */
+page{
+  /* 底部安全区；JS 侧用 utils/sys.js 的 safeBottom() 兜底（模拟器 env() 可能为 0）*/
+  --safe-b:env(safe-area-inset-bottom);
+  /* 内容底部留白：需让开悬浮 tab 栏 + 安全区 */
+  --dock-h:132rpx;          /* 容器高（含内边距） */
+  --dock-side:24rpx;       /* 左右外边距 */
+  --dock-gap:20rpx;         /* 底部间距（安全区之外） */
+  --pad-root:calc(var(--dock-h) + var(--dock-gap) + var(--safe-b));
+  --pad-task:calc(var(--sp-7) + var(--safe-b));
+}
+
+/* ---------- 7. 语义化文字工具类 ---------- */
+/* .el-b 强调数值/标题（原为未定义类，7 个页面在用 → 形变虚、字重弱） */
+.el-b{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.2rpx}
+/* .el-i 装饰符号（✦ 等），修正 emoji/符号基线 */
+.el-i{font-style:normal;font-weight:700}
+
+/* ---------- 8. 页面骨架容器 ---------- */
+.screen{position:relative;min-height:100vh;box-sizing:border-box}
+
+/* ---------- 9. 全局重置（原先在 15 个页面 wxss 里各抄一份）---------- */
+.bell .bell-ic{font-size:34rpx;line-height:1}
+button{margin:0;padding:0;background:none;border:none;line-height:inherit;color:inherit}
+button::after{border:none}

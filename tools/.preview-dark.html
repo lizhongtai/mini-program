@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>tab-bar 预览</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  width: 375px;
+  height: 200px;
+  position: relative;
+  overflow: hidden;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+/**
+ * ═══════════════════════════════════════════════════════════════════
+ * GLT · 手账系设计令牌 · 深浅双档（Phase 2 令牌化）
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * 【设计原则】
+ *  1. 浅色值 = 改造前的原始硬编码值，**像素级零变化**（可独立验收）。
+ *  2. 深色档只在本文件内集中声明；其他 wxss 一律只引用 var()，
+ *     将来调色只改这里一处。
+ *  3. 令牌按 **语义角色** 命名，不按色值命名。关键原因：
+ *     同一个 rgba(58,52,44,α) 在不同角色下，深色档的走向是相反的 ——
+ *       · 描边（line）  → 深色下要「翻亮」成浅墨，否则黑底上看不见
+ *       · 投影（shadow）→ 深色下必须「保持暗」，翻亮会变成发光
+ *       · 遮罩（veil）  → 深色下要更深，否则分层消失
+ *       · 填充（fill）  → 深色下要提亮到「凹陷」的反面
+ *     所以按色值统一映射是错的，必须按角色拆族。
+ *
+ * 【档位说明】
+ *  墨色族共 24 个 alpha 档（.026 ~ .8）。全部保留会让令牌爆炸，
+ *  但它们在视觉上只分三档「强弱」。故按角色收敛为 3~4 档，
+ *  每档取该档内的代表值：
+ *    · line   弱 .18 / 中 .26 / 强 .4
+ *    · shadow 弱 .12 / 中 .2 / 强 .28
+ *    · fill   弱 .08 / 中 .18 / 强 .34
+ *
+ * 【精确档（--sk-x-*）的作用】
+ *  上述收敛会让少数关键处出现 0.04~0.08 的 alpha 偏移 ——
+ *  绝大多数场景不可分辨，但**动效端点、天体辉光、状态字色**这类
+ *  漂移会改变语义（如脉冲动效的「渐隐到全透明」被映射成可见红环）。
+ *  故另开一组精确档 --sk-x-{角色}-{色族}-{α}：
+ *    · 浅色档 = 改造前的原值（**逐像素零偏移**）
+ *    · 深色档 = 按角色语义推导（描边翻亮 / 投影保持暗 / 填充更沉）
+ *  校验：python tools/verify-delta.py 应输出「不等价总数：0」。
+ *
+ * 【既有令牌保留】
+ *  --paper/--card/--ink/--ink2/--ink3/--red/--green/--blue/--yellow/
+ *  --tape/--sk-kai/--sk-sans/--spring/--ease 浅色值一律不变，
+ *  仅在下方深色档重新赋色 —— 已有 512 处 var() 引用自动跟随。
+ */
+
+body {
+  /* ═══ 1. 基础面（既有令牌，浅色值不变）═══
+     ⚠️ 文字色按**最暗的承载面**求解，
+     这样落在 card（#fffdf8，更亮）上时对比度只会更高，不会反超。
+     三阶墨色的承载面集合各不相同：
+       --ink2      承载面含 sk-warm-5(#f6e6c4) → 最暗 → 按它求解
+       --ink3-text 承载面含 sk-warm-4(#fdf1d6) → 按它求解
+       --ink3      只承载**图形**（箭头/星标）→ WCAG 1.4.11 只要 3:1
+     数值依据（WCAG 2.1 正文 4.5:1 / 图形 3:1）：
+       --ink2      #70675b → warm-5 4.51:1 / paper 5.15:1
+       --ink3-text #796d58 → warm-4 4.52:1 / paper 4.70:1
+       --ink3      #9c8d76 → paper 3.00:1（图形档）
+     档间可辨性：ink→ink2 ΔRGB=54 / ink2→ink3-text ΔRGB=9 / ink3-text→ink3 ΔRGB=35 */
+  --paper: #fbf6ea;
+  --card: #fffdf8;
+  --ink: #3a342c;
+  --ink2: #70675b;      /* 次要正文 —— WCAG AA：按最暗承载面 sk-warm-5 求解 */
+  --ink3: #9c8d76;      /* 弱化**图形**（箭头/星标/占位框线）—— WCAG 1.4.11：3:1 */
+  --ink3-text: #796d58; /* 三级**正文**（提示/时间戳/说明）—— 按 sk-warm-4 求解 */
+  --red: #c7452a;       /* 红色**文字** —— WCAG AA：3.54 → 4.51:1（on paper） */
+  --green: #517a5d;     /* 绿色状态字 —— 3.82 → 4.54:1 */
+  --blue: #55739c;      /* 蓝色状态字 —— 4.06 → 4.51:1 */
+  --yellow: #e8b64c;
+  --tape: #f3e3b8;
+
+  /* ═══ 2. 角色令牌 · 墨色线（描边 / 分割线 / 虚线）═══
+     深色下翻亮为浅墨，保证黑底上轮廓仍可见 */
+  --sk-line-weak: rgba(58, 52, 44, .18);
+  --sk-line: rgba(58, 52, 44, .26);
+  --sk-line-strong: rgba(58, 52, 44, .4);
+  --sk-line-hair: rgba(58, 52, 44, .12);
+
+  /* ═══ 3. 角色令牌 · 墨色影（硬投影 / 柔投影）
+     深色下保持「暗」，仅略微提纯以免糊成一片 */
+  --sk-shadow-weak: rgba(58, 52, 44, .12);
+  --sk-shadow: rgba(58, 52, 44, .2);
+  --sk-shadow-strong: rgba(58, 52, 44, .28);
+  --sk-shadow-soft: rgba(58, 52, 44, .1);
+
+  /* ═══ 4. 角色令牌 · 墨色填充（凹陷槽 / 进度槽 / 拖拽柄）═══ */
+  --sk-fill-weak: rgba(58, 52, 44, .08);
+  --sk-fill: rgba(58, 52, 44, .18);
+  --sk-fill-strong: rgba(58, 52, 44, .34);
+
+  /* ═══ 5. 角色令牌 · 遮罩（弹层压暗）═══ */
+  --sk-veil: rgba(43, 38, 32, .36);
+  --sk-veil-strong: rgba(58, 52, 44, .34);
+
+  /* ═══ 6. 角色令牌 · 纸面（半透明白纸，用于浮层 / 气泡 / 标签）═══ */
+  --sk-float: rgba(255, 253, 248, .9);
+  --sk-float-mid: rgba(255, 253, 248, .72);
+  --sk-float-soft: rgba(255, 253, 248, .5);
+  --sk-float-faint: rgba(255, 253, 248, .16);
+
+  /* ═══ 7. 角色令牌 · 品牌色族 ═══ */
+  --sk-red-face: #fdece5;          /* 红底色（提示条 / 标签底） */
+  --sk-red-line: rgba(217, 99, 74, .5);
+  --sk-red-line-strong: rgba(217, 99, 74, .55);
+  --sk-red-text: #b04a2e;          /* 红字（浅底上的深红） */
+  --sk-red-soft: rgba(217, 99, 74, .08);
+  --sk-red-fill: rgba(217, 99, 74, .85);
+  --sk-red-line-light: #e8b4a4;
+
+  --sk-green-face: #eef4ec;
+  --sk-green-line: rgba(92, 140, 106, .5);
+  --sk-green-line-strong: rgba(92, 140, 106, .55);
+  --sk-green-text: #3e6b4a;
+  --sk-green-fill: rgba(92, 140, 106, .85);
+  --sk-green-line-light: #a8c4a8;
+
+  --sk-blue-face: #eaf0f7;
+  --sk-blue-line: rgba(111, 139, 176, .55);
+  --sk-blue-text: #3e5a80;
+  --sk-blue-fill: rgba(111, 139, 176, .85);
+  --sk-blue-line-light: #a8bcd6;
+  --sk-blue-text-2: #46618a;
+
+  --sk-yellow-face: #fdf6dd;
+  --sk-yellow-line: #e2cc8a;
+  --sk-yellow-text: #8a6d1b;      /* WCAG AA：3.75 → 4.53:1（on yellow-face） */
+  --sk-yellow-text-2: #906b17;    /* WCAG AA：2.89 → 4.51:1（on yellow-face） */
+  --sk-yellow-fill: rgba(246, 198, 90, .55);
+  --sk-yellow-soft: rgba(246, 198, 90, .12);
+  --sk-yellow-soft-2: rgba(246, 198, 90, .18);
+
+  /* ═══ 8. 角色令牌 · 暖面 / 便签 / 卡片面（具体色阶）═══ */
+  --sk-warm: #fdf1e4;              /* 头像底 / 暖卡片 */
+  --sk-warm-2: #f8efdb;
+  --sk-warm-3: #fdf6e8;
+  --sk-warm-4: #fdf1d6;
+  --sk-warm-5: #f6e6c4;
+  --sk-warm-6: #f1e6cd;
+  --sk-warm-7: #f3ddbe;
+  --sk-warm-8: #fdf3e4;
+  --sk-warm-9: #fbeadb;
+  --sk-warm-10: #fffbe9;
+  --sk-warm-11: #fdf4d6;
+  --sk-warm-12: #fdf6e6;
+  --sk-warm-13: #fdf8ee;              /* 亮底米白（深底上的文字 / 高亮面） */
+
+  --sk-ink-warm: #8a8072;          /* 螺口金属 */
+  --sk-ink-warm-2: #c6bcab;
+  --sk-ink-warm-3: #6a6155;
+  --sk-ink-warm-4: #948a7a;
+  --sk-ink-warm-5: #3a332c;
+
+  /* ═══ 9. 角色令牌 · 纸纹晕染（.sk-paper 的四色水彩）═══
+     深色下必须降饱和 + 降不透明度，否则暖黄会烧成脏黄 */
+  --sk-wash-warm: rgba(246, 198, 90, .24);
+  --sk-wash-red: rgba(217, 99, 74, .17);
+  --sk-wash-blue: rgba(95, 127, 168, .19);
+  --sk-wash-green: rgba(92, 140, 106, .15);
+  --sk-rule: rgba(58, 52, 44, .034);      /* 横线格 */
+  --sk-rule-soft: rgba(58, 52, 44, .026); /* 竖线格 */
+
+  /* ═══ 10. 角色令牌 · 顶部纸帘 / 底部渐隐 ═══ */
+  --sk-veil-top: rgba(251, 246, 234, .985);
+  --sk-veil-top-2: rgba(251, 246, 234, .965);
+  --sk-veil-clear: rgba(251, 246, 234, 0);
+  --sk-footbar: rgba(251, 246, 234, .98);
+  --sk-footbar-clear: rgba(251, 246, 234, 0);
+
+  /* ═══ 11. 角色令牌 · 胶带 ═══ */
+  --sk-tape-face: rgba(243, 227, 184, .9);
+  --sk-tape-face-2: rgba(252, 244, 222, .9);
+  --sk-tape-line: rgba(180, 160, 120, .4);
+  --sk-tape-shadow: rgba(120, 100, 70, .15);
+
+  /* ═══ 12. 角色令牌 · 强调底纹（标题下划线 / 金色高亮）═══ */
+  --sk-underline: rgba(232, 182, 76, .42);
+  --sk-gold: #f6c65a;
+  --sk-gold-2: #e89b4a;
+  --sk-gold-3: #e8a13c;
+  --sk-gold-text: #f0c96a;
+
+  /* ═══ 13. 角色令牌 · 深色面板（首页统计块等自带深底的元素）═══ */
+  --sk-panel: #23201c;
+  --sk-panel-text: #f0c96a;
+  --sk-panel-text-2: #cfc6b6;
+  --sk-panel-text-3: #8fd18f;
+
+  /* ═══ 13b. 角色令牌 · 「实底上的前景」（反白字）═══
+     ⚠️ 这组令牌是**角色**而非色值：同一个「实心底 + 反白字」模式，
+     在浅色档与深色档下底色明暗相反，前景必须跟着翻转。
+     写死前景色 → 一档必然出现「字底同色 = 1.00:1」的不可读局面。
+       · --sk-on-ink   实心墨底上的字（深色档墨底翻亮 → 前景转深）
+       · --sk-on-ink3  淡墨底上的字（淡墨始终偏亮 → 前景始终偏深）
+       · --sk-on-red   实心红底上的字（红底始终偏暗 → 前景始终偏亮）
+       · --sk-on-warm13 亮米白面（--sk-warm-13）上的字
+                       —— 该面在两档都是「亮面」，故前景两档统一为深墨
+     数值依据（WCAG 2.1 正文 4.5:1）：
+       浅 #fffdf8 on #3a342c = 12.10 ✓ / 深 #2a211c on #e8e0d2 = 12.02 ✓
+       浅 #2a211c on #bcb2a2 =  7.52 ✓ / 深 #fffdf8 on #7a7266 =  4.67 ✓
+       浅 #fffdf8 on #a83a22 =  6.27 ✓ / 深 #2a211c on #b04a2e =  4.72 ✓
+       #2a211c on #fdf8ee = 11.62 ✓（浅）/ #2a211c on #cfc6b6 = 9.31 ✓（深） */
+  --sk-on-ink: #fffdf8;
+  --sk-on-ink3: #2a211c;
+  --sk-on-red: #fffdf8;
+  --sk-on-warm13: #2a211c;
+
+  /* ── 状态色专属承载面前景 ──
+     ⚠️ 状态色（红/绿/蓝/金）作为**字**压在**同族浅面上**时，
+        单靠 --red / --green 不够 —— 浅档 4.2~4.4:1 差一点，
+        深档则因状态面翻亮而彻底失效（1.09:1）。
+        故每个状态面配一个专属前景令牌，前景随该面一同翻转。
+     数值依据（浅/深 两档均 ≥ 4.5:1）：
+       --sk-on-red-face   浅 #bd4126 on #fdece5 = 4.64 / 深 #e76737 on #513127 = 4.52
+       --sk-on-green-face 浅 #4a7958 on #eef5ee = 4.54 / 深 #57a474 on #24312a = 4.74
+       --sk-on-blue-face  浅 #4b6f9e on #eaf0f7 = 4.50 / 深 #6e95bf on #292b2e = 4.54
+       --sk-on-gold-face  浅 #573f0b on #f6c65a = 4.52 / 深 #372706 on #d8a94e = 4.53 */
+  --sk-on-red-face: #bd4126;   /* --sk-red-face / --sk-red-soft 上的红字 */
+  --sk-on-green-face: #4a7958; /* --sk-green-face / greenface-100 上的绿字 */
+  --sk-on-blue-face: #4b6f9e;  /* --sk-blue-face 上的蓝字 */
+  --sk-on-gold-face: #573f0b;  /* 金色面上的字 */
+
+  /* ── 彩色实底上的前景（品牌色块 / 金色头像 / 红色徽标）──
+     ⚠️ 浅色档底偏亮 → 用**深墨**；深色档底翻亮 → 仍用深墨（底更亮）。
+     数值依据：
+       浅 #2a211c on #f6c65a = 9.86 ✓ / 深 #2a211c on #d8a94e = 7.28 ✓
+       浅 #2a211c on #55739c = 3.24（蓝底偏亮，蓝色实底改配白字）
+       深 #2a211c on #8aa9d1 = 6.51 ✓ */
+  --sk-on-brand: #2a211c;      /* 品牌红实底上的字 */
+  --sk-on-gold: #2a211c;       /* 金色实底上的字 */
+  --sk-on-blue: #2a211c;       /* 蓝色实底上的字 */
+  --sk-on-green-solid: #2a211c;/* 绿色实底上的字 */
+
+  /* ── 实心彩色底 + 白字（浅档专用）──
+     ⚠️ 品牌红 #d9634a 配白字只有 3.54:1、品牌绿 #5c8c6a 只有 3.82:1，
+        都不达标 → 承载**文字**的品牌色块必须用**调深**后的专用值。
+     数值依据：白 #fffdf8 on #ca462a = 4.67 ✓ / on #517b5d = 4.76 ✓ */
+  --sk-brand-red-solid: #ca462a;   /* 白字压品牌红实底 */
+  --sk-brand-green-solid: #517b5d; /* 白字压品牌绿实底 */
+
+  /* 实心红底（品牌红的「底」角色，与「红字」--red 分开）
+     浅色档品牌红 #d9634a 无论配白字（3.54）还是墨字（4.38）都不达标
+     → 底色必须单独调深到 #a83a22，白字才达 6.27:1 */
+  --sk-red-solid: #a83a22;
+
+  /* ═══ 14. 角色令牌 · 弹层锚点色（课次详情 .qr-stage 内部）═══ */
+  --sk-stage: #fffdf8;
+
+  /* ═══ 15. 角色令牌 · 特殊面板（课次详情签到码画布）═══ */
+  --sk-white: #fff;
+
+  /* ═══ 16. 角色令牌 · 天体光晕（sk-celestial）═══ */
+  --sk-orb-day: rgba(251, 191, 36, .3);
+  --sk-orb-day-2: rgba(251, 191, 36, .13);
+  --sk-orb-day-3: rgba(251, 191, 36, .27);
+  --sk-orb-rise: rgba(247, 140, 60, .38);
+  --sk-orb-rise-2: rgba(247, 140, 60, .14);
+  --sk-orb-rise-3: rgba(247, 140, 60, .34);
+  --sk-orb-rise-4: rgba(247, 140, 60, .28);
+  --sk-orb-rise-5: rgba(247, 140, 60, .1);
+  --sk-orb-night: rgba(58, 72, 128, .4);
+  --sk-orb-night-2: rgba(58, 72, 128, .22);
+  --sk-orb-night-3: rgba(58, 72, 128, .07);
+  --sk-orb-night-4: rgba(58, 72, 128, 0);
+  --sk-orb-star: #5f5e84;
+  --sk-orb-shoot: rgba(120, 120, 170, .95);
+  --sk-orb-set: rgba(232, 118, 58, .34);
+  --sk-orb-set-2: rgba(232, 118, 58, .15);
+  --sk-orb-set-3: rgba(226, 108, 52, .3);
+
+
+  /* ═══ 17. 角色令牌 · 课次状态色（时间轴 / 进度条 / 标签）═══ */
+  --sk-status-ongoing: #e2a92e;        /* 进行中 */
+  --sk-status-ongoing-text: #9e6b19;   /* 进行中（浅底上的字）—— WCAG AA：3.72 → 4.52:1 */
+  --sk-status-neutral: #c9c2b4;        /* 已完成 / 灰色 */
+  --sk-status-scheduled: #6f8bb0;      /* 已排课 / 蓝 */
+
+  /* ═══ 17b. 角色令牌 · 品牌纯色（实心图形，非文字）═══
+     ⚠️ 与 --red / --green 的区别：
+       · --red / --green 是**文字色**（压在纸面上，需满足 4.5:1）
+       · 这两个是**实心填充色**（进度条 / 时间轴条 / 柱状图 / 选中下划线）
+         —— 它们承载的是图形而非文字，WCAG 1.4.11 要求 3:1（非文本对比）。
+     浅色值沿用改造前的原始硬编码值（#d9634a / #5c8c6a），
+     保证浅色档像素级零变化；深色档提亮以适应深底。 */
+  --sk-brand-red: #d9634a;              /* 品牌红实心（图形） */
+  --sk-brand-green: #5c8c6a;            /* 品牌绿实心（图形） */
+
+
+  /* ═══ 18. 角色令牌 · 墨色文字（半透明墨，用于主文字的弱化层级）═══
+     深色下必须翻亮为浅墨，否则黑底上文字消失 */
+  --sk-ink-80: rgba(58, 52, 44, .8);
+  --sk-ink-60: rgba(58, 52, 44, .6);
+  --sk-ink-40: rgba(58, 52, 44, .4);
+  --sk-ink-35: rgba(58, 52, 44, .35);
+
+
+  /* ═══ 19. 角色令牌 · 精确档位（浅色档须与改造前逐像素一致）
+     下列令牌是为「浅色档不能有任何视觉偏移」而设的精确档。
+     角色令牌（line / shadow / fill）做的是档位收敛，
+     而收敛必然带来 0.04~0.08 的 α 漂移 —— 绝大多数场景不可分辨，
+     但少数关键处（动效端点、天体辉光、状态字色）漂移会改变语义，
+     故单独开一组精确档，把浅色值钉回改造前的原值。
+     深色档则按角色语义重新取值（描边翻亮 / 投影保持暗 / 光源加亮）。 */
+  --sk-x-line-14: rgba(58, 52, 44, .14);   /* 细描边 */
+  --sk-x-line-16: rgba(58, 52, 44, .16);
+  --sk-x-line-20: rgba(58, 52, 44, .2);    /* 常规描边 */
+  --sk-x-line-22: rgba(58, 52, 44, .22);
+  --sk-x-line-24: rgba(58, 52, 44, .24);
+  --sk-x-line-25: rgba(58, 52, 44, .25);
+  --sk-x-line-28: rgba(58, 52, 44, .28);
+  --sk-x-line-30: rgba(58, 52, 44, .3);    /* 强调描边 */
+  --sk-x-line-32: rgba(58, 52, 44, .32);
+  --sk-x-line-35: rgba(58, 52, 44, .35);
+  --sk-x-line-45: rgba(58, 52, 44, .45);   /* 高对比描边 */
+
+  --sk-x-shadow-13: rgba(58, 52, 44, .13);
+  --sk-x-shadow-16: rgba(58, 52, 44, .16);  /* 硬投影 */
+  --sk-x-shadow-18: rgba(58, 52, 44, .18);
+  --sk-x-shadow-22: rgba(58, 52, 44, .22);
+  --sk-x-shadow-25: rgba(58, 52, 44, .25);
+  --sk-x-shadow-warm-16: rgba(60, 50, 30, .16);  /* 暖调投影（黄铜件） */
+  --sk-x-shadow-warm-26: rgba(60, 50, 30, .26);
+
+  --sk-x-fill-05: rgba(58, 52, 44, .05);    /* 极浅底纹 */
+  --sk-x-fill-10: rgba(58, 52, 44, .1);
+  --sk-x-fill-11: rgba(58, 52, 44, .11);    /* 天体硬投影 */
+  --sk-x-fill-12: rgba(58, 52, 44, .12);
+  --sk-x-fill-15: rgba(58, 52, 44, .15);
+  --sk-x-fill-45: rgba(58, 52, 44, .45);    /* 深色底块 */
+
+  --sk-x-paper-25: rgba(255, 253, 248, .25); /* 极浅纸面浮层 */
+  --sk-x-paper-40: rgba(255, 253, 248, .4);
+  --sk-x-paper-60: rgba(255, 253, 248, .6);
+  --sk-x-paper-70: rgba(255, 253, 248, .7);
+  --sk-x-paper-80: rgba(255, 253, 248, .8);
+  --sk-x-paper-85: rgba(255, 253, 248, .85);
+  --sk-x-paper-90: rgba(255, 253, 248, .9);
+  --sk-x-paper-92: rgba(255, 253, 248, .92);
+
+  --sk-x-warm-90: rgba(251, 246, 234, .9);   /* 米白浮层 */
+  --sk-x-warm-92: rgba(251, 246, 234, .92);
+
+  --sk-x-red-32: rgba(217, 99, 74, .32);     /* 红色硬投影 */
+  --sk-x-red-40: rgba(217, 99, 74, .4);
+  --sk-x-red-45: rgba(217, 99, 74, .45);     /* 脉冲动效起点 */
+  --sk-x-red-0: rgba(217, 99, 74, 0);        /* 脉冲动效终点（必须透明） */
+
+  --sk-x-green-40: rgba(92, 140, 106, .4);
+  --sk-x-blue-40: rgba(111, 139, 176, .4);
+  --sk-x-blue-42: rgba(111, 139, 176, .42);
+  --sk-x-yellow-16: rgba(246, 198, 90, .16);
+  --sk-x-yellow-60: rgba(246, 198, 90, .6);
+  --sk-x-amber-60: rgba(226, 169, 46, .6);   /* 琥珀描边 */
+  --sk-x-veil-34: rgba(43, 38, 32, .34);     /* 遮罩 */
+  --sk-x-veil-97: rgba(251, 246, 234, .97);    /* 底栏纸面帘 */
+  --sk-x-veil-92: rgba(251, 246, 234, .92);    /* 纸面渐隐（我的页侧栏） */
+
+  --sk-x-ink-78: rgba(58, 52, 44, .78);      /* 主文字弱化 */
+
+  /* 天体辉光：白昼 / 暮色 / 夜幕 / 日落，各自独立，禁止互相顶替 */
+  --sk-x-orb-day-glow: rgba(251, 191, 36, .32);    /* 白昼外辉 */
+  --sk-x-orb-night-glow: rgba(96, 150, 200, .42);  /* 夜幕冷辉（天蓝） */
+  --sk-x-orb-set-glow: rgba(232, 118, 58, .46);    /* 日落外辉 */
+
+  /* 状态字色：钉回改造前的实色（红棕 / 墨绿 / 琥珀褐） */
+  --sk-x-text-red: #a34a32;
+  --sk-x-text-green: #4a7958;          /* WCAG AA：4.49 → 4.54:1（on green-face-100） */
+  --sk-x-text-amber: #8a6512;
+
+
+  /* ═══ 19b. 自动归零精确档（浅色档 = 改造前原值）═══
+     由 tools/zero-drift.py 生成：每个「角色 + 色族 + α」独立成档，
+     令浅色模式与改造前逐像素一致；深色档按角色语义推导。 */
+  --sk-x-fill-greenface-100: #eef5ee;
+  --sk-x-fill-yellow-10: rgba(246, 198, 90, 0.1);
+  --sk-x-fill-yellow-16: rgba(246, 198, 90, 0.16);
+  --sk-x-fill-yellow-60: rgba(246, 198, 90, 0.6);
+  --sk-x-fill-warm-90: rgba(251, 246, 234, 0.9);
+  --sk-x-fill-warm-92: rgba(251, 246, 234, 0.92);
+  --sk-x-fill-paper-70: rgba(255, 253, 248, 0.7);
+  --sk-x-fill-paper-80: rgba(255, 253, 248, 0.8);
+  --sk-x-fill-paper-85: rgba(255, 253, 248, 0.85);
+  --sk-x-fill-paper-92: rgba(255, 253, 248, 0.92);
+  --sk-x-fill-veil-34: rgba(43, 38, 32, 0.34);
+  --sk-x-fill-ink-5: rgba(58, 52, 44, 0.05);
+  --sk-x-fill-ink-10: rgba(58, 52, 44, 0.1);
+  --sk-x-fill-ink-12: rgba(58, 52, 44, 0.12);
+  --sk-x-fill-ink-15: rgba(58, 52, 44, 0.15);
+  --sk-x-fill-ink-22: rgba(58, 52, 44, 0.22);
+  --sk-x-line-paper-40: rgba(255, 253, 248, 0.4);
+  --sk-x-line-paper-60: rgba(255, 253, 248, 0.6);
+  --sk-x-line-ink-14: rgba(58, 52, 44, 0.14);
+  --sk-x-line-ink-16: rgba(58, 52, 44, 0.16);
+  --sk-x-line-ink-20: rgba(58, 52, 44, 0.2);
+  --sk-x-line-ink-22: rgba(58, 52, 44, 0.22);
+  --sk-x-line-ink-24: rgba(58, 52, 44, 0.24);
+  --sk-x-line-ink-25: rgba(58, 52, 44, 0.25);
+  --sk-x-line-ink-28: rgba(58, 52, 44, 0.28);
+  --sk-x-line-ink-30: rgba(58, 52, 44, 0.3);
+  --sk-x-line-ink-32: rgba(58, 52, 44, 0.32);
+  --sk-x-line-ink-35: rgba(58, 52, 44, 0.35);
+  --sk-x-line-ink-45: rgba(58, 52, 44, 0.45);
+  --sk-x-shadow-ink-12: rgba(58, 52, 44, 0.12);
+  --sk-x-shadow-ink-13: rgba(58, 52, 44, 0.13);
+  --sk-x-shadow-ink-14: rgba(58, 52, 44, 0.14);
+  --sk-x-shadow-ink-16: rgba(58, 52, 44, 0.16);
+  --sk-x-shadow-ink-18: rgba(58, 52, 44, 0.18);
+  --sk-x-shadow-ink-20: rgba(58, 52, 44, 0.2);
+  --sk-x-shadow-ink-22: rgba(58, 52, 44, 0.22);
+  --sk-x-shadow-ink-25: rgba(58, 52, 44, 0.25);
+  --sk-x-shadow-ink-26: rgba(58, 52, 44, 0.26);
+  --sk-x-text-ink-78: rgba(58, 52, 44, 0.78);
+
+  /* ═══ 20. 角色令牌 · 台灯金属族（写实拉丝金属，零位图绘制）═══
+     台灯是纯 CSS 多层渐变画出的「实物」，金属的明暗节奏就是它的体积感。
+     深色档不能简单翻转成冷灰：金属在暗环境里会「反光更强」——
+     亮面档整体提亮、暗面档压得更暗，拉丝对比反而更清晰。
+     每档单独成令牌，避免逐处替换时破坏 12 段渐变的节奏。 */
+  --sk-lp-metal-1: #151210;   /* 灯罩最暗档 */
+  --sk-lp-metal-2: #2e2a24;
+  --sk-lp-metal-3: #5b5246;
+  --sk-lp-metal-4: #8f8575;
+  --sk-lp-metal-5: #cfc4b2;   /* 灯罩高光档（拉丝反光峰） */
+  --sk-lp-metal-6: #6b6154;
+  --sk-lp-metal-7: #27221e;
+  --sk-lp-metal-8: #4f463d;
+  --sk-lp-metal-9: #7f7567;
+  --sk-lp-metal-10: #b4a999;
+  --sk-lp-metal-11: #4b423a;
+  --sk-lp-metal-12: #2a251f;
+  --sk-lp-metal-13: #12100e;
+  --sk-lp-metal-14: #100d0b;  /* 灯杆起点 */
+  --sk-lp-metal-15: #2c2823;
+  --sk-lp-metal-16: #4c463e;
+  --sk-lp-metal-17: #a89e8f;
+  --sk-lp-metal-18: #d4cbbd;
+  --sk-lp-metal-19: #6a6257;
+  --sk-lp-metal-20: #332e29;
+  --sk-lp-metal-21: #0d0a08;  /* 底座起点 */
+  --sk-lp-metal-22: #26211c;
+  --sk-lp-metal-23: #4a423a;
+  --sk-lp-metal-24: #b8ad9d;
+  --sk-lp-metal-25: #6f655a;
+  --sk-lp-metal-26: #2b2621;
+  --sk-lp-metal-27: #0e0b09;
+  --sk-lp-metal-28: #ddd2c0;  /* 底座顶面亮档 */
+  --sk-lp-metal-29: #aca08e;
+  --sk-lp-metal-30: #6d6255;
+  --sk-lp-metal-31: #383129;
+  --sk-lp-metal-32: #12100d;
+  --sk-lp-metal-33: #ece2cf;  /* 顶珠亮档 */
+  --sk-lp-metal-34: #a3967f;
+  --sk-lp-metal-35: #4a4238;
+  --sk-lp-metal-36: #15110d;
+  --sk-lp-metal-37: #d8cdb9;  /* 关节亮档 */
+  --sk-lp-metal-38: #8a8071;
+  --sk-lp-metal-39: #38322c;
+  --sk-lp-metal-40: #17130f;
+  --sk-lp-metal-41: #0b0908;  /* 筒口内壁 */
+  --sk-lp-metal-42: #a3967f;  /* 筒口外圈 */
+
+  /* ═══ 20. 角色令牌 · 台灯光源族（灯泡 / 光锥 / 光晕 / 光池）═══
+     深色档必须「加亮」—— 这是台灯存在的意义。
+     深色环境里灯是唯一光源，暗下来它就该更显眼。 */
+  --sk-lp-light-core: #fffdf4;    /* 灯丝核心 */
+  --sk-lp-light-1: #ffe9bd;       /* 灯泡亮部 */
+  --sk-lp-light-2: #ffd69a;
+  --sk-lp-light-3: #f0b46a;
+  --sk-lp-light-4: #d2904c;
+  --sk-lp-light-5: #ffd79a;       /* 灯罩内壁 */
+  --sk-lp-light-6: #d69a4d;
+  --sk-lp-light-7: #6d4a20;
+  --sk-lp-beam-1: rgba(255, 230, 178, .55);
+  --sk-lp-beam-2: rgba(255, 216, 146, .28);
+  --sk-lp-beam-3: rgba(255, 202, 120, .12);
+  --sk-lp-beam-4: rgba(255, 198, 116, 0);
+  --sk-lp-glow-1: rgba(255, 246, 224, .95);
+  --sk-lp-glow-2: rgba(255, 214, 148, .55);
+  --sk-lp-glow-3: rgba(255, 186, 104, .16);
+  --sk-lp-glow-4: rgba(255, 178, 96, 0);
+  --sk-lp-pool-1: rgba(255, 214, 150, .5);
+  --sk-lp-pool-2: rgba(255, 196, 120, .22);
+  --sk-lp-pool-3: rgba(255, 180, 100, 0);
+  --sk-lp-bulb-halo-1: rgba(255, 222, 160, .62);
+  --sk-lp-bulb-halo-2: rgba(255, 200, 120, .26);
+  --sk-lp-bulb-halo-3: rgba(255, 230, 172, .8);
+  --sk-lp-bulb-halo-4: rgba(255, 200, 120, .34);
+  --sk-lp-bulb-halo-5: rgba(255, 200, 130, .16);
+  --sk-lp-bulb-inset: rgba(200, 130, 60, .45);
+
+  /* ═══ 21. 角色令牌 · 台灯反射高光 / 阴影 / 遮罩 ═══ */
+  --sk-lp-spec-1: rgba(255, 246, 224, .26);   /* 灯罩顶部漫反射 */
+  --sk-lp-spec-2: rgba(255, 246, 224, 0);
+  --sk-lp-spec-3: rgba(255, 255, 255, .028);  /* 拉丝微反光 */
+  --sk-lp-spec-4: rgba(255, 244, 220, .12);
+  --sk-lp-spec-5: rgba(255, 244, 220, .3);
+  --sk-lp-spec-6: rgba(255, 244, 220, .08);
+  --sk-lp-spec-7: rgba(255, 240, 214, .16);
+  --sk-lp-spec-8: rgba(255, 240, 210, .55);    /* 罩沿高光 */
+  --sk-lp-spec-9: rgba(255, 240, 210, .8);
+  --sk-lp-spec-10: rgba(255, 240, 210, .5);
+  --sk-lp-spec-11: rgba(255, 245, 220, .28);   /* 拼缝 */
+  --sk-lp-spec-12: rgba(255, 245, 220, .06);
+  --sk-lp-spec-13: rgba(255, 248, 220, .95);   /* 灯丝 */
+  --sk-lp-spec-14: rgba(255, 255, 255, .95);   /* 玻璃高光点 */
+  --sk-lp-spec-15: rgba(255, 255, 255, 0);
+  --sk-lp-spec-16: rgba(138, 126, 110, .5);    /* 筒口外圈 */
+  --sk-lp-spec-17: rgba(216, 202, 180, .28);
+  --sk-lp-spec-18: rgba(255, 246, 224, .4);   /* 底座顶面高光 */
+  --sk-lp-cord-1: rgba(238, 228, 206, .7);
+  --sk-lp-cord-2: rgba(200, 188, 162, .35);
+  --sk-lp-ring: rgba(226, 214, 190, .75);
+  /* 台灯投影（自身在桌面上的影子 + 防滑垫）*/
+  --sk-lp-shadow-1: rgba(0, 0, 0, .62);
+  --sk-lp-shadow-2: rgba(0, 0, 0, .26);
+  --sk-lp-shadow-3: rgba(0, 0, 0, 0);
+  --sk-lp-shadow-4: rgba(0, 0, 0, .55);
+  --sk-lp-shadow-5: rgba(0, 0, 0, .2);
+  --sk-lp-shadow-6: rgba(0, 0, 0, .78);
+  --sk-lp-shadow-7: rgba(0, 0, 0, .72);
+  --sk-lp-shadow-8: rgba(0, 0, 0, .5);
+  --sk-lp-shadow-9: rgba(0, 0, 0, .45);
+  --sk-lp-shadow-10: rgba(0, 0, 0, .6);
+  --sk-lp-shadow-11: rgba(0, 0, 0, .4);
+  --sk-lp-shadow-12: rgba(0, 0, 0, .1);
+  --sk-lp-shadow-13: rgba(0, 0, 0, .09);
+  --sk-lp-shadow-14: rgba(0, 0, 0, .04);
+  /* 台灯遮罩（灯亮时压暗四周）*/
+  --sk-lp-veil-1: rgba(10, 8, 7, .52);
+  --sk-lp-veil-2: rgba(9, 7, 6, .9);
+  --sk-lp-veil-3: rgba(6, 5, 4, .97);
+  --sk-lp-veil-4: rgba(16, 13, 10, .62);
+  --sk-lp-veil-5: rgba(16, 13, 10, 0);
+  /* 台灯文案（浅底上的压暗文案）*/
+  --sk-lp-copy-1: #f3e7d3;
+  --sk-lp-copy-2: rgba(226, 212, 190, .62);
+  --sk-lp-copy-3: rgba(210, 196, 174, .34);
+
+
+  /* ═══ 22. 角色令牌 · 底部导航图标色 ═══
+     图标 PNG 只当 alpha 遮罩，颜色由这里控制（可随主题翻转）。
+     浅色值 = 原 PNG 实测色（灰 #bcb2a2 / 墨 #3a342c），像素级零变化。
+     深色档：未选中改为更暗的灰（避免在暗底上过亮抢戏），
+             选中改为亮墨 #e8e0d2（在暗底上才是「点亮」的状态感）。 */
+  --sk-tab-ic-off: #bcb2a2;
+  --sk-tab-ic-on: #3a342c;
+
+  /* ═══ 字体族（唯一定义源）═════════════════════════════════════
+     --sk-kai：手账楷体。首选内联的 'SK Kai'（霞鹜文楷 Lite 子集，
+       @font-face 见 styles/sk-font.wxss），后接各平台系统楷体；
+       生僻字（多为真实姓名）自动落到下一档，不会出现方框。
+     --sk-sans：界面无衬线体，用于小字、标签、数字等不该抢戏的位置。
+     ⚠️ 这两个变量此前只有引用没有定义，导致所有 font-family: var(--sk-kai)
+       整条失效、标题静默回落成系统黑体 —— 手账气质全丢。这里补齐唯一定义源。 */
+  --sk-kai: 'SK Kai', 'Kaiti SC', 'KaiTi', 'STKaiti', 'Songti SC', 'Noto Serif CJK SC', serif;
+  --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+
+  /* ═══ 动效 ═══ */
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sk-sans);
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══ 纸：四角水彩 + 横线方格 + 噪点（整页一张固定的纸） ═══ */
+.sk-paper {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(115% 50% at 2% -8%, var(--sk-wash-warm), transparent 56%),
+    radial-gradient(88% 48% at 106% 6%, var(--sk-wash-red), transparent 62%),
+    radial-gradient(96% 52% at 106% 98%, var(--sk-wash-blue), transparent 62%),
+    radial-gradient(86% 48% at -8% 92%, var(--sk-wash-green), transparent 62%),
+    repeating-linear-gradient(0deg, var(--sk-rule) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, var(--sk-rule-soft) 0 1px, transparent 1px 26px),
+    url("data:image/png;base64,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");
+}
+
+/* 顶部纸帘：滚动内容穿过状态栏区时被纸色压住（对应原型 .topveil） */
+.sk-veil {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 38;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+      var(--sk-veil-top) 0%,
+      var(--sk-veil-top-2) 70%,
+      var(--sk-veil-clear) 100%);
+  backdrop-filter: blur(7px) saturate(1.02);
+  -webkit-backdrop-filter: blur(7px) saturate(1.02);
+}
+
+/* 内容层 */
+.sk-body {
+  position: relative;
+  z-index: 1;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+/* ═══ 统一手绘语言 ═══ */
+.sk-ht {
+  font-family: var(--sk-kai);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 1px;
+}
+
+.sk-ht .em {
+  font-style: normal;
+  color: var(--red);
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+}
+
+.sk-ht .em::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 2px;
+  height: 9px;
+  background: var(--sk-underline);
+  z-index: -1;
+  border-radius: 3px;
+  transform: rotate(-1deg);
+}
+
+/* 主卡：2px 墨线 + 微旋第二轮廓 + 硬投影（贴纸感） */
+.sk-card {
+  position: relative;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 3px 4px 0 var(--sk-line-weak);
+  box-sizing: border-box;
+}
+
+.sk-card::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: -4px;
+  bottom: -4px;
+  border: 1.5px solid var(--sk-line-weak);
+  border-radius: 15px;
+  transform: rotate(-.5deg);
+  pointer-events: none;
+}
+
+/* 胶带 */
+.sk-tape {
+  position: absolute;
+  width: 62px;
+  height: 21px;
+  background: repeating-linear-gradient(90deg,
+      var(--sk-tape-face) 0 6px,
+      var(--sk-tape-face-2) 6px 12px);
+  border-left: 1px dashed var(--sk-tape-line);
+  border-right: 1px dashed var(--sk-tape-line);
+  box-shadow: 0 2px 4px var(--sk-tape-shadow);
+  transform: rotate(-5deg);
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* 按钮：手绘方章 + 硬投影，按下真实位移 */
+.sk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 18px;
+  background: var(--sk-warm-4);
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  font-size: 12.5px;
+  font-weight: 900;
+  box-shadow: 2px 3px 0 var(--sk-line);
+  transform: rotate(-.5deg);
+  transition: transform .15s var(--ease), box-shadow .15s var(--ease);
+  color: var(--ink);
+  box-sizing: border-box;
+  line-height: 1.2;
+}
+
+.sk-btn--h {
+  transform: rotate(.4deg) translateY(-2px);
+  box-shadow: 3px 5px 0 var(--sk-line);
+}
+
+.sk-btn.solid {
+  background: var(--red);
+  color: var(--sk-white);
+  border-color: var(--red);
+}
+
+.sk-btn.block {
+  display: flex;
+  width: 100%;
+}
+
+/* 标签 */
+.sk-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 900;
+  background: var(--card);
+  letter-spacing: .4px;
+  white-space: nowrap;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.sk-tag.r {
+  background: var(--sk-red-face);
+  border-color: var(--sk-red-line-light);
+  color: var(--sk-red-text);
+}
+
+.sk-tag.g {
+  background: var(--sk-green-face);
+  border-color: var(--sk-green-line-light);
+  color: var(--sk-green-text);
+}
+
+.sk-tag.b {
+  background: var(--sk-blue-face);
+  border-color: var(--sk-blue-line-light);
+  color: var(--sk-blue-text);
+}
+
+.sk-tag.y {
+  background: var(--sk-yellow-face);
+  border-color: var(--sk-yellow-line);
+  color: var(--sk-yellow-text);
+}
+
+/* 虚线分隔 */
+.sk-dash {
+  height: 0;
+  border-top: 1.5px dashed var(--sk-line);
+  margin: 16px 0;
+}
+
+/* 分组标题 */
+.sk-lbl {
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink2);
+  margin: 20px 2px 2px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;   /* 小字过长时换到第二行，而不是被压缩截断 */
+  row-gap: 2px;
+}
+
+.sk-lbl .sm {
+  font-size: 9px;
+  font-family: var(--sk-sans);
+  color: var(--ink3);
+  font-weight: 800;
+  margin-left: 8px;
+  letter-spacing: .2px;
+  transform: translateY(-1px);
+  flex-shrink: 0;    /* 省略边界贴住文字实际末尾：不允许 flex 压缩出提前的省略 */
+  max-width: 100%;
+}
+
+.sk-lbl .more {
+  margin-left: auto;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--red);
+  letter-spacing: .3px;
+}
+
+/* 数字徽章 */
+.sk-qstats {
+  display: flex;
+  gap: 9px;
+}
+
+.sk-qs {
+  flex: 1;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  padding: 10px 6px 9px;
+  text-align: center;
+  box-shadow: 2px 2.5px 0 var(--sk-shadow-weak);
+  position: relative;
+  box-sizing: border-box;
+}
+
+.sk-qs .num {
+  font-family: var(--sk-kai);
+  font-size: 21px;
+  line-height: 1;
+  display: block;
+}
+
+.sk-qs .cap {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  margin-top: 4px;
+  letter-spacing: .6px;
+  line-height: 1.4;
+}
+
+.sk-qs::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 20px;
+  height: 1.5px;
+  background: var(--sk-line-weak);
+  transform: translateX(-50%);
+}
+
+/* 印章 */
+.sk-stamp {
+  width: 50px;
+  height: 50px;
+  border: 2px solid var(--red);
+  border-radius: 50%;
+  color: var(--red);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-kai);
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1.18;
+  transform: rotate(-13deg);
+  opacity: .82;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.sk-stamp::before {
+  content: '';
+  position: absolute;
+  left: 2.5px;
+  right: 2.5px;
+  top: 2.5px;
+  bottom: 2.5px;
+  border: 1px solid var(--red);
+  border-radius: 50%;
+  opacity: .55;
+}
+
+/* 圆形头像/字母球 */
+.sk-av {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: var(--sk-warm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 900;
+  font-family: var(--sk-kai);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+/* 语音波形（六柱错相跳动） */
+.sk-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.sk-wave .b {
+  width: 2px;
+  background: var(--ink);
+  border-radius: 1px;
+  animation: sk-wv 1.05s ease-in-out infinite;
+}
+
+.sk-wave .b:nth-child(1) { height: 5px; animation-delay: 0s; }
+.sk-wave .b:nth-child(2) { height: 10px; animation-delay: .13s; }
+.sk-wave .b:nth-child(3) { height: 14px; animation-delay: .26s; }
+.sk-wave .b:nth-child(4) { height: 8px; animation-delay: .39s; }
+.sk-wave .b:nth-child(5) { height: 12px; animation-delay: .52s; }
+.sk-wave .b:nth-child(6) { height: 6px; animation-delay: .65s; }
+
+@keyframes sk-wv {
+  0%, 100% { transform: scaleY(.45); }
+  50% { transform: scaleY(1); }
+}
+
+/* 手绘涂鸦点缀 */
+.sk-doodle {
+  position: absolute;
+  pointer-events: none;
+  color: var(--ink);
+  opacity: .28;
+}
+
+/* 页面进入：轻微横移 + 微旋（对应原型 pagein） */
+@keyframes sk-pagein {
+  from { opacity: 0; transform: translateX(10px) rotate(.25deg); }
+  to { opacity: 1; transform: none; }
+}
+
+.sk-in {
+  animation: sk-pagein .5s var(--ease) both;
+}
+
+/* ═══ 便签（跨页共用） ═══ */
+.note {
+  position: relative;
+  background: linear-gradient(178deg, var(--sk-warm-10), var(--sk-warm-11));
+  border: 1.5px solid var(--sk-line-strong);
+  border-radius: 3px;
+  padding: 23px 13px 12px;
+  box-shadow: 2px 3px 0 var(--sk-line-weak);
+  transform: rotate(-.9deg);
+  transition: transform .22s var(--spring), box-shadow .22s;
+  box-sizing: border-box;
+}
+
+.note.alt {
+  transform: rotate(.9deg);
+  background: linear-gradient(178deg, var(--sk-warm-8), var(--sk-warm-9));
+}
+
+.note-t {
+  font-family: var(--sk-kai);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.32;
+}
+
+.note-s {
+  font-size: 9px;
+  color: var(--ink2);
+  font-weight: 800;
+  margin-top: 5px;
+  letter-spacing: .3px;
+  line-height: 1.4;
+}
+
+.note-a {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--red);
+  margin-top: 9px;
+  letter-spacing: .3px;
+  line-height: 1.4;
+}
+
+.note-tape {
+  top: -11px;
+  left: 50%;
+  margin-left: -29px;
+  width: 58px;
+  height: 18px;
+  transform: rotate(-2deg);
+}
+
+/* 区块副标题（问候语下方那行小字） */
+.greet-sub {
+  font-size: 11px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 7px;
+  letter-spacing: .2px;
+  line-height: 1.5;
+}
+
+/* ═══ 顶部一行：日期 · 铃铛 · 搜索（与微信胶囊同一水平线） ═══ */
+.tb-date {
+  /* 顶部标题：10 → 12px，与 32px 高的按钮组视觉匹配 */
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink2);
+  letter-spacing: 1px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.tb-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink2);
+  flex-shrink: 0;
+}
+
+.tb-ic {
+  position: relative;
+  /* 宽高 = 微信右上角胶囊按钮高度（32px），与导航条同高 */
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--sk-line-weak);
+  border-radius: 10px;
+  background: var(--sk-float-mid);
+  transition: transform .18s var(--spring), border-color .18s;
+  box-sizing: border-box;
+  color: var(--ink2);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.tb-ic--h {
+  border-color: var(--ink);
+  color: var(--ink);
+  transform: rotate(-4deg);
+}
+
+.tb-ic.wide {
+  width: auto;
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 900;
+  font-family: var(--sk-kai);
+}
+
+.tb-ic .ico {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.tb-ic .badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  background: var(--red);
+  color: var(--sk-white);
+  font-size: 7.5px;
+  font-weight: 900;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--paper);
+  box-sizing: border-box;
+  line-height: 1;
+}
+
+/* ═══ 表单（二级页共用） ═══ */
+.sk-field {
+  margin-top: 14px;
+}
+
+.sk-flabel {
+  font-family: var(--sk-kai);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink2);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: baseline;
+}
+
+.sk-flabel .req {
+  color: var(--red);
+  margin-left: 4px;
+}
+
+.sk-flabel .hint {
+  margin-left: auto;
+  font-size: 9px;
+  color: var(--ink3);
+  font-weight: 700;
+}
+
+.sk-input {
+  height: 44px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 13px;
+  box-shadow: 2px 2.5px 0 var(--sk-shadow-soft);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.sk-textarea {
+  width: 100%;
+  min-height: 110px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  box-shadow: 2px 2.5px 0 var(--sk-shadow-soft);
+  box-sizing: border-box;
+}
+
+.sk-pick {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 13px;
+  box-shadow: 2px 2.5px 0 var(--sk-shadow-soft);
+  box-sizing: border-box;
+}
+
+.sk-pick .ph {
+  color: var(--ink3);
+}
+
+.sk-pick .arw {
+  color: var(--ink3);
+  font-size: 13px;
+}
+
+.sk-ph {
+  color: var(--ink3);
+}
+
+/* 行式列表（二级页通用） */
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 0;
+  border-bottom: 1.5px dashed var(--sk-line);
+}
+
+.sk-row:last-child {
+  border-bottom: none;
+}
+
+.sk-empty {
+  padding: 46px 0 30px;
+  text-align: center;
+}
+
+.sk-empty .t {
+  display: block;
+  font-family: var(--sk-kai);
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.sk-empty .s {
+  display: block;
+  font-size: 10px;
+  color: var(--ink3);
+  font-weight: 700;
+  margin-top: 7px;
+}
+
+/* 底部固定操作条（二级页） */
+.sk-footbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, var(--sk-footbar) 60%, var(--sk-veil-clear));
+  display: flex;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.sk-footbar .sk-btn {
+  flex: 1;
+}
+
+/* ═══ 文本限行工具 ═══
+   接入真实接口后文本长度不可控（课程名/公告/请假理由），
+   不设上限的卡片会被单条长文本撑高，同一行卡片又因 flex stretch 被拉齐，
+   视觉上就是「一张卡被拉得特别长」。所有动态文案一律走这里限行。 */
+.sk-c1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.sk-c2,
+.sk-c3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.sk-c2 { -webkit-line-clamp: 2; }
+.sk-c3 { -webkit-line-clamp: 3; }
+
+/* 横向滚动行的通用修正：默认 stretch 会让同一行卡片全部被最高的一张拉齐 */
+.sk-hrow {
+  align-items: flex-start;
+}
+
+/* 减少动态效果 */
+@media (prefers-reduced-motion: reduce) {
+  .sk-in { animation: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * 深色档（跟随系统）
+ * ═══════════════════════════════════════════════════════════════════
+ *  · 载体：@media (prefers-color-scheme: dark) 直接覆盖 body {}
+ *    —— 不依赖 app.json 的 darkmode 开关（官方文档确认该媒体查询
+ *    独立生效），因此零 JS、零闪烁、零配置成本。
+ *  · 色相策略：保留手账的「暖墨 + 暖纸」气质，不做冷灰蓝。
+ *    纸面降到 #16130f（暖黑），卡片面 #221f1a，文字提到 #e8e0d2。
+ *  · 描边必须比浅色更亮（否则黑底上轮廓消失）；
+ *    投影必须比浅色更暗（否则变成发光）。这是深色档最容易做反的两点。
+ */
+
+
+  body {
+    /* ── 基础面 ── */
+    --paper: #16130f;
+    --card: #221f1a;
+    --ink: #e8e0d2;
+    --ink2: #9a8d7e;      /* 次要正文 —— 按最暗承载面 sk-warm-4(#2e2820) 求解 */
+    --ink3: #676156;      /* 弱化图形 —— WCAG 1.4.11：3:1（on paper） */
+    --ink3-text: #8e8577; /* 三级正文 —— 按 card(#221f1a) 求解 */
+    --red: #e07a5f;
+    --green: #7fb08d;
+    --blue: #8aa9d1;
+    --yellow: #e8bd62;
+    --tape: #6d5f3e;
+
+    /* ── 墨色线：翻亮，保证黑底上轮廓可见 ── */
+    --sk-line-weak: rgba(232, 224, 210, .16);
+    --sk-line: rgba(232, 224, 210, .24);
+    --sk-line-strong: rgba(232, 224, 210, .38);
+    --sk-line-hair: rgba(232, 224, 210, .1);
+
+    /* ── 墨色影：保持暗，仅略微提纯 ── */
+    --sk-shadow-weak: rgba(0, 0, 0, .38);
+    --sk-shadow: rgba(0, 0, 0, .52);
+    --sk-shadow-strong: rgba(0, 0, 0, .66);
+    --sk-shadow-soft: rgba(0, 0, 0, .3);
+
+    /* ── 墨色填充：凹陷槽在深色下要更沉 ── */
+    --sk-fill-weak: rgba(232, 224, 210, .07);
+    --sk-fill: rgba(232, 224, 210, .14);
+    --sk-fill-strong: rgba(232, 224, 210, .22);
+
+    /* ── 遮罩：加深以保住层次 ── */
+    --sk-veil: rgba(0, 0, 0, .58);
+    --sk-veil-strong: rgba(0, 0, 0, .56);
+
+    /* ── 浮层白纸：改为「深色玻璃」 ── */
+    --sk-float: rgba(40, 36, 30, .92);
+    --sk-float-mid: rgba(40, 36, 30, .8);
+    --sk-float-soft: rgba(40, 36, 30, .62);
+    --sk-float-faint: rgba(232, 224, 210, .1);
+
+    /* ── 品牌色族 ── */
+    --sk-red-face: rgba(224, 122, 95, .16);
+    --sk-red-line: rgba(224, 122, 95, .5);
+    --sk-red-line-strong: rgba(224, 122, 95, .58);
+    --sk-red-text: #f0a48e;
+    --sk-red-soft: rgba(224, 122, 95, .12);
+    --sk-red-fill: rgba(224, 122, 95, .9);
+    --sk-red-line-light: rgba(224, 122, 95, .42);
+
+    --sk-green-face: rgba(127, 176, 141, .16);
+    --sk-green-line: rgba(127, 176, 141, .5);
+    --sk-green-line-strong: rgba(127, 176, 141, .58);
+    --sk-green-text: #9ecdad;
+    --sk-green-fill: rgba(127, 176, 141, .9);
+    --sk-green-line-light: rgba(127, 176, 141, .42);
+
+    --sk-blue-face: rgba(138, 169, 209, .16);
+    --sk-blue-line: rgba(138, 169, 209, .55);
+    --sk-blue-text: #a6c1e0;
+    --sk-blue-fill: rgba(138, 169, 209, .9);
+    --sk-blue-line-light: rgba(138, 169, 209, .42);
+    --sk-blue-text-2: #a6c1e0;
+
+    --sk-yellow-face: rgba(232, 189, 98, .16);
+    --sk-yellow-line: rgba(232, 189, 98, .45);
+    --sk-yellow-text: #e5c887;
+    --sk-yellow-text-2: #e5c887;
+    --sk-yellow-fill: rgba(232, 189, 98, .5);
+    --sk-yellow-soft: rgba(232, 189, 98, .14);
+    --sk-yellow-soft-2: rgba(232, 189, 98, .2);
+
+    /* ── 暖面：整体压暗并去饱和 ── */
+    --sk-warm: #2b2620;
+    --sk-warm-2: #2a241d;
+    --sk-warm-3: #26211b;
+    --sk-warm-4: #2e2820;
+    --sk-warm-5: #2b2519;
+    --sk-warm-6: #272217;
+    --sk-warm-7: #282218;
+    --sk-warm-8: #29241e;
+    --sk-warm-9: #251f19;
+    --sk-warm-10: #2e2817;
+    --sk-warm-11: #2a2517;
+    --sk-warm-12: #26211b;
+    --sk-warm-13: #cfc6b6;
+
+    --sk-ink-warm: #9d9384;
+    --sk-ink-warm-2: #c9bfae;
+    --sk-ink-warm-3: #7d7365;
+    --sk-ink-warm-4: #a89d8c;
+    --sk-ink-warm-5: #5d554a;
+
+    /* ── 纸纹：降不饱和 + 降透明度，避免暖黄烧成脏黄 ── */
+    --sk-wash-warm: rgba(198, 156, 72, .1);
+    --sk-wash-red: rgba(176, 84, 62, .1);
+    --sk-wash-blue: rgba(96, 122, 158, .11);
+    --sk-wash-green: rgba(96, 136, 104, .1);
+    --sk-rule: rgba(232, 224, 210, .028);
+    --sk-rule-soft: rgba(232, 224, 210, .02);
+
+    /* ── 纸帘 / 渐隐 ── */
+    --sk-veil-top: rgba(22, 19, 15, .985);
+    --sk-veil-top-2: rgba(22, 19, 15, .965);
+    --sk-veil-clear: rgba(22, 19, 15, 0);
+    --sk-footbar: rgba(22, 19, 15, .98);
+    --sk-footbar-clear: rgba(22, 19, 15, 0);
+
+    /* ── 胶带：深色下用哑光卡纸色，避免刺眼 ── */
+    --sk-tape-face: rgba(120, 104, 66, .85);
+    --sk-tape-face-2: rgba(134, 118, 78, .85);
+    --sk-tape-line: rgba(180, 160, 120, .3);
+    --sk-tape-shadow: rgba(0, 0, 0, .4);
+
+    /* ── 强调底纹 ── */
+    --sk-underline: rgba(232, 182, 76, .3);
+    --sk-gold: #d8a94e;
+    --sk-gold-2: #c98c40;
+    --sk-gold-3: #c08438;
+    --sk-gold-text: #e5c887;
+
+    /* ── 深色面板：深色档下反而要提亮，成为「凹陷中的光点」 ── */
+    --sk-panel: #1d1a16;
+    --sk-panel-text: #e5c887;
+    --sk-panel-text-2: #cfc6b6;
+    --sk-panel-text-3: #8fd18f;
+
+    /* ── 「实底上的前景」：深色档底色翻亮 → 前景必须转深 ──
+       深 #2a211c on #e8e0d2 = 12.02 ✓ / #fffdf8 on #7a7266 = 4.67 ✓ */
+    --sk-on-ink: #2a211c;
+    --sk-on-ink3: #fffdf8;
+    --sk-on-red: #2a211c;
+    --sk-on-warm13: #2a211c;
+    --sk-red-solid: #b04a2e;
+
+    /* ── 状态色专属承载面前景（深色档：状态面转暗 → 前景翻亮）── */
+    --sk-on-red-face: #e76737;
+    --sk-on-green-face: #57a474;
+    --sk-on-blue-face: #6e95bf;
+    --sk-on-gold-face: #372706;
+
+    /* ── 彩色实底上的前景（深色档：品牌色块翻亮 → 前景转深）── */
+    --sk-on-brand: #2a211c;
+    --sk-on-gold: #2a211c;
+    --sk-on-blue: #2a211c;
+    --sk-on-green-solid: #2a211c;
+
+    /* ── 实心彩色底 + 白字（深色档：底翻亮 → 改用深墨）──
+       深 #2a211c on #dc6a4c = 4.66 ✓ / on #74a983 = 5.81 ✓ */
+    --sk-brand-red-solid: #dc6a4c;
+    --sk-brand-green-solid: #74a983;
+
+    --sk-stage: #2a2620;
+    --sk-white: #e8e0d2;
+
+
+
+    /* ── 墨色文字：翻亮为浅墨 ── */
+    --sk-ink-80: rgba(232, 224, 210, .82);
+    --sk-ink-60: rgba(232, 224, 210, .6);
+    --sk-ink-40: rgba(232, 224, 210, .42);
+    --sk-ink-35: rgba(232, 224, 210, .38);
+
+
+    /* ── 精确档：深色下按角色语义重新取值 ──
+       描边族翻亮为浅墨（黑底上轮廓才看得见），
+       投影族保持暗（翻亮会变成发光），
+       填充族提亮（凹陷槽需要「比纸面更沉」的视觉反向）。 */
+    --sk-x-line-14: rgba(232, 224, 210, .16);
+    --sk-x-line-16: rgba(232, 224, 210, .18);
+    --sk-x-line-20: rgba(232, 224, 210, .22);
+    --sk-x-line-22: rgba(232, 224, 210, .24);
+    --sk-x-line-24: rgba(232, 224, 210, .26);
+    --sk-x-line-25: rgba(232, 224, 210, .27);
+    --sk-x-line-28: rgba(232, 224, 210, .3);
+    --sk-x-line-30: rgba(232, 224, 210, .32);
+    --sk-x-line-32: rgba(232, 224, 210, .34);
+    --sk-x-line-35: rgba(232, 224, 210, .37);
+    --sk-x-line-45: rgba(232, 224, 210, .45);
+
+    --sk-x-shadow-13: rgba(0, 0, 0, .4);
+    --sk-x-shadow-16: rgba(0, 0, 0, .48);
+    --sk-x-shadow-18: rgba(0, 0, 0, .5);
+    --sk-x-shadow-22: rgba(0, 0, 0, .56);
+    --sk-x-shadow-25: rgba(0, 0, 0, .62);
+    --sk-x-shadow-warm-16: rgba(0, 0, 0, .48);
+    --sk-x-shadow-warm-26: rgba(0, 0, 0, .64);
+
+    --sk-x-fill-05: rgba(232, 224, 210, .04);
+    --sk-x-fill-10: rgba(232, 224, 210, .08);
+    --sk-x-fill-11: rgba(232, 224, 210, .09);
+    --sk-x-fill-12: rgba(232, 224, 210, .1);
+    --sk-x-fill-15: rgba(232, 224, 210, .12);
+    --sk-x-fill-45: rgba(232, 224, 210, .26);
+
+    --sk-x-paper-25: rgba(40, 36, 30, .3);
+    --sk-x-paper-40: rgba(40, 36, 30, .46);
+    --sk-x-paper-60: rgba(40, 36, 30, .64);
+    --sk-x-paper-70: rgba(40, 36, 30, .74);
+    --sk-x-paper-80: rgba(40, 36, 30, .82);
+    --sk-x-paper-85: rgba(40, 36, 30, .86);
+    --sk-x-paper-90: rgba(40, 36, 30, .9);
+    --sk-x-paper-92: rgba(40, 36, 30, .92);
+
+    --sk-x-warm-90: rgba(46, 42, 35, .92);
+    --sk-x-warm-92: rgba(46, 42, 35, .94);
+
+    --sk-x-red-32: rgba(0, 0, 0, .44);
+    --sk-x-red-40: rgba(0, 0, 0, .5);
+    --sk-x-red-45: rgba(224, 122, 95, .52);
+    --sk-x-red-0: rgba(224, 122, 95, 0);
+
+    --sk-x-green-40: rgba(0, 0, 0, .5);
+    --sk-x-blue-40: rgba(0, 0, 0, .5);
+    --sk-x-blue-42: rgba(138, 169, 209, .5);
+    --sk-x-yellow-16: rgba(232, 189, 98, .18);
+    --sk-x-yellow-60: rgba(232, 189, 98, .58);
+    --sk-x-amber-60: rgba(232, 189, 98, .55);
+    --sk-x-veil-34: rgba(0, 0, 0, .58);
+    --sk-x-veil-97: rgba(30, 27, 22, .97);
+    --sk-x-veil-92: rgba(22, 19, 15, .92);
+
+    --sk-x-ink-78: rgba(232, 224, 210, .8);
+
+    /* 天体辉光：暗环境下外辉要更亮才看得见 */
+    --sk-x-orb-day-glow: rgba(251, 191, 36, .42);
+    --sk-x-orb-night-glow: rgba(96, 150, 200, .55);
+    --sk-x-orb-set-glow: rgba(232, 118, 58, .56);
+
+    /* 状态字色：暗环境下必须提亮 */
+    --sk-x-text-red: #e8987f;
+    --sk-x-text-green: #8fbb9c;
+    --sk-x-text-amber: #d7ab55;
+
+    /* ── 状态填充面：深色档必须**转暗**（与 green-face / blue-face 语义一致）──
+       ⚠️ 原值 rgba(127,176,141,.95) 是**亮面**（近 #7aa887），
+          导致绿字压上去只有 1.09:1 —— 亮面上的绿字必然不可读。
+          「面」的语义是「承载文字的浅底」，深色档应转为**暗面**，
+          绿字（翻亮）才有足够对比。
+       浅色档 #eef5ee（亮面）配深绿字；深色档 #24312a（暗面）配亮绿字。 */
+    --sk-x-fill-greenface-100: #24312a;
+    --sk-x-fill-yellow-10: rgba(232, 189, 98, 0.15);
+    --sk-x-fill-yellow-16: rgba(232, 189, 98, 0.24);
+    --sk-x-fill-yellow-60: rgba(232, 189, 98, 0.9);
+    --sk-x-fill-warm-90: rgba(46, 42, 35, 0.95);
+    --sk-x-fill-warm-92: rgba(46, 42, 35, 0.95);
+    --sk-x-fill-paper-70: rgba(40, 36, 30, 0.95);
+    --sk-x-fill-paper-80: rgba(40, 36, 30, 0.95);
+    --sk-x-fill-paper-85: rgba(40, 36, 30, 0.95);
+    --sk-x-fill-paper-92: rgba(40, 36, 30, 0.95);
+    --sk-x-fill-veil-34: rgba(0, 0, 0, 0.51);
+    --sk-x-fill-ink-5: rgba(0, 0, 0, 0.095);
+    --sk-x-fill-ink-10: rgba(0, 0, 0, 0.19);
+    --sk-x-fill-ink-12: rgba(0, 0, 0, 0.228);
+    --sk-x-fill-ink-15: rgba(0, 0, 0, 0.285);
+    --sk-x-fill-ink-22: rgba(0, 0, 0, 0.418);
+    --sk-x-line-paper-40: rgba(40, 36, 30, 0.54);
+    --sk-x-line-paper-60: rgba(40, 36, 30, 0.81);
+    --sk-x-line-ink-14: rgba(232, 224, 210, 0.189);
+    --sk-x-line-ink-16: rgba(232, 224, 210, 0.216);
+    --sk-x-line-ink-20: rgba(232, 224, 210, 0.27);
+    --sk-x-line-ink-22: rgba(232, 224, 210, 0.297);
+    --sk-x-line-ink-24: rgba(232, 224, 210, 0.324);
+    --sk-x-line-ink-25: rgba(232, 224, 210, 0.338);
+    --sk-x-line-ink-28: rgba(232, 224, 210, 0.378);
+    --sk-x-line-ink-30: rgba(232, 224, 210, 0.405);
+    --sk-x-line-ink-32: rgba(232, 224, 210, 0.432);
+    --sk-x-line-ink-35: rgba(232, 224, 210, 0.472);
+    --sk-x-line-ink-45: rgba(232, 224, 210, 0.608);
+    --sk-x-shadow-ink-12: rgba(0, 0, 0, 0.3);
+    --sk-x-shadow-ink-13: rgba(0, 0, 0, 0.325);
+    --sk-x-shadow-ink-14: rgba(0, 0, 0, 0.35);
+    --sk-x-shadow-ink-16: rgba(0, 0, 0, 0.4);
+    --sk-x-shadow-ink-18: rgba(0, 0, 0, 0.45);
+    --sk-x-shadow-ink-20: rgba(0, 0, 0, 0.5);
+    --sk-x-shadow-ink-22: rgba(0, 0, 0, 0.55);
+    --sk-x-shadow-ink-25: rgba(0, 0, 0, 0.625);
+    --sk-x-shadow-ink-26: rgba(0, 0, 0, 0.65);
+    --sk-x-text-ink-78: rgba(232, 224, 210, 0.95);
+
+
+    /* ── 台灯金属族：暗环境下反光更强 ──
+       亮面档（5/10/18/24/28/33/37）整体提亮 ~18%，
+       暗面档（1/13/14/21/27/32/36/41）压得更暗拉开对比，
+       中间档微调，拉丝的明暗节奏因此比浅色档更硬朗。 */
+    --sk-lp-metal-1: #0d0b09;
+    --sk-lp-metal-2: #26221c;
+    --sk-lp-metal-3: #554c40;
+    --sk-lp-metal-4: #9b9182;
+    --sk-lp-metal-5: #e2d8c6;
+    --sk-lp-metal-6: #756b5d;
+    --sk-lp-metal-7: #201c18;
+    --sk-lp-metal-8: #534a40;
+    --sk-lp-metal-9: #8b8173;
+    --sk-lp-metal-10: #c7bbaa;
+    --sk-lp-metal-11: #50473e;
+    --sk-lp-metal-12: #241f1a;
+    --sk-lp-metal-13: #0b0a08;
+    --sk-lp-metal-14: #0a0908;
+    --sk-lp-metal-15: #26221c;
+    --sk-lp-metal-16: #504a41;
+    --sk-lp-metal-17: #b3a99a;
+    --sk-lp-metal-18: #e0d7c9;
+    --sk-lp-metal-19: #6e665a;
+    --sk-lp-metal-20: #2e2a25;
+    --sk-lp-metal-21: #080706;
+    --sk-lp-metal-22: #211d18;
+    --sk-lp-metal-23: #4e463c;
+    --sk-lp-metal-24: #c6bbab;
+    --sk-lp-metal-25: #73695d;
+    --sk-lp-metal-26: #272219;
+    --sk-lp-metal-27: #090807;
+    --sk-lp-metal-28: #e4dac9;
+    --sk-lp-metal-29: #b3a897;
+    --sk-lp-metal-30: #726858;
+    --sk-lp-metal-31: #342e26;
+    --sk-lp-metal-32: #0c0b09;
+    --sk-lp-metal-33: #f2e9d8;
+    --sk-lp-metal-34: #a89d8d;
+    --sk-lp-metal-35: #4c453b;
+    --sk-lp-metal-36: #100e0b;
+    --sk-lp-metal-37: #e2d8c9;
+    --sk-lp-metal-38: #948a7b;
+    --sk-lp-metal-39: #38322b;
+    --sk-lp-metal-40: #12100d;
+    --sk-lp-metal-41: #070605;
+    --sk-lp-metal-42: #a89d8d;
+
+    /* ── 台灯光源：深色档加亮，这是台灯存在的意义 ── */
+    --sk-lp-light-core: #fffdf4;
+    --sk-lp-light-1: #fff0cd;
+    --sk-lp-light-2: #ffe0ae;
+    --sk-lp-light-3: #f8c078;
+    --sk-lp-light-4: #e0a05a;
+    --sk-lp-light-5: #ffe0aa;
+    --sk-lp-light-6: #e0a758;
+    --sk-lp-light-7: #7d5526;
+    --sk-lp-beam-1: rgba(255, 236, 194, .68);
+    --sk-lp-beam-2: rgba(255, 224, 162, .38);
+    --sk-lp-beam-3: rgba(255, 210, 134, .18);
+    --sk-lp-beam-4: rgba(255, 204, 124, 0);
+    --sk-lp-glow-1: rgba(255, 250, 234, .98);
+    --sk-lp-glow-2: rgba(255, 222, 164, .68);
+    --sk-lp-glow-3: rgba(255, 196, 118, .22);
+    --sk-lp-glow-4: rgba(255, 188, 106, 0);
+    --sk-lp-pool-1: rgba(255, 224, 168, .62);
+    --sk-lp-pool-2: rgba(255, 206, 136, .3);
+    --sk-lp-pool-3: rgba(255, 190, 110, 0);
+    --sk-lp-bulb-halo-1: rgba(255, 230, 176, .72);
+    --sk-lp-bulb-halo-2: rgba(255, 208, 134, .34);
+    --sk-lp-bulb-halo-3: rgba(255, 236, 184, .9);
+    --sk-lp-bulb-halo-4: rgba(255, 208, 134, .42);
+    --sk-lp-bulb-halo-5: rgba(255, 208, 142, .22);
+    --sk-lp-bulb-inset: rgba(200, 130, 60, .45);
+
+    /* ── 反射高光：暗环境下反射更强，整体提亮 ── */
+    --sk-lp-spec-1: rgba(255, 250, 232, .32);
+    --sk-lp-spec-2: rgba(255, 250, 232, 0);
+    --sk-lp-spec-3: rgba(255, 255, 255, .04);
+    --sk-lp-spec-4: rgba(255, 248, 228, .16);
+    --sk-lp-spec-5: rgba(255, 248, 228, .38);
+    --sk-lp-spec-6: rgba(255, 248, 228, .12);
+    --sk-lp-spec-7: rgba(255, 246, 224, .22);
+    --sk-lp-spec-8: rgba(255, 246, 224, .68);
+    --sk-lp-spec-9: rgba(255, 246, 224, .95);
+    --sk-lp-spec-10: rgba(255, 246, 224, .62);
+    --sk-lp-spec-11: rgba(255, 250, 232, .34);
+    --sk-lp-spec-12: rgba(255, 250, 232, .08);
+    --sk-lp-spec-13: rgba(255, 252, 230, .98);
+    --sk-lp-spec-14: rgba(255, 255, 255, .98);
+    --sk-lp-spec-15: rgba(255, 255, 255, 0);
+    --sk-lp-spec-16: rgba(160, 148, 130, .55);
+    --sk-lp-spec-17: rgba(226, 214, 194, .34);
+    --sk-lp-spec-18: rgba(255, 250, 232, .5);
+    --sk-lp-cord-1: rgba(246, 238, 220, .8);
+    --sk-lp-cord-2: rgba(210, 198, 172, .44);
+    --sk-lp-ring: rgba(236, 226, 204, .85);
+    /* ── 投影：深色档减弱（黑上加黑等于没有层次） ── */
+    --sk-lp-shadow-1: rgba(0, 0, 0, .48);
+    --sk-lp-shadow-2: rgba(0, 0, 0, .2);
+    --sk-lp-shadow-3: rgba(0, 0, 0, 0);
+    --sk-lp-shadow-4: rgba(0, 0, 0, .42);
+    --sk-lp-shadow-5: rgba(0, 0, 0, .16);
+    --sk-lp-shadow-6: rgba(0, 0, 0, .62);
+    --sk-lp-shadow-7: rgba(0, 0, 0, .58);
+    --sk-lp-shadow-8: rgba(0, 0, 0, .42);
+    --sk-lp-shadow-9: rgba(0, 0, 0, .38);
+    --sk-lp-shadow-10: rgba(0, 0, 0, .5);
+    --sk-lp-shadow-11: rgba(0, 0, 0, .34);
+    --sk-lp-shadow-12: rgba(0, 0, 0, .08);
+    --sk-lp-shadow-13: rgba(0, 0, 0, .07);
+    --sk-lp-shadow-14: rgba(0, 0, 0, .03);
+    /* ── 遮罩：深色档必须「减淡」！
+       浅色档遮罩把四周压到近黑，是为了让灯亮起来有反差；
+       深色档背景本来就黑，再压到 .97 会全屏死黑、灯反而被吃掉。
+       故整体降到 .28~.72，保留「四周暗、中心亮」的层次但不死黑。 */
+    --sk-lp-veil-1: rgba(0, 0, 0, .3);
+    --sk-lp-veil-2: rgba(0, 0, 0, .58);
+    --sk-lp-veil-3: rgba(0, 0, 0, .72);
+    --sk-lp-veil-4: rgba(0, 0, 0, .42);
+    --sk-lp-veil-5: rgba(0, 0, 0, 0);
+    /* ── 文案：深色档提亮，保证在暗背景上的可读性 ── */
+    --sk-lp-copy-1: #f7eddb;
+    --sk-lp-copy-2: rgba(236, 224, 204, .78);
+    --sk-lp-copy-3: rgba(226, 214, 194, .5);
+
+
+    /* ── 底部导航图标：暗底上未选中要更沉，选中要点亮 ── */
+    --sk-tab-ic-off: #6b6357;
+    --sk-tab-ic-on: #e8e0d2;
+
+    /* ── 课次状态色：深色下需提亮，否则暗底上不可辨 ── */
+    --sk-status-ongoing: #e0a53a;
+    --sk-status-ongoing-text: #e8b45c;
+    --sk-status-neutral: #6f6a60;
+    --sk-status-scheduled: #8aa9d1;
+
+    /* ── 品牌纯色（实心图形）：深色下提亮，暗底上才辨得出 ── */
+    --sk-brand-red: #e07a5f;
+    --sk-brand-green: #7fb08d;
+
+    /* ── 天体光晕：深色下加强存在感 ── */
+    --sk-orb-day: rgba(251, 191, 36, .34);
+    --sk-orb-day-2: rgba(251, 191, 36, .16);
+    --sk-orb-day-3: rgba(251, 191, 36, .3);
+    --sk-orb-rise: rgba(247, 140, 60, .42);
+    --sk-orb-rise-2: rgba(247, 140, 60, .18);
+    --sk-orb-rise-3: rgba(247, 140, 60, .38);
+    --sk-orb-rise-4: rgba(247, 140, 60, .32);
+    --sk-orb-rise-5: rgba(247, 140, 60, .13);
+    --sk-orb-night: rgba(58, 72, 128, .5);
+    --sk-orb-night-2: rgba(58, 72, 128, .3);
+    --sk-orb-night-3: rgba(58, 72, 128, .1);
+    --sk-orb-night-4: rgba(58, 72, 128, 0);
+    --sk-orb-star: #9a97c4;
+    --sk-orb-shoot: rgba(150, 150, 200, .95);
+    --sk-orb-set: rgba(232, 118, 58, .38);
+    --sk-orb-set-2: rgba(232, 118, 58, .18);
+    --sk-orb-set-3: rgba(226, 108, 52, .34);
+  }
+
+/* ═══ 底部导航（手绘线稿图标 + 淡入换色/微缩放动效）═══
+   图标：内联 SVG（22×22 视口、1.7 描边、圆头线帽）→ 与页面手账墨线语言一致
+   换色：灰/墨两层叠加，选中时 opacity 交叉淡入（SVG 内部颜色无法 transition，用双层实现）
+   动效：仅 opacity 与 transform（合成层，无重排）；带 prefers-reduced-motion 降级
+*/
+.tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  background: var(--sk-x-veil-97);
+  border-top: 1.5px dashed rgba(58, 52, 44, .3);
+  height: calc(59px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-sizing: border-box;
+}
+
+.tab {
+  flex: 1;
+  display: block;
+  text-align: center;
+  padding-top: 9px;
+  box-sizing: border-box;
+  font-size: 9.5px;
+  font-weight: 800;
+  /* 未选中：三级正文（4.70:1 on paper ✓）—— 原为写死 #bcb2a2（1.94:1） */
+  color: var(--ink3-text);
+  font-family: var(--sk-kai);
+  letter-spacing: 1px;
+  transition: color .18s ease;
+  position: relative;
+}
+
+/* 图标容器：22×22 固定盒（块级 + 自动居中，间距物理固定） */
+.tab .ti {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto;
+  transition: transform .24s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.tab .ic-off,
+.tab .ic-on {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transition: opacity .22s ease;
+}
+
+.tab .ic-on {
+  opacity: 0;
+}
+
+/* 选中：墨色线稿淡入 + 图标微放大上浮（像被按起来的手账贴纸） */
+.tab.on .ic-on {
+  opacity: 1;
+}
+
+.tab.on .ic-off {
+  opacity: 0;
+}
+
+.tab.on .ti {
+  transform: translateY(-1px) scale(1.14);
+}
+
+/* 文字：块级 + 与图标固定 4px 间距，行高 1 消除行盒留白 */
+.tab .tl {
+  display: block;
+  margin-top: 4px;
+  line-height: 1;
+}
+
+/* 高亮 tab（如「我的」）：次要正文（5.15:1） */
+.tab--h {
+  color: var(--ink2);
+}
+
+/* 选中：主墨色（11.40:1） */
+.tab.on {
+  color: var(--ink);
+}
+
+/* 角标：真实待办数（红底白字，右上角；>99 折叠为 99+） */
+.tb-badge {
+  position: absolute;
+  right: -9px;
+  top: -6px;
+  min-width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  background: var(--red, #d9634a);
+  border: 1.5px solid var(--sk-warm-13);
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: var(--sk-on-red);
+  line-height: 1;
+  font-family: var(--sk-sans);
+  letter-spacing: 0;
+}
+
+/* 选中下的手绘红色短划线 */
+.tab.on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 18px;
+  height: 2.5px;
+  margin-left: -9px;
+  background: var(--sk-brand-red);
+  border-radius: 3px;
+  transform: rotate(-1.5deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab .ti,
+  .tab .ic-off,
+  .tab .ic-on {
+    transition: none;
+  }
+}
+
+.tab .ti-0 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAD/klEQVR4nO2ZTW7bRhTH34jRznZ9g6oniH0CSWiyKIo68bIoaiknsH2CMieofALLLoou/VEUXcSF5BPYOUHVG7i2d/qY/B7FOBRFcYYBFSSAfwA9j6OZN38N37zhyEa+MB4FL5vSBff++n1jPBodijE3QRDsN7//6Zrq0ihd8MWfv3XF2hYm3s3Rsx9+bkuJlC74zflxH6d1TLEil8+3dhpSIvgul0fBKfDthrh8SfF1sLJy1Gxu32AvpKjgXu9kfXx/38L8j3g/pcwF3/lEYq09wUSBvQ7W1pp5omfaG7OdJyISe3vbo90Gt872ilPwP+fHe1bkV8wpHqI1tVFIXkqbEwuI2f92a6eDuRDa5BM5vrvri8hTrikZont//1Ebj8d1Y23NWrtBFVrMtTVmQD6+bH7340BiIp8psfA2WF1tJH1m4RSsRAOkRCPq9fMXrTASOhweUtWQfPpBtfpKhb85Owr5Mr9Q9x4vsYqXYCUtmo77zJ5FeYdbf4zZ4ynQ8SHMvMUqjOuPih7d3u5V2HYZ8ClVbcmAzy4p1HmdIosun72dWLv+ZG2t4ytWoV9x5hbilDNiNUwvNF2AxHYoIi+4HmBg5wLLgn7FiGP2X8wpVv43RkLX4NGXtBIy4lfcRhDT32hMSwEKC744P+5RNCQGB94zFYmefTL9Z1s7TUpvDJc3c7NLGDDgS0pvkjuhUnSW6esPM9S2IoeYEcTsZjpmXcQxfYUZgYBXPKGueEL7D8TOdjFrksSYA90y0/mT2TUUhSGsLEXE+3web+k6dpJBEAQHyUmZGfDi7OhKZnefB+i4ORqPO3SocyuW1OV6sVlEKiyi7MJEXWFnMRN29PtAytEMOP38BEchMZmQfmxNEhAGnU8REth7VD3AWIOgUuksDAkXn92ic5GR1k6Z5W1Kb5jdHkVDYpaa1pRU/An2R28c2IXXAeMVI2OWbwi2kBg/wF4IMbpLwIYiss4VUXR2lcKClfRMxZwGQfA6HdNxzGrbhiRgYO8nk4R+/ujr5eT+fhexN9xuMmMtyiz6MqUhWfADC3+vDLNdWVk5WMrrpYpNHmvouE+hcaiz581cv4zjVh70d5MWq5Azo/ypMT0aDrs4qlO9EMsCe1KttjVm0/kcZ96iGSefLLEwd6xR4ZPhsMEpooaYDarQYa85nQwq1WpfhUpM5DNx3IqgrY9op+CMBTYnNo0uNApJL8AkWaIR41yItMmHdKRvUSeYilPsTHvHDyNzoh3tFadgRUVw0q1VVle7eWKV5MZiiVvXxqCiJ3d3bU7gA5dYBd/lUlRwUfBdLo+CU+C7XIj3LouuhYn3L+BfBprSeHcIBXi3CPNS28dQuuBl8yh42bwD8qh0SwOj3UMAAAAASUVORK5CYII='); }
+.tab .ti-0 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAD9UlEQVR4nO2ZbU4TQRjHn9kufMFEbmD9DloTagxoWE+gnIB6AvAELiewnIByAvEEbKMQIySUl+/WG9QEvsB2H//P7grb7XZnhrQGEn7JpDOb6cyvM8+8LCi6ZzwIT5qxCy/WazWicEsx9Vi5H/cPOh08HhtjF16qz7eYeRVZUkpt7x2cNmiMjF14cWEuIKJlJKG9f3jm0Rh5EL4Twm9ezr9nVk/cGWc7CDo9PBqJrbDn1WbDi2hVKf797efpDh6VohUW2X7EX5CV2p3pGfdtmXS2fsVRK2USInt5Ee4SUw1FbX1BK7y08GydKfqMbIKBdLK1EZVtaXlZQZHzce/wpInsSLTC0vDVRRgw03MUEwqkvVe16lUULXMUVVGhRjHcUY7TnXKcdvCj06UUaXNIVtHx1IzrZdssQissSAdD0kQbiE8/Fg3DLUY1KgEdBVOu+0HEEec+EX1CijGVFdCOGXlpmT50xBFHTRSNcZSzjjZwECZhhjaMZQVjYUGkL8/Ddcj20OVzZm5QMW0kYRlpCJyALWJ1DOnZ6Udu01RWUEjWDC3EGPWVVMXPL7R4AXLfJ+J3lAE/WrvAirAWlpi9DMNfyKaoP4qUr+s8+ZHsQ/wxpUy77lOJabLAWnhpYW6X4U0pNiOVSN/MDDoP9g7P3iJrjEIypmB0v+4fnr5HxhjsEAFlYtt2lK2EF+vzDWLeQjZBuS/yMasjienwCNkEpT7sH5y2yJABYWlMUX8NUlXK4DhqU45MjI5Pmf0T+/DA901BO4yPf8T7uRzpUcRrKN+gVJepspkdlIEOF+tzR5Q5fQbAaGJkmsgtIwltdOTRLYBwQNftJLsL2j5CoYDBsBsUHmgox50UTkICJ9FgSOAW1fwfIYFb3jrK1+CA6SIkmiNDQsedW3Q6Cra1HUzXCjLG5PfxiW5rAqYzoOv4kwZuf3CANsLBIwushfOjjGO5h1jzvx+cbKI4ktf1Z2tYGz6O51kUY2xHV7AWFgpGCqgdrPaNfExLzCoOPzN+K2WwmZksVsLp9XINd9oeRuoFRmwVj4dAowEBxleoAMzINmbmCHdpuV5uTuR6GctmXmtkhPCBYn6kyxn6XsHrVhlGwnnZlA0sGD+N6RZlFuII2ojZhsQsFq5Pmf0cFsbSWuEiWVXwWhOL9/se9ukqatQohjuo3J2uVAIRpRRpM/u6FWMorRXOL7Ai2Tyy0PBB+QWYpUhawkW3ELXC6ZH5BVkj2Wx9HOkrcqQjW0heWldf0AoLIhFFqjr1yGmVyQqIz4Bu4rmNOPeohFj6PGo4Dnd1soKRsA22wrY8CN874fv3LwPZ0uI/nAC8SZRtbbdh7MKT5kF40vwFM6V6SwkfA8MAAAAASUVORK5CYII='); }
+
+.tab .ti-1 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADGElEQVR4nO2YTW7aQBiGv7FDVqDQE4TcgNwAVLKoqoSwrKoAOQFwAuAEoSfgT1WXgaCqixDBDUJOEDhBqciqgKevjVHxH7apDYnKI43mxR7PvDP+ZjwDozfG3rDf/B+G7zvNGJOkG2JsKIZC1/F4aozLtvR6t+H5ZFIlziNcEApn51d9cslGhrvt+iPMRiHlCgrvL9IVSFse7hp5TnQDSTA9SCQzp1CuQHvu6d410O4Cznn5LJkpkQPu2/USY6wIqZC4SLtu3/UDMq/acLfTvISrHGSEFskPhoTEGSvbxTVDMkWeINJkUuREefzcGjBUEUKhstVExn1z8NpvkV0i7YIWwiWF3ICpYTUMZMMLOP0igdWIqI8RHzPOe9ALGKtzoho5AI1lUW8GUgEhEMe1MGSMJJ5FgSPoBYylEudXLSgNKG8Eo/uMLEIyMCseBqLxD5+GpIL7QyI6RkL7G0+6EUYxQiq9H98i89/TAf01PcT9E+QaGJIGOXaxuP+EVECBa6yzNVoB62mWE1UhR2IgEFvtzDoUU9Npn9BZm3oVYBjFtBguKF+xlVcuiuJp/OPnAaTv9L5/jc7n80dIBTlk9KuGrWGzXvoJwo0jU9jIsEAUoy0iYWKTykaGd8nesN9sZPjNTbq9YRt8MYy9Rg4Xw5AGOPYaYjBYt9pt2eG5Yd1+wIo2nrtE7hrPDWN0a9jxZCDX8YTnoshd47lh9XtfIqIkkhlPaCivb8gpnhv2m71hJSRmsyqp/0u4YIiKyvo9sB7PDTucdJbo69Pzz4bxV9S71TXV4bJmheZYpEd/2nFkWD3GPEMqmD2Eo0xe4jwM6YqDw8PauuOUYbACgRN9eYNhmW67McadI0iZPkYljtx3NG8Ph99EMm0YFIZkAHFaQZzmIJe00NuCvrde8tBpFjnnJVrC2Bcc8/NQGkwNq7E0gDxG2gUjzJ3o6txZYmpYZrF8zfsocYSf2wOhIB6IMauTuqVhGXWka2T9GfaaNkY2azayS9YaXiIbn728REmSYuQHgtA/CAYH64wucWT4NbE37Dd7w37zByV4/jyjJe4cAAAAAElFTkSuQmCC'); }
+.tab .ti-1 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADMElEQVR4nO2YXU7bQBSF73XcvIBEugLCO0FGSqoqUMmsAFhBwwoIKyCsALoCwgoKK6illqhqIpGWvBNW0CDRFxr79oxj08RxfpzGAdR80sgnjmd8xr53PDNML4y54bj5PwxvZldNh+mYhJvJxcSeZdVbOD0S0zRSD/f2KbGkNaGDL7WGRRGZyHA+t3pFQgYkGtAOLms/TiBHspFdKwo5x5CqYr1SbaxDRWIyw9lVwcHnqFJrlGgMUK9ERIcoLqgX+f6RKyhwY8HB53kZfvcms+M4si/MaRJJUxwwN1mkyej8qLjGNeGoBPn9yz4UkSJ+zgxmPnm1kDgalMgDDeezmY9EsgP5BPB5pXa9C9FHqGEVBrYjMOzDd8RSTjBb4kjLIfqEky54Imd4nWUaA4RVAW/sPaSLRrTFGqdsERN/FohkiTwSGu9+/nZ9DtlDqOF8LnNDj/HKd0k9YVhf603yQPI0iWgZRTFp0t2iXpo8zLdG+qFt1x9NI64r1esVqB4YpQcTsftw3/4J2YF5DxXL1AU6VECHTiFvk7pudndmGB1TbYtUZ4e364IO9fnrO+F+xbpeObG+XqnW0fP4yecMg6R9BemiIWSCo8ZIw2G9jBOEjeDgMpFhJJpJMwQJaJHHRIafkrnhuJnI8ItLurnhEcRieDO3tu+Ik4LsQ2OtpS9oZ4NmW6OYumE0WKK/84EB8AVmWzsQkUH7goPLVAxv5DLl7hlXGMz0/bLaMCAjM3XDne+9XSKSbQpBmWWhYvBG4zJ1w3EzN+yGBLVP/X2JscGEnNRkPzAHDjJ1w+Mk3TCC7QX5Z8PJRf1195iKBks0clgbSM+yKEhwtTOWYW8ZcwPpElbJ23JKQUYCy6nysOVU38PS9ZXg9X2GFVjitzBsLUGqC6zLWmMLMnZ63x7f4eOTguiBUfrAZt8Jkmof0oPPsXI+CPZ2msCsMloiH6YP2CwsQvUQatiLpTrkMspTcIvcMbpzxyfUsMIdvsS2/NCYHWrTJmEOWqkPNKzoPGm7DNPbNBP4AhvkhbAn6zPUsI8y3r5vG8hgk2JAI7L0Rb0+zKjPWIafE3PDcTM3HDd/AENb3zz8+Z0mAAAAAElFTkSuQmCC'); }
+
+.tab .ti-2 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAACUUlEQVR4nO2YTW7aQBiG3xnIMio3CDcIOUGDRBdV1dIuoyqlvQE9QcgJqt7AJKqyDARVXTSVuUHgBhwhVbLD9vQdByLH8vgnqm2Q/Egjf2N/Mo9nvhmJEdgyKuG8qYTzJpXw78n5oVDqhOEh8kCpGaQ87bw9HrEXS6Lwn6uzvgK+MSwCq/Pu0xdejQg2I/bPHy3XdW8YFocQH+JGOlb4enJucbp6DH2UUqecuikCsFRsXh4QYqg4SsiAVKqlFAY0ecGu/pFZp9s7YBRJvPB4eEOJFkNmiu/88j6jJ1xfndHxAf1Br7q9ATISLjuWhdHL+ECTRiZNThKrRW0z9KmEg6TJSaIS1phkTDncYd7z5fsMY5FSjh3Pa5QqrGXZueStdEgcwcMFI5/ChcPbVBJCyq/K8x7zCxe27cuGe3dnAeiymVH4CyksvmBUakkgIxux6LKwEcL2r4umWi73GMYidnfnzv19q1Th8IglcIuaPIbrTRj7FC88Hg6EECe8lYrydwmWg7tcTgHssSUxV0L0gzNSuDAyEi6hSjhImpwkShde1bDNW01Es6jt7LTbr48WIKULp9kl1rkg5QuHBKKo1WoH7TcfZwwRzi9cGESXheM4TURQr9cX63LQbIRwFiphjUkmTU4S/1NYL4p9NmaKIQ9SPiMEcxQvPs8VDv9Deb7w06OqWyZbbCPGj3jAFCv4zNINGfD0yZJSAwANNs2cwi1eI+H7zWzdYaAmPF25Yii7IInCGr0o9LQJ4CW7eTCn7ICyxpFdQ4ftohLOm0o4b/4BfIbNS84eT5kAAAAASUVORK5CYII='); }
+.tab .ti-2 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAACn0lEQVR4nO2YQW7TQBSG/2dHbFjQG7QHSKkrNQi1IMIJgCULBNygnAD3BIgbuCuWFHGARkKtEEFqquYAOQJIXVV2Hv9ECQqjGXsixSSV/EnTvMl7ev1qP7uJBbeMRrhuGuG6CRJ+tNfuKvCeq4s6EAxikaNvP65OuCulUvhg7/6hYvyBYe2ISHbWv3rL0ItwednvJAk0v2D434gjeVF2pEuFDzrbmaq+ZjjjKAJ6mGMMnPJlAo/QsahmWABFlCg0ZXQPBo7HeX+4y8hJqfB+p33BjglDU/mRjQ4Z/cP+Xlv5MuPo/OcwxYLYY8ceXi9vwhAiE1JThbmo588Ue3i9vAlDiExITRWN8BSnTEhNFWsh/PjB9vNirDsMy5HWl0jzjZUKT2U/cx9EjOhlgfEnhhPYw+vlTRhcMrBw1di3qSoE0bv5evbwenkTBpcMLFw13W6ycXNdZPxn8AylyG+IZpHiZKUjgQVZi4tuEdZCuPsw2SqKYpNhKfHd+DK/zpOVCttHrAyB/JIoejUeF1+5ncAeXi9vwuCSgYWrhu+l4Ad+riBWf5fgONzkeQ/AJlcpIrgUxeH8GWEPr5c3YXDJwCKkpgp7hNjD6+VNGEJkQmqqaISnOGVcNZMZLopTqG7BhcjoThw/7X0fjEBWLsz3UlTfJSa1ICsXtgWcSGv3vD8YMIJdzx5eL2/C4JKBha/GjEWe51tw0Gq1RrNxMKyF8CI0wlOcMiE1VSxN+KDTHqhihyHvRHLM515vYLEMYfsbCnt4vbwJw/yjKvOpij8yPqo64fYvhWoPU/hHmXyGBVBIwt+RKnSDW/bA5Vl/mDB0Uip86x4GGuzTVSc8Q86xm6dS2DC9KFIAT7iWjhmDSCQtO7IzgoTXiUa4bhrhuvkDOIcpS4FuCh8AAAAASUVORK5CYII='); }
+
+.tab .ti-3 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAC2klEQVR4nO2XTW7aQBiGZ3CoukgER6AHaHF33RUUsqgqAllWLQROkOQEcU4QuuyKP1VdYoKiLkIEN6hpL8ARqNhUBTN9xzWOjf+qgk3T+JE+fe/49/WMv7GHkntGZDhoIsNBExkOmv/P8ODzpxSb/UwzGhPRDAzKFgqNPxplX70ZEw9cDQ8GnaQ6nXYgMyRcZGFvr5rNHk2gbTgaHlx/FFVVHUAmEdtgIghCNvv6rQJtwdFwv9v6ij1PIbcHI99yhfIzKAs2w7dXrVNGyCXkHZReC7u779yGaV30168OWUQYwNzZ/mG5BmmAbVb6Vy0ZqYBYZYxhOnIapnW46bUzlDFuNkXsdHOH5SKyAUVY6HebX9CjIiTf+wND8xjKgFIq7edLF5Brc9trnzPGJGLGfE/GlFzh+DmUAUVYQA8zJB32AYe8gEgjzAyFeLzqNwW5wadKdTarQ2aIlRFMDtErJ9Aa6GGLR0uDYzaMp784KBxL/V67hoZxEZ0JLlzN5Usy9B+DaxVxrTpkEmGwvNdNtylhFM+xSeOvDBOgvWsLJuOMBJpmGpg3z/wKUi+sS8gKMcPIdxajxYN8aUjAxgxz9Js2iL0oPQtSn9c7kClipYuHrZgfdqOGl2hTHyMSzk6gaYAb2QrSsbDQq5QSaXXK4gRimKP3WoO4FCQycSssjEbFbTQCM7wERVTDgSeQZiYIThJxB6XvUaSnUK4EbpjjUZC/wStgLiwvQjHM8ShIW2F5EZrhJUZBArfC8iJ0w+sSGQ6aB2FYQUojsNd/3tw0K4ZHMCwiGzgZlpEKCM4YJzxBDg3r/zhtosMqxARFWNCmJesSyXMVu0lW/ztgzn+JxEEvK0hpxDaxvQ4cR8Paj81cHWJvAs3wwadc2BEyTj9IjoY5/FM7n05lHPASzTDx/JTDjzfa+ms+F9liIaIZGDQWU4SdHcVvnehr+F8jMhw0keGgiQwHzb0z/At6PsE8g2LuWAAAAABJRU5ErkJggg=='); }
+.tab .ti-3 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADC0lEQVR4nO2YQU7bQBSG/xdTVKmV4Ah0n4ArhQpBq6YngO67CCconIDhBNBlV9ATEBZdN1JLVDWRMCQH4AggUamCONN/ksZ4sJ0gJQ4F+ZOsec+K5/2emffGE8EDIxOcNpngtMkEp83jE1xacueutL8AX7t008MRb1qck+pP7wwDSBRcKrmz15ftA00TE0Uq08+d9WrVO6cTIVbw8qLriva/aehZuhNHIOdanHe1uufRtUgQXDiF1gWa94dIs1ZvztOyiAheKc5vaHR2aIaQr5ymD0nTNCpm+V1d+nuAXqMbIMhtHjVOd2kGRAQvFwsVPrhK00bkjJnxPm6aRuF1MV/qiOxxRucQQQ5rjeYajYCo4MX8MTRcmtSIP1rjKc0wqtZobbMdmeVifouNQggrpsCr1VsvaQUILwt2otl04eL/DNFL7GCBbgAfqj6ZmlofVoKSMKXyut3eY6ASQlDsCe9VOWAf6Xbh4DDcDZZjCAsm23xAcdR3w50Y+DLnuRzWv/9qVujemTevCmudDig2UoF6sYp5BWCLVxfeszRajoEPaDZ9up2AdNcaaySgZ+gGiMj+k2fO5rCENIl1/dvf0VqXYSEXOSbbj0arCsL4CuMQbDBBmc37FL2KMEMS0tR1wD+IJpYcsvqUwy/L+ArjEtynV/q0ovAZ2Cj+fpttAPvbYqNgIRdcUup2yTLw9wrjFmwwoyZo7+uEhKSJ5MSaKifORlqC+yQlJBvevpVYgk8sUxu0EmF8hTQFG5IS8gY7sQbB+AppCzYkJmRMYg2C8RUmIbjPTUKazuMTaxCMrzBJwaPC+AqZ4BRhfIVHLXhlMe/p/mZwh7o5bsKCzSZzVG+5NAMigq0PeH4j8JjygtbE4EZ0zB3Hpcnw8uWo3iwjhPCy6JWl8BFp8Cl2nHB0zcgq/ONORySDtSzuibjlYIgVbD5soP0ql8YM7gW5gDiluA+kWMGG3lbbrtB8y2uCDN7KEwX3Mecvv+O7fifdv6qcnHhOzvGGnROHCv7fyASnTSY4bTLBafPgBP8FS/emPPihvicAAAAASUVORK5CYII='); }
+
+.tab .ti-4 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAEwUlEQVR4nO2WUVLbVhSGz7UgTwF7B3FWgLMC5BYeOp1g89jpBMwKcFcQsoKaFWDIdPpom0ynD9BaWQH2CiA7MDhPGPn2u7JUZFmyBdgPTPLNHM655urq17nnXEnJM+O74EXz7Qpu//VHQbtuVkTntMoU+EmUHnb421OWdV38+Vfip/Mkwf+eHpe0KFuLlBnmZTpXSqSpRDs/bO22GD8K1ng4Z58+2krr94S2PA5HK/Vh8+07Rx7IgwS3242c2+83CG2ZD461srJdLG73iFORWrCpUdd1jdi8hNFyLRnVJONOZnnZKf70y5WEaP/9Z344GNhk1JahLouSLD/fo3XHWlraS1vjCpuJXwINwhw2AqFadG1pdbWWNkNmh+5ubqpKVJU7Z/kpoGdZVjGN6JmC/cy2CXNYQJettNMKjWKy7g4GTcI1LCCV6KmCTUao2QvCvAQodbzx9l1F5sD5p491SmKXcIQpj9XV4rREKCyR89OTNs6WgDmKDZgQTSNubO0U8bEoLBa/btuEAV0WKuDnDonp4NYwDxq0mHTkJQpmESPWFgMNZq2u5Kdt1VPwavp20EFNlqEhMcsKm4BtKrNNDUIPrfWHzdLugSyQs9bxgVLqPeEIpbYpvybRGEmCa6jcJ0TtYrMb4DX4Tf8KRVmGguBDBFeJxogXfHpyicuLYUqjMe8IV+HhOhul3TfEsYzE3LRZq8Cwznbv4SdgvSauhBmumPcaP4bCxvDP3QtCDybs/bi1U5cYuIHGeUxrlGgDI4RlJ/nn9KSiRY4IPSzLehM9lycujC5uLS+/jr5uA+YtOJqsuDUnLqR+y2xxg9AjaXFDqFFazCvjE+HhmrjSrAZmnsaNiGm8CTEhER4ImZizSMKC4x5uQsyzE/yQklgEYcGSqiQiDZLUdP68I8IOX257s85p72jr949IRl5nMr9Fm8ngvfEGg0tCj1RNF+1UJsQea2TCLJyXET0W344uHuA/XIMwhxm67FwBP8ajjjUDYq5E5BXGjPgXB3OauBL2PyxWI3sdS6kuQ3G1XlPDYUGLVBmGaSG4jB8jsuYX5uQlAveYhDqusXX7hIYeW/46uuX+FjsS+spKSezHv7/eJWEOQ5k6JFFVojGSBJcR3CD0iOtWg3+TutxnZRYtxFaiYg3R00koMQQ3icaIFWw4Oz1x+Oc6oSE2ywF+jVYJk4S3qPFaUo37zXZBmMNEi3ze3NqxJQY0xeOLaBOOmPGBE2CukxBJIsOct44vyGiB0IOHmzgdAhSWSCTLhjqNsIefGzTaEa4iPnpKdg0KS8SvUUfGG2suov21fyesyD1dSs9OKj2Dwqbinct3rsPMLMMRlIf14sV23AslDV7N3t42wmVAaq+tJcuOnrtRZgo2xIqmEenqWubly8NpGQljsjr8+nWfU6fKMIeNSCnWkEqwwRPtunUZLw9DD3Mkk2nyZvoczbqXTdddl+GwzNCWsNARXa6rpBFrSC3YYDJ01+83uWid4ZPRNNjSyko57Q4ZuPfD8Y4urQ/UI4VrhFK/B0lH1zS45+Px3ohmm7U2/hU2jS+IbOKduDdYWp4kOIyp8bvhMMeCOc0HDz+J4kNIU+NLmUwvbY3OgvWfF98FL5pnJ/g/NXmNS7bV5XYAAAAASUVORK5CYII='); }
+.tab .ti-4 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAEyklEQVR4nO2YYU7jVhDHZ+yQL4tEbtDwHbRZCdoKWmFOsHCChhMsPUHDCQongJ6AcIIYtURtg4RXyXeyN0ik8IXYef2PHcPLi+2YkFRCuz/pkbGVN++feTPzjJneGN8EL5uvV/DOdqViU7AWWFSiQFVwi8hmzx5RLyC732x5Hu68mlcJ3vlh8yOPyFFEB6RUmbJg7mKxurLIbf7TvsKduYCPl/PT1oaI/A3DoTnAoi7GyV+3HZdeCOblx3EqpeHAv5xXqAkWd1dWC4eu6/VwmQvMyYfkKFFwOb313GfGVmPxom277t9elzScHyvlxyBwsJCjFFKH1BpuP8PkERWO8uY4/MwmSgFGZFUJl2O4j8VPi6uF07wRkh16HPjHmIvxLJyJe4rt/TyiZwqWyLIKGrpYRPTzyruCk1eoiUR9GPh1peg9LkPyis4UHEbkIbgjLQ2Y+Y+bVrtKC2B3e/NCKfULzAikR/FdYT8rEJmCd7c2Ggq6acwixcaYoiHIvbnt7MNMhDESkbwdETVghkga3LQ6FZgLZ3d7w1NaelhE+2ktL1XwZHS5X1y1y1lb9Rokpx/9wIsLEaJSo8wYU/z8/eZBMFKXMGNOmredGi2Rna2NGuEwwgixLT788992HeYEiYJ3tjdOSdEnmGC50Y0JC3wQdOMoQ9lZs9U5hjVBiuDNexp3hqxCQ8GcK6Wq8OLB+QfcSiQU8+A3EIQK/F3A3xFuT7GztVmH4I8wCQt3m632OqwJGGMC6buk/DuYEcxHmHhBCWAbFT5CrIxCMQsY6TW1roBAVRGoc5gRXPhg9uWpiabzYqGwbh63MYsXPBmsJJ9TE82CS3MuQHCNwkLhq+Zt+wB2Ktp2ZxYwfCp8hCQV3pQYTKhRKCICzqe+s0ywvsJHzNSPmxKDCTV6S4JfkhLLQBecKyXMAkkruvB7zOdoVR769NGsPh22tkFwTqzKlqJfzWISohPPv4cZkqvozEpNa2toQfdoQWUC8mjIpA5N5zHy45T2PJ32XAKfVfg8hxmRp60J2JYuEX2HAefJB4dW9U/gu6f4gwcZ6zMuYY7eQ0AFh8sxLjWSu4rh8wvSsUwGyYK1o1mit7Jqr5tbLls8fPBdpT1l5UGim/TwH/obBPfxLmDhM5yex7AmSBRsFh44wa+tkYEsgry80KIyA75CvldNsQJ2tUZad0oqOCFRsAAHLhHtYeBLyVGOkRwdRf+npQjnKwv//6XluBTb0A/unqJLdI0AOZRAquBIBDVgRsx4wImReaSRJlIHKXiHFKzADEnqDjGpggU9ygKKKvVJa16envieSY2uwBipSI6ahbUo0ZHv4HddbFpB6jBGJlFfDlzk5xrFID2KNt7YJBwoeZCcfQz8Sz0N4LRPbDtm3zWZKVhIEi2FiCI5xYuUs6yI6EhU8SLlE+YeY24Jt8bkEyvkEiyIaCb/Qk8PAYv3FOHlnsX1Fcu6NqMu0RyORntqpA6wmDMpFPORBooK1TxiBfjIzzhCdZh7GIvgGjt0kHeHhBcJjpHWhZZXo/mFX6N11dJaVxZzCY4JT0SlHArfSkbPHhl8wWp1m9lNOsHy8irBOpLjlvJLyOUSjvUKbsnx6iF3eyMu9PLm6CwWJvj/4pvgZfPmBP8HxO6WS+eXNJ8AAAAASUVORK5CYII='); }
+
+
+
+</style>
+</head>
+<body>
+  <div class="tabs">
+  <div class="tab">
+    <div class="ti ti-ti-0">
+      <div class="ic-off" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAD/klEQVR4nO2ZTW7bRhTH34jRznZ9g6oniH0CSWiyKIo68bIoaiknsH2CMieofALLLoou/VEUXcSF5BPYOUHVG7i2d/qY/B7FOBRFcYYBFSSAfwA9j6OZN38N37zhyEa+MB4FL5vSBff++n1jPBodijE3QRDsN7//6Zrq0ihd8MWfv3XF2hYm3s3Rsx9+bkuJlC74zflxH6d1TLEil8+3dhpSIvgul0fBKfDthrh8SfF1sLJy1Gxu32AvpKjgXu9kfXx/38L8j3g/pcwF3/lEYq09wUSBvQ7W1pp5omfaG7OdJyISe3vbo90Gt872ilPwP+fHe1bkV8wpHqI1tVFIXkqbEwuI2f92a6eDuRDa5BM5vrvri8hTrikZont//1Ebj8d1Y23NWrtBFVrMtTVmQD6+bH7340BiIp8psfA2WF1tJH1m4RSsRAOkRCPq9fMXrTASOhweUtWQfPpBtfpKhb85Owr5Mr9Q9x4vsYqXYCUtmo77zJ5FeYdbf4zZ4ynQ8SHMvMUqjOuPih7d3u5V2HYZ8ClVbcmAzy4p1HmdIosun72dWLv+ZG2t4ytWoV9x5hbilDNiNUwvNF2AxHYoIi+4HmBg5wLLgn7FiGP2X8wpVv43RkLX4NGXtBIy4lfcRhDT32hMSwEKC744P+5RNCQGB94zFYmefTL9Z1s7TUpvDJc3c7NLGDDgS0pvkjuhUnSW6esPM9S2IoeYEcTsZjpmXcQxfYUZgYBXPKGueEL7D8TOdjFrksSYA90y0/mT2TUUhSGsLEXE+3web+k6dpJBEAQHyUmZGfDi7OhKZnefB+i4ORqPO3SocyuW1OV6sVlEKiyi7MJEXWFnMRN29PtAytEMOP38BEchMZmQfmxNEhAGnU8REth7VD3AWIOgUuksDAkXn92ic5GR1k6Z5W1Kb5jdHkVDYpaa1pRU/An2R28c2IXXAeMVI2OWbwi2kBg/wF4IMbpLwIYiss4VUXR2lcKClfRMxZwGQfA6HdNxzGrbhiRgYO8nk4R+/ujr5eT+fhexN9xuMmMtyiz6MqUhWfADC3+vDLNdWVk5WMrrpYpNHmvouE+hcaiz581cv4zjVh70d5MWq5Azo/ypMT0aDrs4qlO9EMsCe1KttjVm0/kcZ96iGSefLLEwd6xR4ZPhsMEpooaYDarQYa85nQwq1WpfhUpM5DNx3IqgrY9op+CMBTYnNo0uNApJL8AkWaIR41yItMmHdKRvUSeYilPsTHvHDyNzoh3tFadgRUVw0q1VVle7eWKV5MZiiVvXxqCiJ3d3bU7gA5dYBd/lUlRwUfBdLo+CU+C7XIj3LouuhYn3L+BfBprSeHcIBXi3CPNS28dQuuBl8yh42bwD8qh0SwOj3UMAAAAASUVORK5CYII=')"></div>
+      <div class="ic-on" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAD9UlEQVR4nO2ZbU4TQRjHn9kufMFEbmD9DloTagxoWE+gnIB6AvAELiewnIByAvEEbKMQIySUl+/WG9QEvsB2H//P7grb7XZnhrQGEn7JpDOb6cyvM8+8LCi6ZzwIT5qxCy/WazWicEsx9Vi5H/cPOh08HhtjF16qz7eYeRVZUkpt7x2cNmiMjF14cWEuIKJlJKG9f3jm0Rh5EL4Twm9ezr9nVk/cGWc7CDo9PBqJrbDn1WbDi2hVKf797efpDh6VohUW2X7EX5CV2p3pGfdtmXS2fsVRK2USInt5Ee4SUw1FbX1BK7y08GydKfqMbIKBdLK1EZVtaXlZQZHzce/wpInsSLTC0vDVRRgw03MUEwqkvVe16lUULXMUVVGhRjHcUY7TnXKcdvCj06UUaXNIVtHx1IzrZdssQissSAdD0kQbiE8/Fg3DLUY1KgEdBVOu+0HEEec+EX1CijGVFdCOGXlpmT50xBFHTRSNcZSzjjZwECZhhjaMZQVjYUGkL8/Ddcj20OVzZm5QMW0kYRlpCJyALWJ1DOnZ6Udu01RWUEjWDC3EGPWVVMXPL7R4AXLfJ+J3lAE/WrvAirAWlpi9DMNfyKaoP4qUr+s8+ZHsQ/wxpUy77lOJabLAWnhpYW6X4U0pNiOVSN/MDDoP9g7P3iJrjEIypmB0v+4fnr5HxhjsEAFlYtt2lK2EF+vzDWLeQjZBuS/yMasjienwCNkEpT7sH5y2yJABYWlMUX8NUlXK4DhqU45MjI5Pmf0T+/DA901BO4yPf8T7uRzpUcRrKN+gVJepspkdlIEOF+tzR5Q5fQbAaGJkmsgtIwltdOTRLYBwQNftJLsL2j5CoYDBsBsUHmgox50UTkICJ9FgSOAW1fwfIYFb3jrK1+CA6SIkmiNDQsedW3Q6Cra1HUzXCjLG5PfxiW5rAqYzoOv4kwZuf3CANsLBIwushfOjjGO5h1jzvx+cbKI4ktf1Z2tYGz6O51kUY2xHV7AWFgpGCqgdrPaNfExLzCoOPzN+K2WwmZksVsLp9XINd9oeRuoFRmwVj4dAowEBxleoAMzINmbmCHdpuV5uTuR6GctmXmtkhPCBYn6kyxn6XsHrVhlGwnnZlA0sGD+N6RZlFuII2ojZhsQsFq5Pmf0cFsbSWuEiWVXwWhOL9/se9ukqatQohjuo3J2uVAIRpRRpM/u6FWMorRXOL7Ai2Tyy0PBB+QWYpUhawkW3ELXC6ZH5BVkj2Wx9HOkrcqQjW0heWldf0AoLIhFFqjr1yGmVyQqIz4Bu4rmNOPeohFj6PGo4Dnd1soKRsA22wrY8CN874fv3LwPZ0uI/nAC8SZRtbbdh7MKT5kF40vwFM6V6SwkfA8MAAAAASUVORK5CYII=')"></div>
+    </div>
+    <div class="tl">今日</div>
+  </div>
+  <div class="tab">
+    <div class="ti ti-ti-1">
+      <div class="ic-off" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADGElEQVR4nO2YTW7aQBiGv7FDVqDQE4TcgNwAVLKoqoSwrKoAOQFwAuAEoSfgT1WXgaCqixDBDUJOEDhBqciqgKevjVHxH7apDYnKI43mxR7PvDP+ZjwDozfG3rDf/B+G7zvNGJOkG2JsKIZC1/F4aozLtvR6t+H5ZFIlziNcEApn51d9cslGhrvt+iPMRiHlCgrvL9IVSFse7hp5TnQDSTA9SCQzp1CuQHvu6d410O4Cznn5LJkpkQPu2/USY6wIqZC4SLtu3/UDMq/acLfTvISrHGSEFskPhoTEGSvbxTVDMkWeINJkUuREefzcGjBUEUKhstVExn1z8NpvkV0i7YIWwiWF3ICpYTUMZMMLOP0igdWIqI8RHzPOe9ALGKtzoho5AI1lUW8GUgEhEMe1MGSMJJ5FgSPoBYylEudXLSgNKG8Eo/uMLEIyMCseBqLxD5+GpIL7QyI6RkL7G0+6EUYxQiq9H98i89/TAf01PcT9E+QaGJIGOXaxuP+EVECBa6yzNVoB62mWE1UhR2IgEFvtzDoUU9Npn9BZm3oVYBjFtBguKF+xlVcuiuJp/OPnAaTv9L5/jc7n80dIBTlk9KuGrWGzXvoJwo0jU9jIsEAUoy0iYWKTykaGd8nesN9sZPjNTbq9YRt8MYy9Rg4Xw5AGOPYaYjBYt9pt2eG5Yd1+wIo2nrtE7hrPDWN0a9jxZCDX8YTnoshd47lh9XtfIqIkkhlPaCivb8gpnhv2m71hJSRmsyqp/0u4YIiKyvo9sB7PDTucdJbo69Pzz4bxV9S71TXV4bJmheZYpEd/2nFkWD3GPEMqmD2Eo0xe4jwM6YqDw8PauuOUYbACgRN9eYNhmW67McadI0iZPkYljtx3NG8Ph99EMm0YFIZkAHFaQZzmIJe00NuCvrde8tBpFjnnJVrC2Bcc8/NQGkwNq7E0gDxG2gUjzJ3o6txZYmpYZrF8zfsocYSf2wOhIB6IMauTuqVhGXWka2T9GfaaNkY2azayS9YaXiIbn728REmSYuQHgtA/CAYH64wucWT4NbE37Dd7w37zByV4/jyjJe4cAAAAAElFTkSuQmCC')"></div>
+      <div class="ic-on" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADMElEQVR4nO2YXU7bQBSF73XcvIBEugLCO0FGSqoqUMmsAFhBwwoIKyCsALoCwgoKK6illqhqIpGWvBNW0CDRFxr79oxj08RxfpzGAdR80sgnjmd8xr53PDNML4y54bj5PwxvZldNh+mYhJvJxcSeZdVbOD0S0zRSD/f2KbGkNaGDL7WGRRGZyHA+t3pFQgYkGtAOLms/TiBHspFdKwo5x5CqYr1SbaxDRWIyw9lVwcHnqFJrlGgMUK9ERIcoLqgX+f6RKyhwY8HB53kZfvcms+M4si/MaRJJUxwwN1mkyej8qLjGNeGoBPn9yz4UkSJ+zgxmPnm1kDgalMgDDeezmY9EsgP5BPB5pXa9C9FHqGEVBrYjMOzDd8RSTjBb4kjLIfqEky54Imd4nWUaA4RVAW/sPaSLRrTFGqdsERN/FohkiTwSGu9+/nZ9DtlDqOF8LnNDj/HKd0k9YVhf603yQPI0iWgZRTFp0t2iXpo8zLdG+qFt1x9NI64r1esVqB4YpQcTsftw3/4J2YF5DxXL1AU6VECHTiFvk7pudndmGB1TbYtUZ4e364IO9fnrO+F+xbpeObG+XqnW0fP4yecMg6R9BemiIWSCo8ZIw2G9jBOEjeDgMpFhJJpJMwQJaJHHRIafkrnhuJnI8ItLurnhEcRieDO3tu+Ik4LsQ2OtpS9oZ4NmW6OYumE0WKK/84EB8AVmWzsQkUH7goPLVAxv5DLl7hlXGMz0/bLaMCAjM3XDne+9XSKSbQpBmWWhYvBG4zJ1w3EzN+yGBLVP/X2JscGEnNRkPzAHDjJ1w+Mk3TCC7QX5Z8PJRf1195iKBks0clgbSM+yKEhwtTOWYW8ZcwPpElbJ23JKQUYCy6nysOVU38PS9ZXg9X2GFVjitzBsLUGqC6zLWmMLMnZ63x7f4eOTguiBUfrAZt8Jkmof0oPPsXI+CPZ2msCsMloiH6YP2CwsQvUQatiLpTrkMspTcIvcMbpzxyfUsMIdvsS2/NCYHWrTJmEOWqkPNKzoPGm7DNPbNBP4AhvkhbAn6zPUsI8y3r5vG8hgk2JAI7L0Rb0+zKjPWIafE3PDcTM3HDd/AENb3zz8+Z0mAAAAAElFTkSuQmCC')"></div>
+    </div>
+    <div class="tl">课表</div>
+  </div>
+  <div class="tab">
+    <div class="ti ti-ti-2">
+      <div class="ic-off" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAACUUlEQVR4nO2YTW7aQBiG3xnIMio3CDcIOUGDRBdV1dIuoyqlvQE9QcgJqt7AJKqyDARVXTSVuUHgBhwhVbLD9vQdByLH8vgnqm2Q/Egjf2N/Mo9nvhmJEdgyKuG8qYTzJpXw78n5oVDqhOEh8kCpGaQ87bw9HrEXS6Lwn6uzvgK+MSwCq/Pu0xdejQg2I/bPHy3XdW8YFocQH+JGOlb4enJucbp6DH2UUqecuikCsFRsXh4QYqg4SsiAVKqlFAY0ecGu/pFZp9s7YBRJvPB4eEOJFkNmiu/88j6jJ1xfndHxAf1Br7q9ATISLjuWhdHL+ECTRiZNThKrRW0z9KmEg6TJSaIS1phkTDncYd7z5fsMY5FSjh3Pa5QqrGXZueStdEgcwcMFI5/ChcPbVBJCyq/K8x7zCxe27cuGe3dnAeiymVH4CyksvmBUakkgIxux6LKwEcL2r4umWi73GMYidnfnzv19q1Th8IglcIuaPIbrTRj7FC88Hg6EECe8lYrydwmWg7tcTgHssSUxV0L0gzNSuDAyEi6hSjhImpwkShde1bDNW01Es6jt7LTbr48WIKULp9kl1rkg5QuHBKKo1WoH7TcfZwwRzi9cGESXheM4TURQr9cX63LQbIRwFiphjUkmTU4S/1NYL4p9NmaKIQ9SPiMEcxQvPs8VDv9Deb7w06OqWyZbbCPGj3jAFCv4zNINGfD0yZJSAwANNs2cwi1eI+H7zWzdYaAmPF25Yii7IInCGr0o9LQJ4CW7eTCn7ICyxpFdQ4ftohLOm0o4b/4BfIbNS84eT5kAAAAASUVORK5CYII=')"></div>
+      <div class="ic-on" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAACn0lEQVR4nO2YQW7TQBSG/2dHbFjQG7QHSKkrNQi1IMIJgCULBNygnAD3BIgbuCuWFHGARkKtEEFqquYAOQJIXVV2Hv9ECQqjGXsixSSV/EnTvMl7ev1qP7uJBbeMRrhuGuG6CRJ+tNfuKvCeq4s6EAxikaNvP65OuCulUvhg7/6hYvyBYe2ISHbWv3rL0ItwednvJAk0v2D434gjeVF2pEuFDzrbmaq+ZjjjKAJ6mGMMnPJlAo/QsahmWABFlCg0ZXQPBo7HeX+4y8hJqfB+p33BjglDU/mRjQ4Z/cP+Xlv5MuPo/OcwxYLYY8ceXi9vwhAiE1JThbmo588Ue3i9vAlDiExITRWN8BSnTEhNFWsh/PjB9vNirDsMy5HWl0jzjZUKT2U/cx9EjOhlgfEnhhPYw+vlTRhcMrBw1di3qSoE0bv5evbwenkTBpcMLFw13W6ycXNdZPxn8AylyG+IZpHiZKUjgQVZi4tuEdZCuPsw2SqKYpNhKfHd+DK/zpOVCttHrAyB/JIoejUeF1+5ncAeXi9vwuCSgYWrhu+l4Ad+riBWf5fgONzkeQ/AJlcpIrgUxeH8GWEPr5c3YXDJwCKkpgp7hNjD6+VNGEJkQmqqaISnOGVcNZMZLopTqG7BhcjoThw/7X0fjEBWLsz3UlTfJSa1ICsXtgWcSGv3vD8YMIJdzx5eL2/C4JKBha/GjEWe51tw0Gq1RrNxMKyF8CI0wlOcMiE1VSxN+KDTHqhihyHvRHLM515vYLEMYfsbCnt4vbwJw/yjKvOpij8yPqo64fYvhWoPU/hHmXyGBVBIwt+RKnSDW/bA5Vl/mDB0Uip86x4GGuzTVSc8Q86xm6dS2DC9KFIAT7iWjhmDSCQtO7IzgoTXiUa4bhrhuvkDOIcpS4FuCh8AAAAASUVORK5CYII=')"></div>
+    </div>
+    <div class="tl">作业</div>
+  </div>
+  <div class="tab">
+    <div class="ti ti-ti-3">
+      <div class="ic-off" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAC2klEQVR4nO2XTW7aQBiGZ3CoukgER6AHaHF33RUUsqgqAllWLQROkOQEcU4QuuyKP1VdYoKiLkIEN6hpL8ARqNhUBTN9xzWOjf+qgk3T+JE+fe/49/WMv7GHkntGZDhoIsNBExkOmv/P8ODzpxSb/UwzGhPRDAzKFgqNPxplX70ZEw9cDQ8GnaQ6nXYgMyRcZGFvr5rNHk2gbTgaHlx/FFVVHUAmEdtgIghCNvv6rQJtwdFwv9v6ij1PIbcHI99yhfIzKAs2w7dXrVNGyCXkHZReC7u779yGaV30168OWUQYwNzZ/mG5BmmAbVb6Vy0ZqYBYZYxhOnIapnW46bUzlDFuNkXsdHOH5SKyAUVY6HebX9CjIiTf+wND8xjKgFIq7edLF5Brc9trnzPGJGLGfE/GlFzh+DmUAUVYQA8zJB32AYe8gEgjzAyFeLzqNwW5wadKdTarQ2aIlRFMDtErJ9Aa6GGLR0uDYzaMp784KBxL/V67hoZxEZ0JLlzN5Usy9B+DaxVxrTpkEmGwvNdNtylhFM+xSeOvDBOgvWsLJuOMBJpmGpg3z/wKUi+sS8gKMcPIdxajxYN8aUjAxgxz9Js2iL0oPQtSn9c7kClipYuHrZgfdqOGl2hTHyMSzk6gaYAb2QrSsbDQq5QSaXXK4gRimKP3WoO4FCQycSssjEbFbTQCM7wERVTDgSeQZiYIThJxB6XvUaSnUK4EbpjjUZC/wStgLiwvQjHM8ShIW2F5EZrhJUZBArfC8iJ0w+sSGQ6aB2FYQUojsNd/3tw0K4ZHMCwiGzgZlpEKCM4YJzxBDg3r/zhtosMqxARFWNCmJesSyXMVu0lW/ztgzn+JxEEvK0hpxDaxvQ4cR8Paj81cHWJvAs3wwadc2BEyTj9IjoY5/FM7n05lHPASzTDx/JTDjzfa+ms+F9liIaIZGDQWU4SdHcVvnehr+F8jMhw0keGgiQwHzb0z/At6PsE8g2LuWAAAAABJRU5ErkJggg==')"></div>
+      <div class="ic-on" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADC0lEQVR4nO2YQU7bQBSG/xdTVKmV4Ah0n4ArhQpBq6YngO67CCconIDhBNBlV9ATEBZdN1JLVDWRMCQH4AggUamCONN/ksZ4sJ0gJQ4F+ZOsec+K5/2emffGE8EDIxOcNpngtMkEp83jE1xacueutL8AX7t008MRb1qck+pP7wwDSBRcKrmz15ftA00TE0Uq08+d9WrVO6cTIVbw8qLriva/aehZuhNHIOdanHe1uufRtUgQXDiF1gWa94dIs1ZvztOyiAheKc5vaHR2aIaQr5ymD0nTNCpm+V1d+nuAXqMbIMhtHjVOd2kGRAQvFwsVPrhK00bkjJnxPm6aRuF1MV/qiOxxRucQQQ5rjeYajYCo4MX8MTRcmtSIP1rjKc0wqtZobbMdmeVifouNQggrpsCr1VsvaQUILwt2otl04eL/DNFL7GCBbgAfqj6ZmlofVoKSMKXyut3eY6ASQlDsCe9VOWAf6Xbh4DDcDZZjCAsm23xAcdR3w50Y+DLnuRzWv/9qVujemTevCmudDig2UoF6sYp5BWCLVxfeszRajoEPaDZ9up2AdNcaaySgZ+gGiMj+k2fO5rCENIl1/dvf0VqXYSEXOSbbj0arCsL4CuMQbDBBmc37FL2KMEMS0tR1wD+IJpYcsvqUwy/L+ArjEtynV/q0ovAZ2Cj+fpttAPvbYqNgIRdcUup2yTLw9wrjFmwwoyZo7+uEhKSJ5MSaKifORlqC+yQlJBvevpVYgk8sUxu0EmF8hTQFG5IS8gY7sQbB+AppCzYkJmRMYg2C8RUmIbjPTUKazuMTaxCMrzBJwaPC+AqZ4BRhfIVHLXhlMe/p/mZwh7o5bsKCzSZzVG+5NAMigq0PeH4j8JjygtbE4EZ0zB3Hpcnw8uWo3iwjhPCy6JWl8BFp8Cl2nHB0zcgq/ONORySDtSzuibjlYIgVbD5soP0ql8YM7gW5gDiluA+kWMGG3lbbrtB8y2uCDN7KEwX3Mecvv+O7fifdv6qcnHhOzvGGnROHCv7fyASnTSY4bTLBafPgBP8FS/emPPihvicAAAAASUVORK5CYII=')"></div>
+    </div>
+    <div class="tl">通知</div>
+  </div>
+  <div class="tab">
+    <div class="ti ti-ti-4">
+      <div class="ic-off" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAEwUlEQVR4nO2WUVLbVhSGz7UgTwF7B3FWgLMC5BYeOp1g89jpBMwKcFcQsoKaFWDIdPpom0ynD9BaWQH2CiA7MDhPGPn2u7JUZFmyBdgPTPLNHM655urq17nnXEnJM+O74EXz7Qpu//VHQbtuVkTntMoU+EmUHnb421OWdV38+Vfip/Mkwf+eHpe0KFuLlBnmZTpXSqSpRDs/bO22GD8K1ng4Z58+2krr94S2PA5HK/Vh8+07Rx7IgwS3242c2+83CG2ZD461srJdLG73iFORWrCpUdd1jdi8hNFyLRnVJONOZnnZKf70y5WEaP/9Z344GNhk1JahLouSLD/fo3XHWlraS1vjCpuJXwINwhw2AqFadG1pdbWWNkNmh+5ubqpKVJU7Z/kpoGdZVjGN6JmC/cy2CXNYQJettNMKjWKy7g4GTcI1LCCV6KmCTUao2QvCvAQodbzx9l1F5sD5p491SmKXcIQpj9XV4rREKCyR89OTNs6WgDmKDZgQTSNubO0U8bEoLBa/btuEAV0WKuDnDonp4NYwDxq0mHTkJQpmESPWFgMNZq2u5Kdt1VPwavp20EFNlqEhMcsKm4BtKrNNDUIPrfWHzdLugSyQs9bxgVLqPeEIpbYpvybRGEmCa6jcJ0TtYrMb4DX4Tf8KRVmGguBDBFeJxogXfHpyicuLYUqjMe8IV+HhOhul3TfEsYzE3LRZq8Cwznbv4SdgvSauhBmumPcaP4bCxvDP3QtCDybs/bi1U5cYuIHGeUxrlGgDI4RlJ/nn9KSiRY4IPSzLehM9lycujC5uLS+/jr5uA+YtOJqsuDUnLqR+y2xxg9AjaXFDqFFazCvjE+HhmrjSrAZmnsaNiGm8CTEhER4ImZizSMKC4x5uQsyzE/yQklgEYcGSqiQiDZLUdP68I8IOX257s85p72jr949IRl5nMr9Fm8ngvfEGg0tCj1RNF+1UJsQea2TCLJyXET0W344uHuA/XIMwhxm67FwBP8ajjjUDYq5E5BXGjPgXB3OauBL2PyxWI3sdS6kuQ3G1XlPDYUGLVBmGaSG4jB8jsuYX5uQlAveYhDqusXX7hIYeW/46uuX+FjsS+spKSezHv7/eJWEOQ5k6JFFVojGSBJcR3CD0iOtWg3+TutxnZRYtxFaiYg3R00koMQQ3icaIFWw4Oz1x+Oc6oSE2ywF+jVYJk4S3qPFaUo37zXZBmMNEi3ze3NqxJQY0xeOLaBOOmPGBE2CukxBJIsOct44vyGiB0IOHmzgdAhSWSCTLhjqNsIefGzTaEa4iPnpKdg0KS8SvUUfGG2suov21fyesyD1dSs9OKj2Dwqbinct3rsPMLMMRlIf14sV23AslDV7N3t42wmVAaq+tJcuOnrtRZgo2xIqmEenqWubly8NpGQljsjr8+nWfU6fKMIeNSCnWkEqwwRPtunUZLw9DD3Mkk2nyZvoczbqXTdddl+GwzNCWsNARXa6rpBFrSC3YYDJ01+83uWid4ZPRNNjSyko57Q4ZuPfD8Y4urQ/UI4VrhFK/B0lH1zS45+Px3ohmm7U2/hU2jS+IbOKduDdYWp4kOIyp8bvhMMeCOc0HDz+J4kNIU+NLmUwvbY3OgvWfF98FL5pnJ/g/NXmNS7bV5XYAAAAASUVORK5CYII=')"></div>
+      <div class="ic-on" style="background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAEyklEQVR4nO2YYU7jVhDHZ+yQL4tEbtDwHbRZCdoKWmFOsHCChhMsPUHDCQongJ6AcIIYtURtg4RXyXeyN0ik8IXYef2PHcPLi+2YkFRCuz/pkbGVN++feTPzjJneGN8EL5uvV/DOdqViU7AWWFSiQFVwi8hmzx5RLyC732x5Hu68mlcJ3vlh8yOPyFFEB6RUmbJg7mKxurLIbf7TvsKduYCPl/PT1oaI/A3DoTnAoi7GyV+3HZdeCOblx3EqpeHAv5xXqAkWd1dWC4eu6/VwmQvMyYfkKFFwOb313GfGVmPxom277t9elzScHyvlxyBwsJCjFFKH1BpuP8PkERWO8uY4/MwmSgFGZFUJl2O4j8VPi6uF07wRkh16HPjHmIvxLJyJe4rt/TyiZwqWyLIKGrpYRPTzyruCk1eoiUR9GPh1peg9LkPyis4UHEbkIbgjLQ2Y+Y+bVrtKC2B3e/NCKfULzAikR/FdYT8rEJmCd7c2Ggq6acwixcaYoiHIvbnt7MNMhDESkbwdETVghkga3LQ6FZgLZ3d7w1NaelhE+2ktL1XwZHS5X1y1y1lb9Rokpx/9wIsLEaJSo8wYU/z8/eZBMFKXMGNOmredGi2Rna2NGuEwwgixLT788992HeYEiYJ3tjdOSdEnmGC50Y0JC3wQdOMoQ9lZs9U5hjVBiuDNexp3hqxCQ8GcK6Wq8OLB+QfcSiQU8+A3EIQK/F3A3xFuT7GztVmH4I8wCQt3m632OqwJGGMC6buk/DuYEcxHmHhBCWAbFT5CrIxCMQsY6TW1roBAVRGoc5gRXPhg9uWpiabzYqGwbh63MYsXPBmsJJ9TE82CS3MuQHCNwkLhq+Zt+wB2Ktp2ZxYwfCp8hCQV3pQYTKhRKCICzqe+s0ywvsJHzNSPmxKDCTV6S4JfkhLLQBecKyXMAkkruvB7zOdoVR769NGsPh22tkFwTqzKlqJfzWISohPPv4cZkqvozEpNa2toQfdoQWUC8mjIpA5N5zHy45T2PJ32XAKfVfg8hxmRp60J2JYuEX2HAefJB4dW9U/gu6f4gwcZ6zMuYY7eQ0AFh8sxLjWSu4rh8wvSsUwGyYK1o1mit7Jqr5tbLls8fPBdpT1l5UGim/TwH/obBPfxLmDhM5yex7AmSBRsFh44wa+tkYEsgry80KIyA75CvldNsQJ2tUZad0oqOCFRsAAHLhHtYeBLyVGOkRwdRf+npQjnKwv//6XluBTb0A/unqJLdI0AOZRAquBIBDVgRsx4wImReaSRJlIHKXiHFKzADEnqDjGpggU9ygKKKvVJa16envieSY2uwBipSI6ahbUo0ZHv4HddbFpB6jBGJlFfDlzk5xrFID2KNt7YJBwoeZCcfQz8Sz0N4LRPbDtm3zWZKVhIEi2FiCI5xYuUs6yI6EhU8SLlE+YeY24Jt8bkEyvkEiyIaCb/Qk8PAYv3FOHlnsX1Fcu6NqMu0RyORntqpA6wmDMpFPORBooK1TxiBfjIzzhCdZh7GIvgGjt0kHeHhBcJjpHWhZZXo/mFX6N11dJaVxZzCY4JT0SlHArfSkbPHhl8wWp1m9lNOsHy8irBOpLjlvJLyOUSjvUKbsnx6iF3eyMu9PLm6CwWJvj/4pvgZfPmBP8HxO6WS+eXNJ8AAAAASUVORK5CYII=')"></div>
+    </div>
+    <div class="tl">我</div>
+  </div>
+  </div>
+</body>
+</html>

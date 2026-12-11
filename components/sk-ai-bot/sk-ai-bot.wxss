@@ -1,0 +1,262 @@
+/* ═══ 统一动态小机器人 IP 组件（零硬编码色，深浅模式自适应） ═══ */
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+
+.sb--sm { width: 26px; height: 26px; }
+.sb--lg { width: 46px; height: 46px; animation: sbBob 3.6s ease-in-out infinite; }
+
+.sb--happy { animation: sbHop .46s cubic-bezier(.34, 1.56, .64, 1); }
+.sb--error { transform: rotate(-6deg); transition: transform .24s ease; }
+
+/* 天线 */
+.sb__ant {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  background: var(--blue);
+  border-radius: 1px;
+  transform-origin: bottom center;
+  animation: sbWhip 2.8s ease-in-out infinite;
+}
+
+.sb--sm .sb__ant { top: 1px; height: 5px; width: 1.6px; margin-left: -.8px; }
+.sb--lg .sb__ant { top: 3px; height: 9px; }
+.sb--thinking .sb__ant,
+.sb--talking .sb__ant { animation-duration: 1.1s; }
+
+.sb__ball {
+  position: absolute;
+  left: 50%;
+  top: -3.5px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  background: var(--red);
+  border-radius: 50%;
+}
+
+.sb--sm .sb__ball { top: -2.5px; width: 4px; height: 4px; margin-left: -2px; }
+.sb--lg .sb__ball { top: -4.5px; width: 6.5px; height: 6.5px; margin-left: -3.25px; }
+
+.sb__ping {
+  position: absolute;
+  left: 50%;
+  top: -3.5px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border: 1.2px solid var(--red);
+  border-radius: 50%;
+  box-sizing: border-box;
+  animation: sbPing 1.2s ease-out infinite;
+}
+
+.sb--sm .sb__ping { top: -2.5px; width: 4px; height: 4px; margin-left: -2px; }
+.sb--lg .sb__ping { top: -4.5px; width: 6.5px; height: 6.5px; margin-left: -3.25px; }
+
+/* 头部 */
+.sb__head {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 9px;
+  bottom: 2px;
+  box-sizing: border-box;
+  background: var(--sk-warm-4);
+  border: 1.8px solid var(--blue);
+  border-radius: 9px;
+  box-shadow: inset 0 1.5px 0 var(--card);
+}
+
+.sb--sm .sb__head { left: 2px; right: 2px; top: 6px; bottom: 1.5px; border-width: 1.5px; border-radius: 7px; }
+.sb--lg .sb__head { left: 4px; right: 4px; top: 12px; bottom: 3px; border-width: 2px; border-radius: 12px; }
+.sb--error .sb__head { border-color: var(--red); }
+
+/* 眼睛 */
+.sb__eye {
+  position: absolute;
+  top: 26%;
+  width: 4px;
+  height: 6px;
+  background: var(--blue);
+  border-radius: 2px;
+  transform-origin: center center;
+  animation: sbBlink 4.8s ease-in-out infinite;
+}
+
+.sb__eye--l { left: 22%; }
+.sb__eye--r { right: 22%; }
+
+.sb--sm .sb__eye { width: 3px; height: 4.5px; }
+.sb--lg .sb__eye { width: 5px; height: 7.5px; border-radius: 2.5px; }
+
+/* 思考时眼神左右轻扫 */
+.sb--thinking .sb__eye {
+  animation: sbScan 1.3s ease-in-out infinite;
+}
+
+/* 开心时弯月笑眼 */
+.sb--happy .sb__eye {
+  height: 4px;
+  background: transparent;
+  border-top: 2px solid var(--blue);
+  border-radius: 50% 50% 0 0;
+  animation: none;
+}
+
+.sb--sm.sb--happy .sb__eye { height: 3px; border-top-width: 1.6px; }
+.sb--lg.sb--happy .sb__eye { height: 5px; border-top-width: 2.2px; }
+
+/* 报错时红眼微眯 */
+.sb--error .sb__eye {
+  height: 2.2px;
+  top: 34%;
+  background: var(--red);
+  animation: none;
+}
+
+/* 腮红（仅 happy 态显露） */
+.sb__blush {
+  position: absolute;
+  top: 52%;
+  width: 5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+
+.sb__blush--l { left: 10%; }
+.sb__blush--r { right: 10%; }
+.sb--happy .sb__blush { opacity: .45; }
+
+/* 嘴型：常态温和微笑 */
+.sb__mouth {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  width: 8px;
+  height: 4px;
+  margin-left: -4px;
+  box-sizing: border-box;
+  border-bottom: 1.6px solid var(--blue);
+  border-radius: 0 0 6px 6px;
+}
+
+.sb--sm .sb__mouth { width: 6px; height: 3px; margin-left: -3px; border-bottom-width: 1.3px; }
+.sb--lg .sb__mouth { width: 11px; height: 5px; margin-left: -5.5px; border-bottom-width: 2px; }
+
+.sb--thinking .sb__mouth {
+  width: 5px;
+  height: 2px;
+  margin-left: -2.5px;
+  border-bottom: none;
+  background: var(--blue);
+  border-radius: 2px;
+}
+
+.sb--error .sb__mouth {
+  border-bottom: none;
+  border-top: 1.6px solid var(--red);
+  border-radius: 6px 6px 0 0;
+}
+
+/* 说话态：三根声波跳动 */
+.sb__wave {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 6px;
+}
+
+.sb__bar {
+  width: 2px;
+  height: 100%;
+  background: var(--red);
+  border-radius: 2px;
+  animation: sbWave .55s ease-in-out infinite;
+}
+
+.sb--sm .sb__bar { width: 1.6px; }
+.sb--lg .sb__bar { width: 2.4px; }
+.sb__bar.b2 { animation-delay: .12s; }
+.sb__bar.b3 { animation-delay: .24s; }
+
+/* 双耳 */
+.sb__ear {
+  position: absolute;
+  top: 44%;
+  width: 3px;
+  height: 10px;
+  background: var(--blue);
+  border-radius: 2px;
+}
+
+.sb--sm .sb__ear { width: 2px; height: 7px; }
+.sb--lg .sb__ear { width: 4px; height: 14px; }
+.sb__ear--l { left: .5px; }
+.sb__ear--r { right: .5px; }
+.sb--error .sb__ear { background: var(--red); }
+
+@keyframes sbBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes sbHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-4px) scale(1.08); }
+  72% { transform: translateY(1px) scale(.96); }
+}
+
+@keyframes sbWhip {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes sbPing {
+  0% { transform: scale(1); opacity: .85; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+@keyframes sbBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(.12); }
+}
+
+@keyframes sbScan {
+  0%, 100% { transform: translateX(-1.5px); }
+  50% { transform: translateX(1.5px); }
+}
+
+@keyframes sbWave {
+  0%, 100% { transform: scaleY(.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb--lg, .sb--happy, .sb__ant, .sb__ping, .sb__eye, .sb__bar { animation: none; }
+}
+
+.sb.is-paused,
+.sb.is-paused * {
+  animation-play-state: paused !important;
+}

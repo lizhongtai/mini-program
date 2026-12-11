@@ -1,0 +1,11 @@
+<view class="orb orb-{{mode}} {{paused ? 'is-paused' : ''}}">
+  <view class="orb-halo"></view>
+  <view wx:if="{{mode !== 'night'}}" class="orb-rays"></view>
+  <view wx:if="{{mode === 'night'}}" class="night-glow"></view>
+  <image class="mc" src="/assets/weather/{{img}}.png" mode="aspectFit"></image>
+  <block wx:if="{{mode === 'night'}}">
+    <text class="star" style="right:4px;top:10px">✦</text>
+    <text class="star b" style="right:15px;bottom:12px">✦</text>
+    <view class="shoot"></view>
+  </block>
+</view>

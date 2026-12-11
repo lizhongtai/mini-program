@@ -1,0 +1,218 @@
+<page-meta page-style="{{lanyardDragging ? 'overflow:hidden;' : 'overflow-x:hidden;'}}"></page-meta>
+<sk-theme>
+<view class="sk-paper"></view>
+
+<sk-navbar>
+  <view slot="left" class="tb-date">我的 · {{role === 'teacher' ? '教师档案' : role === 'parent' ? '家长档案' : '学生档案'}}</view>
+</sk-navbar>
+
+<view class="sk-veil" style="height:{{veilH}}px"></view>
+
+<view class="sk-body sk-in" style="padding-top:{{topPad}}px;padding-bottom:{{bottomPad}}px">
+
+  <!-- ═══ 档案头：左侧挂绳识别证 + 中间档案信息 + 右侧每日诗笺精装书 ═══ -->
+  <view class="prof-lanyard">
+    <view class="prof-lanyard-wrap {{lanyardRaised ? 'dragging' : ''}}">
+      <sk-lanyard
+        initial="{{initial}}"
+        name="{{name}}"
+        role="{{role}}"
+        meta="{{meta}}"
+        meta2="{{meta2}}"
+        ready="{{ready}}"
+        bind:dragchange="onLanyardDrag"
+      ></sk-lanyard>
+    </view>
+    <view class="prof-right">
+      <view class="prof-info">
+        <view wx:if="{{ready}}" class="sk-ht prof-name">{{name}}</view>
+        <view wx:else class="sd" style="width:92px;height:24px"></view>
+        <view class="prof-role-tag">{{role === 'teacher' ? '在册教师' : role === 'parent' ? '在册家长' : '在册学员'}}</view>
+        <view wx:if="{{meta}}" class="prof-meta">{{meta}}</view>
+        <view wx:if="{{meta2}}" class="prof-meta">{{meta2}}</view>
+      </view>
+      <view class="prof-book-slot">
+        <sk-poetry-book></sk-poetry-book>
+      </view>
+    </view>
+  </view>
+
+  <!-- ═══ 读不出来：说清原因 + 给一条真实出路 ═══ -->
+  <view wx:if="{{loadError}}" class="sk-card err-card">
+    <view class="er-t">档案没读出来</view>
+    <view class="er-s">{{loadError}}</view>
+    <view class="sk-btn solid er-b" hover-class="sk-btn--h" bindtap="retryLoad">重试</view>
+    <view class="er-h">或者下拉刷新这一页</view>
+  </view>
+
+  <block wx:else>
+
+    <!-- ═══ ① 本周打卡带 ═══
+         数据：GET /api/schedules/calendar(周一, 周日) 的每天 schedules[].status
+         绿面+勾=上完 · 黄面=还没上 · 软黄=上一部分 · 虚线=没课 · 红圈=今天 -->
+    <view class="wk sk-st-2">
+      <view class="wk-h">
+        <text class="wk-t">本周打卡</text>
+        <text wx:if="{{weekSum}}" class="wk-s">{{weekSum}}</text>
+      </view>
+      <view class="wk-row {{ready ? '' : 'ghost'}}">
+        <view class="wk-c {{item.s}}" wx:for="{{week}}" wx:key="k">
+          <text class="wk-d">{{item.d}}</text>
+          <text class="wk-w">{{item.w}}</text>
+          <text wx:if="{{item.n > 1}}" class="wk-n">{{item.n}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ═══ ② 一主两辅：出勤率当主数字，其余降为辅注 ═══ -->
+    <view wx:if="{{!ready}}" class="hero">
+      <view class="hero-l">
+        <view class="sd" style="width:74px;height:30px"></view>
+        <view class="sd" style="width:52px;height:12px"></view>
+      </view>
+      <view class="hero-bar"><view class="sd sd-fill"></view></view>
+    </view>
+    <view wx:elif="{{hero}}" class="hero sk-st-3">
+      <view class="hero-l">
+        <text class="hero-v" style="color:{{hero.c}}">{{hero.v}}<text wx:if="{{hero.u}}" class="hero-u">{{hero.u}}</text></text>
+        <text class="hero-k">{{hero.k}}</text>
+        <view class="hero-x">
+          <text class="hero-x1">{{hero.a}}</text>
+          <text class="hero-x2">{{hero.b}}</text>
+        </view>
+      </view>
+      <view wx:if="{{hero.bar}}" class="hero-bar">
+        <view class="hero-fill" style="width:{{hero.pct}}%"></view>
+      </view>
+      <view wx:if="{{hero.notes.length}}" class="hero-note">
+        <text class="hero-ni" wx:for="{{hero.notes}}" wx:key="k">{{item.k}} <text class="hero-nv">{{item.v}}</text></text>
+      </view>
+    </view>
+
+    <!-- ═══ 学生端：下一节课 ═══ -->
+    <block wx:if="{{role === 'student'}}">
+      <view class="sk-lbl">下一节课 <text class="sm">提前十分钟到教室</text></view>
+      <view wx:if="{{next}}" class="sk-card next-card" bindtap="goLesson">
+        <view class="nc-bar"></view>
+        <view class="nc-b">
+          <view class="nc-t">{{next.n}}</view>
+          <view class="nc-s">{{next.d}} {{next.s}} — {{next.e}} · {{next.r || '教室待定'}}</view>
+        </view>
+        <text class="nc-a">›</text>
+      </view>
+      <view wx:else class="msg-empty">
+        <text class="me-t">近期没有排课</text>
+        <text class="me-s">老师排了课会在这里提醒你</text>
+      </view>
+    </block>
+
+    <!-- ═══ ③ 学员墙：置于「现在要做」上方，一整排左右滑，每张卡带出勤与课时状态 ═══ -->
+    <block wx:if="{{role !== 'student'}}">
+      <view class="sk-lbl">{{role === 'teacher' ? '我的学员墙' : '我的孩子'}}
+        <text class="sm">左右滑看更多</text>
+        <text wx:if="{{role === 'teacher' && total > students.length}}" class="more" bindtap="allStudents">查看全部 {{total}} 位 ›</text>
+      </view>
+
+      <view wx:if="{{students.length}}" class="wall-wrap">
+        <scroll-view class="wall-s" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="wall-in">
+            <view
+              class="pola-s {{item.low ? 'low' : ''}}"
+              wx:for="{{students}}"
+              wx:key="id"
+              hover-class="pola--h"
+              data-id="{{item.id}}"
+              data-name="{{item.name}}"
+              bindtap="openStudent"
+            >
+              <view class="sk-tape tp"></view>
+              <text wx:if="{{item.flag}}" class="pola-flag">{{item.flag}}</text>
+              <view class="ph" style="background:{{item.bg}};color:{{item.color}}">{{item.ch}}</view>
+              <view class="pn">{{item.name}}</view>
+              <view wx:if="{{item.sub}}" class="ps">{{item.sub}}</view>
+              <view wx:if="{{item.hasAtt}}" class="pa">
+                <view class="pa-t"><view class="pa-f" style="width:{{item.att}}%"></view></view>
+                <text class="pa-v">{{item.att}}%</text>
+              </view>
+            </view>
+            <view wx:if="{{role === 'teacher'}}" class="pola-add" hover-class="pola--h" bindtap="allStudents">
+              <text class="pa-a">＋ 全部</text>
+              <text class="pa-b">{{total}} 位</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view wx:else class="sk-card wall-empty">
+        <view class="we-mark"></view>
+        <view class="we-t">{{role === 'teacher' ? '学员墙还是空的' : '还没有绑定孩子'}}</view>
+        <view class="we-s">{{role === 'teacher' ? '在「学员」页建档后，这里会出现照片墙' : '老师发起绑定后，孩子的课次会出现在这里'}}</view>
+      </view>
+
+      <view wx:if="{{students.length && rest > 0}}" class="grp-note">这一排是最近的 {{students.length}} 位 · 另外 {{rest}} 位在「学员」页</view>
+      <view wx:elif="{{students.length}}" class="grp-note">都在这一排了</view>
+    </block>
+
+    <!-- ═══ ④ 现在要做：右列直接给状态，办完的行有办完的样子 ═══ -->
+    <view class="sk-lbl">现在要做 <text class="sm">点开即办</text></view>
+    <view class="sk-card duty-card sk-st-4">
+      <block wx:if="{{!ready}}">
+        <view class="sd-line" wx:for="{{[1,2,3,4]}}" wx:key="*this">
+          <view class="sd-ic"></view>
+          <view class="sd-col">
+            <view class="sd sd-t"></view>
+            <view class="sd sd-s"></view>
+          </view>
+        </view>
+      </block>
+      <block wx:else>
+        <view
+          class="duty {{item.row}} {{index === duties.length - 1 ? 'last' : ''}}"
+          wx:for="{{duties}}"
+          wx:key="id"
+          data-act="{{item.act}}"
+          bindtap="openDuty"
+          hover-class="duty--h"
+        >
+          <view class="duty-ic" style="background:{{item.bg}}">
+            <image wx:if="{{item.img}}" class="duty-img" src="/assets/icons/{{item.img}}.png"></image>
+            <text wx:else>{{item.ic}}</text>
+          </view>
+          <view class="duty-b">
+            <view class="duty-t">{{item.t}}</view>
+          </view>
+          <text wx:if="{{item.st}}" class="duty-st {{item.chip}}">{{item.st}}</text>
+          <text wx:else class="duty-arw">›</text>
+        </view>
+      </block>
+    </view>
+
+    <!-- ═══ ⑤ 深浅档：从右上角设置里搬出来，常驻页面 ═══ -->
+    <view class="sk-lbl">外观 <text class="sm">{{themeHint}}</text></view>
+    <view class="sk-card theme-card">
+      <view class="th-pills">
+        <view
+          class="th-pill {{themeMode === item.v ? 'on' : ''}}"
+          wx:for="{{themeOptions}}"
+          wx:key="v"
+          data-m="{{item.v}}"
+          bindtap="onThemeMode"
+          hover-class="th-pill--h"
+        >{{item.t}}</view>
+      </view>
+      <view class="th-tip">只留两档：深色护眼、浅色明快。选定后就固定，不再跟着手机自动切换。</view>
+    </view>
+  </block>
+
+  <!-- 退出登录：独立小卡，置于页面最底部 -->
+  <view class="sk-card logout-card" hover-class="logout--h" bindtap="doLogout">
+    <view class="lc-ic">出</view>
+    <view class="lc-b">
+      <view class="lc-t">退出登录</view>
+      <view class="lc-s">清掉本机的登录状态，下次需重新登录</view>
+    </view>
+    <text class="lc-a">›</text>
+  </view>
+
+</view>
+</sk-theme>

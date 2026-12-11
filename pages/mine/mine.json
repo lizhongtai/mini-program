@@ -1,0 +1,12 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#fbf6ea",
+  "usingComponents": {
+    "sk-navbar": "/components/sk-navbar/sk-navbar",
+    "sk-theme": "/components/sk-theme/sk-theme",
+    "sk-lanyard": "/components/sk-lanyard/sk-lanyard",
+    "sk-poetry-book": "/components/sk-poetry-book/sk-poetry-book"
+  },
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

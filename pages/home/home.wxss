@@ -1,0 +1,1635 @@
+/* ═══ 导航条 · AI 待填空行 ═══
+   形态：一道通栏的铅笔虚线（城市块与铃铛之间那段空白全画上），
+   线正中摆着「🤖 + 称呼 + 光标」这一组 —— 光标紧跟文案，读作「写到这儿停住」。
+   不涂面、不描边、不做圆角：三样里任何一样都会把它读成一颗按钮 ——
+   导航条里只要出现一块填充色，它就和右侧的 .tb-ic 图标壳成了同类，而图标壳本来就是按钮。
+   靛蓝是 AI 的唯一色，但只给机器人、光标和那道线，不铺成一片面。
+
+   宽度账（1:1 量测页实测，px 与小程序 1:1）：
+     左槽 = 屏宽 − 20(左) − rightInset(胶囊右侧 ≈103) − 右槽(32+6+32) − 8(栏间 gap)
+     375pt → 174，393pt → 192，320pt → 119。
+     城市块（22px 楷两字 = 45 + 5 + 天况列 ≤32）≈ 82，AI 栏 flex:1 吃剩下的全部，
+     左右各留一点白 —— 不再有 min/max-width，线永远通到铃铛跟前。
+     全称「问 AI 小助手」楷 13px = 80.4，机器人 18，光标 1.5，两道 gap 3 → 105.9；
+     加上两端呼吸 ≈113.9 → 414pt 及以上放全称（实测两侧各 9.5px 白）。
+     再窄换中称「AI 小助手」≈85.8（390~413pt，390 上 8.6px 白），再窄换短称「问 AI」
+     ≈59.2（343~389pt，360 上 6.9px 白）—— 称呼是这条栏位唯一的语义，宁可换短称，
+     也不给省略号；≤342pt 连短称都放不下，只留机器人与虚线（整条仍是入口）。
+     城市三字及以上加 --tight（22 → 15px），≤356pt 两字城收到 20px、三字以上 14px。
+     375pt 实测：两字城 + 短称留白 14.4px，四字城（乌兰察布）仍留 6.4px。
+
+   机器人（纯 CSS。上网查过现成的：非 web 平台的 <image> 不播 SVG 动画、Lottie 要引
+   canvas 依赖且每页多一个组件、GIF 会把靛蓝烤死在帧里换肤就失效 —— 所以只能自己画，
+   而 2026 年这一类「在听你说话」的指示符本来就走波形/光环这一路，方向是对的）：
+   它不是「一个会眨眼的方脑袋」，是五件事各就各位，其中四件锁在同一句 2.8s 的节奏上：
+     · 天线 —— 唯一一直在动的：绕根部 ±14°、2.8s 一摆，安静时的机器人靠它活着
+     · 嘴 —— 三段声波（各 4.5px 高，错开 1/3 周期，振幅 2.93px），2.8s 一轮里亮 72%（2.016s）——
+       70% 淡入（正是歪头起手那一拍）→ 跨周期全亮到 37% → 37%~42% 淡出 → 42%~70% 合嘴换气 0.78s；
+       说话窗是歪头那 0.67s 的三倍（应要求从 24% 扩到 72%），嘴比歪头更长 —— 歪头只是开口的起手式
+     · 歪头 —— 2.8s 一次，绕底边转 -5deg 并抬 0.5px，其余 70% 的时间完全静止
+     · 眨眼 —— 2.7s 一次，一个周期里只占 6%
+     · 信号环 —— 天线小球外每 2.8s 扩一圈（scale + opacity），与歪头同拍：头一歪，环正好扩出去
+   五条都只碰 transform / opacity（走合成层，不触发布局），prefers-reduced-motion 下全关，
+   关了之后嘴是静态三根短竖条、信号环不出现、天线不摆 —— 仍然是一只完整的机器人。
+   按下时声波加速（.46s 一轮）：它「听你说话」说得比平时快。 */
+.tb-ai {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  border-bottom: 1.5px dashed var(--sk-blue-line);
+  /* 纸底上的蓝字走 --sk-blue-text（按纸底求解的对比度档），不是 face 上那一档 */
+  color: var(--sk-blue-text);
+  transition: transform .16s var(--spring), color .16s, border-color .16s;
+}
+
+/* 视觉 30px，热区上下各补 7 → 44px（触控底线）。伪元素只扩大命中区，
+   点击仍冒泡给 .tb-ai 自己的 bindtap，不改变任何视觉。
+   这一版组件的 .nb-l 已从 overflow:hidden 换成 clip-path: inset(-12px 0 -12px 0)，
+   纵向放开了 12px —— 所以这 44px 现在是真的 44px，横向仍被裁（不会压到搜索按钮）。 */
+.tb-ai::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  left: -5px;
+  /* 只给 top + height，不给 bottom —— 绝对定位的包含块是「padding box」，
+     这个栏位有 1.5px 下描边，写 bottom:-7 实际只到栏底 +5.5、总高 42.5；
+     1:1 量测页里实测 42.857 / 探针在 +36 落空，差的就是这道描边。
+     height 44 直接钉死 30 + 上下各 7，与描边宽度无关。 */
+  height: 44px;
+}
+
+/* 按压态只能出现在 hover-class 里：写进常驻 class 会变成永久下沉。
+   没有底色可换，所以「按下去」交给三件事同时发生：字和线一起转墨色、
+   整栏下沉 1px、声波加速一倍。第三件在说话窗（72%）里随时看得见，
+   只有合嘴换气那 28% 是闭着的，那半拍按压反馈由前两件承担。 */
+.tb-ai--h {
+  transform: translateY(1px);
+  border-bottom-color: var(--sk-line-strong);
+  color: var(--ink);
+}
+
+.tb-ai--h .ai-bot__mouth,
+.tb-ai--h .ai-bot__mouth::before,
+.tb-ai--h .ai-bot__mouth::after {
+  animation-duration: .46s;
+}
+
+.ai-bot {
+  position: relative;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  /* 歪头绕底边转，像把身子撑在线上探过来；直接转整个盒子会从头顶飘走 */
+  transform-origin: 50% 100%;
+  animation: aiLean 2.8s ease-in-out infinite;
+}
+
+/* 头 15×13（原 12）：眼睛和嘴都是头的子元素，绝对定位的原点是**头的 padding box**
+   （内缩一个描边宽 1.5px），不是整个 .ai-bot。上一版把眼睛写成 top:6.5、嘴写成 top:10.5，
+   是按 18px 的 bot 坐标想的 —— 实测眼睛骑在下巴描边上（头内沿只到 10.5，眼睛却占到 8~11.5），
+   声波嘴整条长在脑袋外面（到 16.5，超出 bot 盒）。13px 高的头 + 下面这套 padding 坐标，
+   眼在 3.2~6.2、嘴在 6.6~11.1，两条都在脸内且不叠。 */
+.ai-bot__head {
+  position: absolute;
+  left: 1.5px;
+  top: 4.5px;
+  width: 15px;
+  height: 13px;
+  box-sizing: border-box;
+  background: var(--card);
+  border: 1.5px solid var(--blue);
+  /* 上圆下方：全圆角像个胶囊，方角才有「一块铁盒子装着两张纸」的机器感 */
+  border-radius: 5px 5px 2.5px 2.5px;
+}
+
+.ai-bot__eye {
+  position: absolute;
+  top: 1.7px;
+  width: 2.5px;
+  height: 3px;
+  background: var(--blue);
+  border-radius: 1.4px;
+  transform-origin: center center;
+  animation: aiBlink 2.7s ease-in-out infinite;
+}
+
+/* 两眼关于脸中线（padding 盒 12 宽，中线在 border 坐标 7.5）严格对称：
+   左眼 2.1~4.6、右眼 7.4~9.9（padding 坐标），谁也不比谁偏。 */
+.ai-bot__eye--l { left: 2.1px; }
+.ai-bot__eye--r { right: 2.1px; }
+
+/* 嘴外面这一层 .ai-bot__speech 是说话开关：2.8s 一轮里亮 72%（2.016s），
+   70% 起淡入（正是 aiLean 开始歪头的时刻 —— 歪头当「开口的起手式」）→ 75% 起全亮，
+   跨过 100%/0% 连到 37% → 37%~42% 淡出 → 42%~70% 合嘴换气 0.784s，下一拍再开。
+   说话窗是原 0.672s 的三倍（应皇上要求扩的）：嘴说到头摆正后 1.2s 才合，
+   是「一直在跟你讲话、偶尔歪一下头」，不再只在歪头那一拍说话。
+   （用 opacity 而不是把条的 scaleY 也锁进长周期：opacity 不参与几何，
+   条自己的 1.05s 声波照旧跑，闸门与波形互不干扰；也省得为三个相位手写三套 2.8s 关键帧。）
+   为什么不一开一关硬切：70→75 与 37→42 各留 5%（0.14s）的淡入淡出，
+   方寸之内的硬切会被看成「闪了一下」。 */
+.ai-bot__speech {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5.1px;
+  height: 4.5px;
+  opacity: 1;
+  animation: aiSpeak 2.8s ease-in-out infinite;
+}
+
+/* 嘴 = 三段声波。中间那根是元素本身，左右两根交给 ::before / ::after，
+   所以 DOM 里只多一个 view。三根各自 scaleY、依次错开 1/3 周期（−.35s / −.7s），
+   读起来就是「它在说话」，而不是图标在抽风。
+   条高 4.5px：振幅 4.5×(1−0.35)=2.93px，比上一版 4px 的 2.6px 看得见 —— 皇上说的
+   「动画太弱」量的就是这 0.3px；再高就顶到下巴了，方寸里这是拿得到的上限。
+   三根等距 1.75（±3.25 + 自身宽 1.5），整体靠 50%/负 margin 钉在脸中线上，左右包络对称。
+   注意 top 是 0：嘴已经挂到 .ai-bot__speech 里，这个 5.1px 由那层来承担。 */
+.ai-bot__mouth {
+  position: absolute;
+  /* 用 50% + 负 margin 居中，而不是写死 left:5.25px ——
+     后者把「声波居中」绑在「描边正好 1.5px」上，任何一档 DPR 把 1.5 舍成 1.14/2 就整体偏心，
+     前者与边框宽无关。（原型页里那条 −0.36px 就是这么被抓出来的。） */
+  left: 50%;
+  margin-left: -0.75px;
+  top: 0;
+  width: 1.5px;
+  height: 4.5px;
+  background: var(--blue);
+  border-radius: .8px;
+  transform-origin: center center;
+  animation: aiWave 1.05s ease-in-out infinite;
+}
+
+.ai-bot__mouth::before,
+.ai-bot__mouth::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+  height: 4.5px;
+  background: var(--blue);
+  border-radius: .8px;
+  transform-origin: center center;
+  animation: aiWave 1.05s ease-in-out infinite;
+}
+
+.ai-bot__mouth::before {
+  left: -3.25px;
+  animation-delay: -.7s;
+}
+
+.ai-bot__mouth::after {
+  right: -3.25px;
+  animation-delay: -.35s;
+}
+
+/* 耳罩：贴在头两侧的短竖条，比头略高一点，像真的夹在耳朵上 */
+.ai-bot__ear {
+  position: absolute;
+  top: 7.5px;
+  width: 2px;
+  height: 7px;
+  background: var(--blue);
+  border-radius: 1px;
+}
+
+.ai-bot__ear--l { left: 0; }
+.ai-bot__ear--r { right: 0; }
+
+/* 天线：唯一一直在动的东西 —— 绕根部（插进头顶那一点）左右各 14°，
+   2.8s 一个来回，和信号环同周期（环扩出去的那一刻正落在天线的摆幅极值上，读起来是一件事）。
+   为什么让它常晃：嘴只在歪头那一下出现，安静时整只机器人就只剩眼睛，
+   没有一处持续的小动就会像一张贴图；天线摆动补上这口气，且只占 transform。
+   摆幅换算到球上：球心横移 5.75×sin14° ≈ 1.4px（峰峰 2.8px），球最外缘 ≈1.8px，
+   在 18px 的图标里刚好看得见、不喧宾夺主。 */
+.ai-bot__ant {
+  position: absolute;
+  left: 8.25px;
+  top: 0;
+  width: 1.5px;
+  height: 4.5px;
+  background: var(--blue);
+  transform-origin: 50% 100%;
+  animation: antSway 2.8s ease-in-out infinite;
+}
+
+/* 天线小球用朱红：手账系唯一的高饱和点睛色，方寸之内不出戏 */
+.ai-bot__ball {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 3.5px;
+  height: 3.5px;
+  margin-left: -1.75px;
+  background: var(--red);
+  border-radius: 50%;
+}
+
+/* 信号环：从小球身上扩出去一圈就没了，2.8s 一次。
+   周期与歪头相同 —— 头一歪，环正好从小球上扩出去，读起来是「探头的那一刻耳朵上亮了一下」。
+   四条动画各自周而复始、互不相干时读起来是「抽风」，
+   锁成同一句 2.8s 才像一个人有节奏地在听你说话。常态 opacity:0，
+   reduced-motion 下 animation 关掉后它就永久隐形（不会留一个僵住的圈） */
+.ai-bot__ping {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 3.5px;
+  height: 3.5px;
+  margin-left: -1.75px;
+  border: 1px solid var(--blue);
+  border-radius: 50%;
+  opacity: 0;
+  animation: aiPing 2.8s ease-out infinite;
+}
+
+/* 栏位里的提示文案：楷体 13px —— 楷体子集只有 Regular 一个字重，11px 及以下
+   笔画会糊成一团（皇上说的「字很怪」就是它），13px 才够笔锋展开。
+   真正的「粗」交给光标和虚线，不交给字重。
+   不 grow（居中的活交给 .tb-ai 的 justify-content）；三种称呼按屏宽整段换，
+   不靠缩字号、不靠省略号 —— 换的是词，不是字的完整性。 */
+.tb-ai__t {
+  flex: 0 0 auto;
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 中称 / 短称默认不渲染，按屏宽逐级顶上（见文件末尾 392 / 362 两档） */
+.tb-ai__t--m,
+.tb-ai__t--s {
+  display: none;
+}
+
+/* 光标：1.5px 一道靛蓝，一个周期里亮 68%、灭 32% —— 亮多灭少读作「在等你写」，
+  五五开会像坏了。只碰 opacity，reduced-motion 下停成常亮 */
+.tb-ai__caret {
+  flex: 0 0 auto;
+  width: 1.5px;
+  height: 13px;
+  background: var(--blue);
+  animation: aiCaret 1.15s steps(1, end) infinite;
+}
+
+@keyframes aiCaret {
+  0%, 68% { opacity: 1; }
+  69%, 100% { opacity: 0; }
+}
+
+/* 眨眼：88% 前完全静止，89%~95% 完成闭合与回弹 —— 2.7s 一轮，与歪头（2.8s）错开半拍，
+   不会每两次歪头才眨一次眼，也不会和歪头同时抽一下 */
+@keyframes aiBlink {
+  0%, 88%, 100% { transform: scaleY(1); }
+  91% { transform: scaleY(.12); }
+  95% { transform: scaleY(1); }
+}
+
+/* 声波：一根 4px 的条在 .35↔1 之间起伏，三根各错三分之一周期 → 依次高低高低。
+   只碰 scaleY，所以不会挤到眼睛和边框 */
+@keyframes aiWave {
+  0%, 100% { transform: scaleY(.35); }
+  50% { transform: scaleY(1); }
+}
+
+/* 歪头：一个周期里 70% 的时间一动不动，然后绕底边探过来 -5deg 停一下再回正。
+   「偶尔动一下」比「一直在动」更像活的 —— 一直在动的只是个会闪的图标 */
+@keyframes aiLean {
+  0%, 70%, 100% { transform: rotate(0) translateY(0); }
+  76%, 88% { transform: rotate(-5deg) translateY(-.5px); }
+  94% { transform: rotate(0) translateY(0); }
+}
+
+/* 信号环：扩到 1.9 倍的同时淡出，2.8s 里只占 0.84s；
+   92%→100% 那段回缩发生在 opacity:0 之后，看不见，所以不会读出「吸回来」 */
+@keyframes aiPing {
+  0%, 62%, 100% { transform: scale(.6); opacity: 0; }
+  68% { opacity: .5; }
+  92% { transform: scale(1.9); opacity: 0; }
+}
+
+/* 说话闸：和歪头同一条 2.8s 时间轴 —— 70% 起淡入（歪头起手那一拍）、75%~37%（跨周期）全亮、
+   37%~42% 淡出，42%~70% 合嘴换气。可见 72% = 2.016s，是原 24%（0.672s）的三倍。
+   嘴的 1.05s 声波在闸门后面一直跑，只是换气那半拍看不见。 */
+@keyframes aiSpeak {
+  0%, 37% { opacity: 1; }
+  42%, 70% { opacity: 0; }
+  75%, 100% { opacity: 1; }
+}
+
+/* 天线：一个周期里从 −14° 摆到 +14° 再回来，2.8s 一次，永不停 */
+@keyframes antSway {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-bot,
+  .ai-bot__eye,
+  .ai-bot__mouth,
+  .ai-bot__mouth::before,
+  .ai-bot__mouth::after,
+  .ai-bot__speech,
+  .ai-bot__ant,
+  .ai-bot__ping,
+  .tb-ai__caret {
+    animation: none;
+  }
+}
+
+.greet {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.greet-l {
+  flex: 1;
+  min-width: 0;
+}
+
+.greet-t {
+  font-size: 23px;
+  line-height: 1.2;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+/* ═══ 问候语下两行（紧凑布局，为书桌一角与叠卡腾出空间） ═══ */
+.greet-next {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink2);
+  font-weight: 700;
+}
+
+.greet-next .b {
+  font-family: var(--sk-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: .2px;
+}
+
+.greet-next .t {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink3-text);
+}
+
+.greet-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  row-gap: 2px;
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.gs-t {
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink2);
+  letter-spacing: .3px;
+}
+
+.gs-d {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--sk-sans);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  /* 红字压在淡红底上要用「同族浅面前景」令牌，--red 单用只有 4.2~4.4:1 */
+  color: var(--sk-on-red-face);
+  letter-spacing: .5px;
+  padding: 3px 0 2.5px 7px;
+  background: var(--sk-red-soft);
+  border: 1.5px solid var(--red);
+  border-radius: 3px;
+  /* 真双线：先铺一道与底色同色的 1.5px 内环留出空隙，再铺 2.5px 红环，
+     可见的红线只留 1.5~2.5px 那 1px —— 不是把边框加粗成一条 */
+  box-shadow: inset 0 0 0 1.5px var(--sk-red-soft), inset 0 0 0 2.5px var(--red);
+  transform: rotate(-1.8deg);
+}
+
+/* 周几单独一栏：降半档字 + 左侧红细线，和月日分开（一枚章里两种字面） */
+.gs-d__w {
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: .4px;
+  padding: 0 6px 0 5px;
+  margin-left: 6px;
+  border-left: 1px solid var(--sk-red-line-strong);
+}
+
+.gs-r {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+
+/* ═══ 今日读数 = 票根存折 ═══
+   三块「读数卡」换成三张可撕票根：整本一张卡纸，票根之间用虚线齿孔 +
+   上下半圆穿孔分开（齿孔 = 可撕 = 可点，这是票根唯一的语法），
+   左缘压一条朱红撕拉条，每张票根自带编号 No.月日-序。
+   数字下方是真「正」字计数：一笔 = 一个，红色那笔 = 正在进行 / 需优先。 */
+.tk-book {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  margin-top: 10px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 2px 2.5px 0 var(--sk-shadow-weak);
+  box-sizing: border-box;
+}
+
+/* 撕拉条：4px 实 / 4px 空的朱红竖纹，票证的边封 */
+.tk-book::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: repeating-linear-gradient(0deg, var(--red) 0 4px, transparent 4px 8px);
+  opacity: .75;
+}
+
+.tk-stub {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 6px 8px 8px;
+  text-align: left;
+  box-sizing: border-box;
+  /* 纵向 flex + 编号 margin-top:auto：三张票同高（.tk-book align-items:stretch），
+     编号永远贴在票根下沿 —— 今日课次是 0 时那一张也和有读数的那两张落在同一条线上。 */
+  display: flex;
+  flex-direction: column;
+  transition: background .16s ease-out;
+}
+
+.tk-stub--h {
+  background: var(--sk-warm-4);
+  transform: translateY(1px);
+}
+
+/* 齿孔：票根之间的竖虚线 + 上下各半个穿孔（被 .tk-book 的 overflow 裁成半圆） */
+.tk-stub + .tk-stub {
+  border-left: 1.5px dashed var(--ink);
+}
+
+.tk-stub + .tk-stub::before,
+.tk-stub + .tk-stub::after {
+  content: '';
+  position: absolute;
+  left: -5.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--sk-line-weak);
+  box-sizing: border-box;
+}
+
+.tk-stub + .tk-stub::before { top: -5.5px; }
+.tk-stub + .tk-stub::after { bottom: -5.5px; }
+
+.tk-cap {
+  display: block;
+  font-family: var(--sk-kai);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ink2);
+  letter-spacing: .3px;
+  line-height: 1.2;
+  /* 右上让位给 › 箭头（.tk-to 绝对定位在这一行的高度上） */
+  padding-right: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tk-v {
+  display: block;
+  font-family: var(--sk-kai);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.1;
+  margin-top: 1px;
+}
+
+.tk-u {
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--ink3-text);
+  margin-left: 2px;
+}
+
+/* 正字计数：一笔 = 一个。三张票永远都画这一行 —— 有没有内容都占住 11px，
+   编号行才不会一张高一张低（行高由这里钉死，内容由 home.js 的 tallyOf 决定）：
+   0 画一道短横、1~8 直接上笔、超过 8 画满八笔再加一个省略点、半节课画半截笔。 */
+.tk-tl {
+  display: flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 11px;
+  margin-top: 4px;
+}
+
+.tk-s {
+  width: 2px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--ink);
+  opacity: .72;
+  transform-origin: center bottom;
+  animation: tkStrokeGrow .42s var(--spring) backwards;
+}
+
+@keyframes tkStrokeGrow {
+  from { transform: scaleY(0); opacity: 0; }
+  to { transform: scaleY(1); opacity: .72; }
+}
+
+.tk-s.d {
+  background: var(--red);
+  opacity: 1;
+}
+
+/* 半节课：半高、半淡，读作「半笔」，不是「一笔画歪了」 */
+.tk-s.h {
+  height: 5.5px;
+  opacity: .5;
+}
+
+/* 0 的短横：落在底线附近，和整排笔共享同一条底 */
+.tk-zero {
+  width: 7px;
+  height: 1.5px;
+  margin-bottom: 4px;
+  border-radius: 1px;
+  background: var(--sk-line-strong);
+  opacity: .55;
+}
+
+.tk-more {
+  font-size: 9px;
+  line-height: 1;
+  color: var(--ink3-text);
+  margin-left: 1px;
+  transform: translateY(1px);
+}
+
+.tk-no {
+  display: block;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: .3px;
+  /* auto 吃掉票根里全部余量 → 编号贴底；3px 是它与计数行之间的最小间距 */
+  margin-top: auto;
+  padding-top: 3px;
+  /* 右下让位给角章（.tk-badge 与这一行同高，且它只在「今日课次」出现） */
+  padding-right: 32px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tk-to {
+  position: absolute;
+  right: 5px;
+  top: 9px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ink3-text);
+  transition: transform .16s ease-out, color .16s ease-out;
+}
+
+.tk-stub--h .tk-to {
+  transform: translateX(2px);
+  color: var(--red);
+}
+
+/* 角章：仅在真有信号时出现（如「在 上」= 此刻有课在进行），
+   无数据不硬造 —— 后端没有逾期份数字段，所以「逾 N」不做 */
+.tk-badge {
+  position: absolute;
+  right: 4px;
+  bottom: 7px;
+  padding: 0 3px;
+  font-family: var(--sk-kai);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  color: var(--red);
+  border: 1.2px solid var(--red);
+  border-radius: 2px;
+  transform: rotate(-6deg);
+  opacity: .9;
+  line-height: 1.4;
+}
+
+/* ═══ 铅笔分隔线（取代 .sk-lbl 标题）═══
+   手账的标题不是「一行字」，而是「一行字 + 一道画歪的线」。
+   两道线：主笔实、副笔短且更淡，各转 ±0.3/0.5deg —— 真线不会完全水平，
+   也不会有第二道等长的。线段用 --sk-line-* 角色令牌，深色档自动翻亮。 */
+.pdiv {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 2px 8px;
+}
+
+.pdiv .lb {
+  flex: 0 0 auto;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.pdiv .r {
+  flex: 1;
+  min-width: 20px;
+  height: 6px;
+  position: relative;
+}
+
+.pdiv .r::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 1.6px;
+  background: linear-gradient(90deg, var(--sk-line-strong), var(--sk-line-weak));
+  transform: rotate(-.3deg);
+}
+
+.pdiv .r::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 14%;
+  top: 4.4px;
+  height: 1.2px;
+  background: linear-gradient(90deg, var(--sk-line), transparent);
+  transform: rotate(.5deg);
+}
+
+.pdiv .sm {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+
+.pdiv-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: opacity .15s ease-out;
+}
+
+.pdiv-link--h {
+  opacity: .65;
+}
+
+.pdiv-link-t {
+  color: var(--ink2);
+}
+
+/* ═══ 快捷手账印签带（叠卡正下方，高频动作一触即达） ═══ */
+.quick-strip {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.qseal {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  box-sizing: border-box;
+  background: var(--card);
+  border: 1.5px solid var(--red);
+  border-radius: 6px;
+  box-shadow: 2px 2.5px 0 var(--sk-red-line);
+  transition: transform .16s var(--spring), box-shadow .16s ease-out;
+}
+
+.qseal--b {
+  border-color: var(--blue);
+  box-shadow: 2px 2.5px 0 var(--sk-blue-line);
+}
+
+.qseal--h {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0 0 0 var(--sk-red-line);
+}
+
+.qseal--b.qseal--h {
+  box-shadow: 0 0 0 var(--sk-blue-line);
+}
+
+.qseal-ico {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1.5px dashed var(--sk-red-line-strong);
+  background: var(--sk-red-soft);
+  color: var(--red);
+  font-family: var(--sk-kai);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.qseal-ico--b {
+  border-color: var(--sk-blue-line);
+  background: var(--sk-blue-face);
+  color: var(--sk-blue-text);
+}
+
+.qseal-bd {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qseal-t {
+  font-family: var(--sk-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qseal-s {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink3-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qseal-arr {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink3);
+  transition: transform .16s var(--spring);
+}
+
+.qseal--h .qseal-arr {
+  transform: translateX(2px);
+}
+
+/* ═══ 今天要做：统一手账待办纸板（急件置顶 + 铅笔清单一体） ═══ */
+.todo-board {
+  position: relative;
+  margin-top: 6px;
+  box-sizing: border-box;
+  max-width: 100%;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 2.5px 3px 0 var(--sk-shadow-weak);
+}
+
+.board-tape {
+  top: -9px;
+  left: 20px;
+  width: 56px;
+  height: 17px;
+  transform: rotate(-3deg);
+}
+
+.board-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 12px 13px 14px;
+  box-sizing: border-box;
+  background: var(--sk-red-soft);
+  border-left: 3.5px solid var(--red);
+  border-top-left-radius: 4.5px;
+  border-top-right-radius: 4.5px;
+  transition: background .16s ease-out;
+}
+
+.board-top--h {
+  background: var(--sk-red-face);
+}
+
+.bt-bd {
+  flex: 1;
+  min-width: 0;
+}
+
+.bt-hd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bt-tag {
+  flex: 0 0 auto;
+  padding: 1.5px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--sk-red-line-strong);
+  background: var(--card);
+  color: var(--red);
+  font-family: var(--sk-kai);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.bt-t {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sk-sans);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-s {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink2);
+  word-break: break-word;
+}
+
+.bt-act {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1.5px solid var(--red);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--red);
+  box-shadow: 1.5px 1.5px 0 var(--sk-red-line);
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: transform .15s var(--spring), box-shadow .15s ease-out;
+}
+
+.board-top--h .bt-act {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--sk-red-line);
+}
+
+.board-list {
+  padding: 4px 12px 6px;
+  border-top: 1px dashed var(--sk-line-strong);
+  box-sizing: border-box;
+}
+
+.todo-li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--sk-line-hair);
+  font-family: var(--sk-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink2);
+  transition: background .15s ease-out;
+}
+
+.todo-li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4px;
+  bottom: -4px;
+}
+
+.todo-li:last-child {
+  border-bottom: none;
+}
+
+.todo-li--h {
+  background: var(--sk-x-fill-yellow-16);
+}
+
+/* 勾盒：方框是铅笔画的（描边 + 2px 圆角），勾用两条边框拼出来 */
+.bx {
+  position: relative;
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink);
+  border-radius: 2.5px;
+}
+
+.todo-li .tx {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-li .tm {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 1.5px 6px;
+  border-radius: 3px;
+  background: var(--sk-warm-2);
+  font-family: var(--sk-kai);
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--ink3-text);
+  white-space: nowrap;
+}
+
+.todo-li.done {
+  color: var(--ink3-text);
+  text-decoration: line-through;
+  text-decoration-color: var(--sk-line-strong);
+}
+
+.todo-li.done .bx::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: -3px;
+  width: 7px;
+  height: 11px;
+  border: solid var(--green);
+  border-width: 0 2px 2px 0;
+  transform: rotate(38deg);
+  animation: skTickPop .24s var(--spring) backwards;
+}
+
+@keyframes skTickPop {
+  from { opacity: 0; transform: rotate(22deg) scale(.4); }
+  to { opacity: 1; transform: rotate(38deg) scale(1); }
+}
+
+.todo-li.done .tm {
+  background: var(--sk-green-face);
+  color: var(--green);
+  text-decoration: none;
+}
+
+.todo-none {
+  margin-top: 4px;
+  padding: 13px 14px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--sk-x-fill-paper-70);
+  border: 1.5px dashed var(--sk-line);
+  border-radius: 6px;
+  transition: background .15s ease-out;
+}
+
+.todo-none--h {
+  background: var(--sk-warm-2);
+}
+
+.tn-t {
+  font-family: var(--sk-sans);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.tn-arr {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink3);
+}
+
+/* ═══ 最新信箱：竖向手账信笺卡（取代横向窄卡，完整易读） ═══ */
+.mail-card {
+  margin-top: 4px;
+  box-sizing: border-box;
+  max-width: 100%;
+  background: var(--sk-warm-3);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 2.5px 3px 0 var(--sk-shadow-weak);
+  overflow: hidden;
+}
+
+.mail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  box-sizing: border-box;
+  border-bottom: 1px dashed var(--sk-line);
+  transition: background .15s ease-out;
+}
+
+.mail-row:last-child {
+  border-bottom: none;
+}
+
+.mail-row--h {
+  background: var(--sk-warm-2);
+}
+
+.mail-stamp {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 32px;
+  margin-top: 1px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--sk-line-strong);
+  border-radius: 3px;
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(-2.5deg);
+}
+
+.mail-bd {
+  flex: 1;
+  min-width: 0;
+}
+
+.mail-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mail-t {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sk-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-time {
+  flex: 0 0 auto;
+  font-family: var(--sk-kai);
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--ink3-text);
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+
+.mail-txt {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.mail-meta {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mail-kind {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px dashed var(--sk-line);
+  background: var(--card);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: .4px;
+}
+
+.mail-arr {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qseal,
+  .qseal-arr,
+  .bt-act,
+  .todo-li.done .bx::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ═══ 空态：今日无课 / 通知为空 ═══ */
+.home-empty {
+  position: relative;
+  margin-top: 10px;
+  padding: 22px 18px 18px;
+  background: var(--card);
+  border: 2px dashed var(--sk-x-line-ink-30);
+  border-radius: 11px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.home-empty-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -32px;
+  width: 64px;
+  height: 18px;
+}
+
+.he-t {
+  font-family: var(--sk-kai);
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.he-s {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink2);
+  line-height: 1.6;
+  margin-top: 6px;
+  padding: 0 6px;
+}
+
+.he-btn {
+  margin: 13px auto 0;
+  width: 150px;
+  font-size: 11.5px;
+}
+
+.msg-empty {
+  margin-top: 4px;
+  padding: 15px 14px;
+  border: 1.5px dashed var(--sk-line);
+  border-radius: 6px;
+  background: var(--sk-x-fill-paper-70);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background .15s ease-out;
+}
+
+.msg-empty--h {
+  background: var(--sk-warm-2);
+}
+
+.me-t {
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.me-s {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  line-height: 1.5;
+}
+
+/* ═══ 搜索浮层 ═══ */
+.sc-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 200;
+  background: var(--sk-x-fill-veil-34);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: 12vh;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease-out;
+}
+
+.sc-mask.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sc-panel {
+  margin: 0 14px;
+  max-height: 68vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper, #fbf6ea);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 5px 7px 0 var(--sk-shadow);
+  overflow: hidden;
+  transform: translateY(16px) scale(.97);
+  opacity: 0;
+  transition: transform .24s var(--spring), opacity .2s ease-out;
+}
+
+.sc-mask.is-open .sc-panel {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.sc-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1.5px dashed var(--sk-x-line-ink-24);
+  flex-shrink: 0;
+}
+
+.sc-ico {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: .72;
+}
+
+.sc-in {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sc-ph {
+  color: var(--ink3-text);
+  font-weight: 700;
+}
+
+.sc-x {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--red);
+  flex-shrink: 0;
+  padding: 2px 2px 2px 6px;
+}
+
+.sc-body {
+  flex: 1;
+  min-height: 0;
+  max-height: 56vh;
+  padding: 6px 14px 12px;
+  box-sizing: border-box;
+}
+
+.sc-hint {
+  padding: 26px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sc-h-t {
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.sc-h-s {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  line-height: 1.6;
+}
+
+.sc-gt {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--ink3-text);
+  letter-spacing: 1.2px;
+  margin: 12px 0 2px;
+}
+
+.sc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.sc-row:last-child {
+  border-bottom: none;
+}
+
+.sc-row--h {
+  background: var(--sk-x-fill-yellow-16);
+}
+
+.sc-rb {
+  flex: 1;
+  min-width: 0;
+}
+
+.sc-rt {
+  font-size: 12.5px;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-rs {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink2);
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-ra {
+  font-size: 14px;
+  color: var(--ink3-text);
+  flex-shrink: 0;
+}
+
+/* ═══ 叠卡诊断面板（storage.sk_debug = true 时显示） ═══ */
+.diag-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--sk-panel);
+  border-radius: 9px;
+  box-sizing: border-box;
+}
+
+.dg-t {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--sk-gold-text);
+  font-family: var(--sk-kai);
+}
+
+.dg-s {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--sk-panel-text-2);
+  line-height: 1.7;
+}
+
+.dg-live {
+  color: var(--sk-panel-text-3);
+}
+
+/* 空态上的失败原因 */
+.he-err {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--red);
+  line-height: 1.6;
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: var(--sk-red-soft);
+  border-radius: 6px;
+  word-break: break-word;
+}
+
+.home-empty-acts {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* 左槽容器：城市块 + AI 待填空行。
+   本容器吃掉 .nb-l 给的全部宽度；城市块按内容取宽（可缩），AI 栏 flex:1 拿全部余量，
+   于是那道虚线自然通到铃铛跟前 —— 栏位里的一组内容靠 justify-content 居中。 */
+.tb-l {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 导航左上角 = 一座城：城市名撑满两行高（22px 楷），天况压右上（10.5px sans）、
+   温度压右下（14px sans 800）。三样信息一眼两层：
+   「我在哪」是主角，天况与温度是两行注脚 —— 不再拼成一句「苏州 多云 23°」
+   （那种写法城市名一长就把天况和温度一起吞掉）。
+   高度：城市行盒 22×1.15 ≈ 25.3，注脚两行 11.6 + 15.4 拉开到 27 ≈ 城市行高，
+   落在 .nb-l 的 32px 栏里 —— 城市名真的把两行注脚的高度吃满，而不是缩在中间。
+   宽度：两字约 45 + 5 + 注脚列 ≤32 ≈ 82；三字及以上加 --tight 收到 15px，
+   城市名再长就省略号 —— 这条栏上唯一不许省略的是 AI 的称呼。 */
+.tb-wx {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 27px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wx-city {
+  flex: 0 0 auto;
+  max-width: 104px;
+  font-family: var(--sk-kai);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  letter-spacing: .5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 三字及以上：22 → 15px（四字名在 375pt 上仍留 6.4px 白），高于楷体 13px 的可读下限 */
+.tb-wx--tight .wx-city {
+  max-width: 76px;
+  font-size: 15px;
+  letter-spacing: .2px;
+}
+
+/* 注脚列：天况在上、温度在下，两端对齐到城市名的上下沿。
+   上下不留 padding：两行行盒 11.5 + 15.4 = 26.9 正好吃满 27px 的块高；
+   留 1px 时内容超出被 flex 压缩，字会往下溢出。 */
+.wx-col {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.wx-sky {
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink2);
+  letter-spacing: .2px;
+  white-space: nowrap;
+}
+
+.wx-tmp {
+  font-family: var(--sk-sans);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+  letter-spacing: .1px;
+  white-space: nowrap;
+}
+
+/* ═══ 按屏宽的换词与收城 ═══
+   城市块收到 22px 后，AI 称呼按实测宽度整段换（全称 → 中称 → 短称），
+   不缩字号、不出省略号；城市块只在最后两级收小。
+   实测白：414 全称 9.5 / 390 中称 8.6 / 360 短称 6.9 / 375 四字城 6.4。 */
+@media (max-width: 413px) {
+  .tb-ai__t { display: none; }
+  .tb-ai__t--m { display: inline; }
+  .tb-l { gap: 4px; }
+}
+
+@media (max-width: 389px) {
+  .tb-ai__t--m { display: none; }
+  .tb-ai__t--s { display: inline; }
+}
+
+/* 三字及以上的城市名把左槽吃掉一截：四字名 + 全称要到 430pt 才有 9.5px 白，
+   ≤429 统一用短称 —— 城市名长不是把称呼挤没的理由。 */
+@media (max-width: 429px) {
+  .tb-wx--tight + .tb-ai .tb-ai__t { display: none; }
+  .tb-wx--tight + .tb-ai .tb-ai__t--m { display: none; }
+  .tb-wx--tight + .tb-ai .tb-ai__t--s { display: inline; }
+}
+
+/* ≤356pt：22px 城 + 短称只剩 ≈5px 白，整块降到 20px 档，白回到 ≈8px。
+   长城名上限 46px：放不下就省略号，不拿城市名去挤 AI 的称呼。 */
+@media (max-width: 356px) {
+  .tb-wx { height: 26px; gap: 4px; }
+  .wx-city { font-size: 20px; max-width: 76px; }
+  .tb-wx--tight .wx-city { font-size: 14px; max-width: 46px; }
+  .wx-sky { font-size: 10px; }
+  .wx-tmp { font-size: 13px; }
+}
+
+/* ≤342pt：栏位只剩 121 上下，连短称都放不下 —— 撤掉称呼与光标，
+   留机器人和虚线（整条仍是入口）。城市块再收一档，保住「六项信息」不丢。 */
+@media (max-width: 342px) {
+  .tb-ai { padding: 0 2px; }
+  /* 三个称呼一起撤：选择器要与上面「长城市名」那条同特异度（3 个类），
+     否则 --s 会从更高特异度的规则里漏回来 */
+  .tb-l .tb-ai .tb-ai__t,
+  .tb-l .tb-ai .tb-ai__t--m,
+  .tb-l .tb-ai .tb-ai__t--s { display: none; }
+  .tb-ai__caret { display: none; }
+  .tb-wx { height: 25px; }
+  .wx-city { font-size: 18px; max-width: 62px; }
+  .tb-wx--tight .wx-city { font-size: 13.5px; max-width: 58px; }
+  .wx-sky { font-size: 9.5px; }
+  .wx-tmp { font-size: 12.5px; }
+}
+
+.ai-bot.is-paused,
+.ai-bot.is-paused * {
+  animation-play-state: paused !important;
+}

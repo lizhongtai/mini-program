@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{
+    --paper:#fbf6ea; --card:#fffdf8; --ink:#3a342c; --ink2:#70675b; --ink3:#9c8d76; --ink3t:#796d58;
+    --red:#c7452a; --red-text:#b04a2e; --red-face:#fdece5;
+    --green:#517a5d; --green-face:#eef4ec; --on-green:#4a7958;
+    --warm4:#fdf1d6; --warm5:#f6e6c4; --warm13:#fdf8ee;
+    --blue:#55739c; --blue-face:#eef1f6;
+    --tape:#f3e3b8; --tape-line:rgba(180,160,120,.4);
+    --gold:#f6c65a; --gold2:#e89b4a; --on-gold:#2a211c;
+    --line:rgba(58,52,44,.26); --line-weak:rgba(58,52,44,.18); --line-hair:rgba(58,52,44,.12);
+    --shadow-soft:rgba(58,52,44,.1);
+    --kai:'Kaiti SC','KaiTi','STKaiti','Songti SC',serif;
+    --sans:'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-font-smoothing:antialiased}
+  body{margin:0;background:#e9e1d3;font-family:var(--sans);color:var(--ink);padding:24px}
+  .phone{width:375px;height:812px;border-radius:30px;background:var(--paper);overflow:hidden;
+         position:relative;margin:0 0 40px}
+  .statusbar{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;
+             justify-content:space-between;padding:0 22px;font-size:11px;font-weight:700;z-index:9}
+  .sb-r{display:flex;gap:4px;opacity:.75}
+  .sb-r i{display:block;width:14px;height:8px;border:1.2px solid currentColor;border-radius:2px}
+  .capsule{position:absolute;top:48px;right:8px;width:90px;height:32px;border-radius:16px;
+           background:rgba(24,24,24,.86);display:flex;align-items:center;justify-content:flex-end;
+           gap:9px;padding-right:14px;z-index:9}
+  .capsule b{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:10px 0 0 rgba(255,255,255,.92)}
+  .capsule i{width:1px;height:16px;background:rgba(255,255,255,.26);margin-right:2px}
+
+  /* ══════════ A · 便签清单 ══════════ */
+  .pa{background:var(--paper)}
+  .pa-body{position:absolute;inset:0;padding:96px 24px 0}
+  .pa-top{display:flex;align-items:flex-start;justify-content:space-between}
+  .pa-t{font-family:var(--kai);font-size:30px;line-height:1.1;letter-spacing:1px}
+  .pa-s{font-size:11px;color:var(--ink3t);margin-top:8px;letter-spacing:.5px}
+  .pa-seal{width:56px;height:56px;border:2px solid var(--red);border-radius:6px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      color:var(--red-text);transform:rotate(-7deg);box-shadow:2px 2.5px 0 rgba(199,69,42,.2);margin-top:2px}
+  .pa-seal b{font-family:var(--kai);font-size:27px;font-weight:400;line-height:.95}
+  .pa-seal i{font-style:normal;font-size:8px;letter-spacing:2px;margin-top:2px}
+
+  .pa-sheet{position:relative;margin-top:26px;padding:16px 16px 12px;background:var(--card);
+      border-radius:3px;box-shadow:3px 5px 12px rgba(58,52,44,.13),0 1px 0 rgba(58,52,44,.06);
+      transform:rotate(-.8deg)}
+  .pa-tape{position:absolute;top:-11px;left:50%;margin-left:-38px;width:76px;height:22px;
+      background:var(--tape);border-left:1px dashed var(--tape-line);border-right:1px dashed var(--tape-line);
+      transform:rotate(-2.5deg);opacity:.95}
+  .pa-item{display:flex;gap:12px;align-items:flex-start;padding:12px 0}
+  .pa-box{flex:none;width:18px;height:18px;border:1.8px solid var(--ink3);border-radius:3px;margin-top:3px}
+  .pa-box.rd{border-color:var(--red)}
+  .pa-it-b{flex:1;min-width:0}
+  .pa-it-t{font-family:var(--kai);font-size:16.5px;line-height:1.25}
+  .pa-it-s{font-size:10px;color:var(--ink3t);margin-top:5px;letter-spacing:.3px}
+  .pa-item.done .pa-it-t{color:var(--ink3);text-decoration:line-through;text-decoration-thickness:1px}
+  .pa-item.done .pa-it-s{color:var(--ink3)}
+  .pa-box.ck{border-color:var(--green);color:var(--on-green);font-size:10px;display:flex;
+      align-items:center;justify-content:center;line-height:1;font-weight:900}
+  .pa-line{height:1.5px;background:var(--line-weak);margin:8px -16px 0}
+  .pa-done{display:flex;align-items:center;justify-content:space-between;padding:11px 0 1px;
+      font-size:10.5px;color:var(--ink3t);font-weight:800}
+  .pa-done .g{color:var(--green);font-weight:900}
+  .pa-btn{position:absolute;left:24px;right:24px;bottom:44px;height:52px;display:flex;
+      align-items:center;justify-content:center;gap:6px;background:var(--red);color:#fffdf8;
+      border-radius:5px;font-size:14px;font-weight:900;letter-spacing:2px;
+      box-shadow:3px 4px 0 rgba(58,52,44,.25);transform:rotate(-.5deg)}
+  .pa-btn span{font-family:var(--kai);font-size:18px;line-height:1}
+  .pa-foot{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:9.5px;color:var(--ink3t)}
+
+  /* ══════════ B · 大字极简 ══════════ */
+  .pb-body{position:absolute;inset:0;padding:104px 28px 0}
+  .pb-t{font-family:var(--kai);font-size:19px;letter-spacing:2px;color:var(--ink2)}
+  .pb-hero{display:flex;align-items:flex-end;gap:12px;margin-top:16px;padding-bottom:22px;
+      border-bottom:1.5px solid var(--ink)}
+  .pb-hero b{font-family:var(--kai);font-size:104px;font-weight:400;line-height:.78;letter-spacing:-2px}
+  .pb-hero span{font-size:11.5px;color:var(--ink3t);line-height:1.7;padding-bottom:10px}
+  .pb-hero span i{font-style:normal;display:block;color:var(--ink3)}
+  .pb-list{margin-top:8px}
+  .pb-row{display:flex;align-items:baseline;gap:14px;padding:19px 0;border-bottom:1px solid var(--line-hair)}
+  .pb-time{flex:none;width:44px;font-family:var(--kai);font-size:12px;color:var(--ink3t);letter-spacing:.5px}
+  .pb-name{flex:1;min-width:0;font-family:var(--kai);font-size:16.5px;line-height:1.3;
+      overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .pb-day{flex:none;font-size:10px;color:var(--ink3t);font-weight:800}
+  .pb-row.done .pb-name{color:var(--ink3);text-decoration:line-through;text-decoration-thickness:1px}
+  .pb-row.done .pb-time,.pb-row.done .pb-day{color:var(--ink3)}
+  .pb-more{margin-top:18px;font-size:10.5px;color:var(--ink3t);font-weight:800;letter-spacing:.5px}
+  .pb-cta{margin-top:30px;height:48px;display:inline-flex;align-items:center;gap:8px;padding:0 24px;
+      background:var(--ink);color:#fffdf8;border-radius:999px;font-size:13px;font-weight:900;letter-spacing:1.5px}
+  .pb-cta span{font-family:var(--kai);font-size:16px}
+
+  /* ══════════ C · 数据看板 ══════════ */
+  .pc-head{position:absolute;left:0;right:0;top:0;height:236px;background:#2b2520;
+      padding:96px 24px 0;color:#f3ead9;overflow:hidden}
+  .pc-head::after{content:'';position:absolute;right:-40px;bottom:-60px;width:200px;height:200px;
+      border-radius:50%;background:rgba(199,69,42,.18)}
+  .pc-k{font-size:10px;letter-spacing:3px;color:rgba(243,234,217,.6);font-weight:800}
+  .pc-num{display:flex;align-items:flex-end;gap:8px;margin-top:10px;z-index:1;position:relative}
+  .pc-num b{font-family:var(--kai);font-size:66px;font-weight:400;line-height:.9}
+  .pc-num span{font-size:12px;color:rgba(243,234,217,.7);padding-bottom:8px;letter-spacing:1px}
+  .pc-sub{margin-top:10px;font-size:10.5px;color:rgba(243,234,217,.55);letter-spacing:.5px}
+  .pc-ring{position:absolute;right:24px;top:104px;width:76px;height:76px;border-radius:50%;
+      background:conic-gradient(#c7452a 0 33.3%,rgba(243,234,217,.16) 33.3% 100%);
+      display:flex;align-items:center;justify-content:center;z-index:1}
+  .pc-ring::before{content:'';position:absolute;inset:7px;border-radius:50%;background:#2b2520}
+  .pc-ring b{position:relative;font-family:var(--kai);font-size:16px;font-weight:400;color:#f3ead9}
+
+  .pc-body{position:absolute;left:0;right:0;top:218px;bottom:0;background:var(--paper);
+      border-radius:14px 14px 0 0;padding:18px 20px 0}
+  .pc-card{background:var(--card);border-radius:10px;box-shadow:0 2px 10px rgba(58,52,44,.07);overflow:hidden}
+  .pc-it{display:flex;align-items:center;gap:11px;padding:13px 14px}
+  .pc-it + .pc-it{border-top:1px solid var(--line-hair)}
+  .pc-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+  .pc-dot.g{background:var(--gold2)}
+  .pc-b{flex:1;min-width:0}
+  .pc-t{font-size:13px;font-weight:800;letter-spacing:.2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .pc-s{font-size:9.5px;color:var(--ink3t);margin-top:3px}
+  .pc-pill{flex:none;font-size:9px;font-weight:900;border-radius:999px;padding:4px 9px;
+      background:var(--red-face);color:var(--red-text);letter-spacing:.5px}
+  .pc-pill.ok{background:var(--green-face);color:var(--on-green)}
+  .pc-btn{position:absolute;left:20px;right:20px;bottom:34px;height:48px;border-radius:10px;background:var(--red);color:#fffdf8;
+      display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:900;letter-spacing:1.5px}
+</style>
+</head>
+<body>
+
+<!-- ══════ A ══════ -->
+<div class="phone pa" id="pa">
+  <div class="statusbar"><span>11:15</span><span class="sb-r"><i></i><i></i></span></div>
+  <div class="capsule"><i></i><b></b></div>
+  <div class="pa-body">
+    <div class="pa-top">
+      <div>
+        <div class="pa-t">课后反馈</div>
+        <div class="pa-s">本周还没写完的</div>
+      </div>
+      <div class="pa-seal"><b>3</b><i>待写</i></div>
+    </div>
+
+    <div class="pa-sheet">
+      <span class="pa-tape"></span>
+
+      <div class="pa-item">
+        <span class="pa-box rd"></span>
+        <div class="pa-it-b">
+          <div class="pa-it-t">小学雅思一对一</div>
+          <div class="pa-it-s">10-19 周日 18:00 · 3 位学员</div>
+        </div>
+      </div>
+
+      <div class="pa-item">
+        <span class="pa-box"></span>
+        <div class="pa-it-b">
+          <div class="pa-it-t">初一数学同步提高</div>
+          <div class="pa-it-s">10-18 周六 10:30 · 张三</div>
+        </div>
+      </div>
+
+      <div class="pa-item">
+        <span class="pa-box"></span>
+        <div class="pa-it-b">
+          <div class="pa-it-t">初一数学同步提高</div>
+          <div class="pa-it-s">10-17 周五 16:00 · 李四、张三</div>
+        </div>
+      </div>
+
+      <div class="pa-line"></div>
+
+      <div class="pa-item done">
+        <span class="pa-box ck">✓</span>
+        <div class="pa-it-b">
+          <div class="pa-it-t">初一数学同步提高</div>
+          <div class="pa-it-s">10-16 周四 16:00 · 已写</div>
+        </div>
+      </div>
+
+      <div class="pa-item done">
+        <span class="pa-box ck">✓</span>
+        <div class="pa-it-b">
+          <div class="pa-it-t">小学雅思一对一</div>
+          <div class="pa-it-s">10-15 周三 14:00 · 已写</div>
+        </div>
+      </div>
+
+      <div class="pa-item done">
+        <span class="pa-box ck">✓</span>
+        <div class="pa-it-b">
+          <div class="pa-it-t">初一数学同步提高</div>
+          <div class="pa-it-s">10-14 周二 16:00 · 已写</div>
+        </div>
+      </div>
+
+      <div class="pa-item done">
+        <span class="pa-box ck">✓</span>
+        <div class="pa-it-b">
+          <div class="pa-it-t">小学雅思一对一</div>
+          <div class="pa-it-s">10-13 周一 19:30 · 已写</div>
+        </div>
+      </div>
+
+      <div class="pa-done"><span><span class="g">✓</span> 本周已写 9 节</span><span>展开 ›</span></div>
+    </div>
+
+    <div class="pa-btn">现在写 <span>›</span></div>
+    <div class="pa-foot">写完自动同步到家长端</div>
+  </div>
+</div>
+
+<!-- ══════ B ══════ -->
+<div class="phone" id="pb">
+  <div class="statusbar"><span>11:15</span><span class="sb-r"><i></i><i></i></span></div>
+  <div class="capsule"><i></i><b></b></div>
+  <div class="pb-body">
+    <div class="pb-t">课后反馈</div>
+
+    <div class="pb-hero">
+      <b>3</b>
+      <span>节待写<i>本周已写 9 节</i></span>
+    </div>
+
+    <div class="pb-list">
+      <div class="pb-row"><span class="pb-time">18:00</span><span class="pb-name">小学雅思一对一</span><span class="pb-day">周日</span></div>
+      <div class="pb-row"><span class="pb-time">10:30</span><span class="pb-name">初一数学同步提高</span><span class="pb-day">周六</span></div>
+      <div class="pb-row"><span class="pb-time">16:00</span><span class="pb-name">初一数学同步提高</span><span class="pb-day">周五</span></div>
+      <div class="pb-row done"><span class="pb-time">16:00</span><span class="pb-name">初一数学同步提高</span><span class="pb-day">周四</span></div>
+      <div class="pb-row done"><span class="pb-time">14:00</span><span class="pb-name">小学雅思一对一</span><span class="pb-day">周三</span></div>
+      <div class="pb-row done"><span class="pb-time">16:00</span><span class="pb-name">初一数学同步提高</span><span class="pb-day">周二</span></div>
+      <div class="pb-row done"><span class="pb-time">19:30</span><span class="pb-name">小学雅思一对一</span><span class="pb-day">周一</span></div>
+    </div>
+
+    <div class="pb-more">更早的 4 节 ›</div>
+    <div class="pb-cta">现在写 <span>›</span></div>
+  </div>
+</div>
+
+<!-- ══════ C ══════ -->
+<div class="phone" id="pc">
+  <div class="statusbar" style="color:#f3ead9"><span>11:15</span><span class="sb-r"><i></i><i></i></span></div>
+  <div class="capsule" style="background:rgba(255,255,255,.16)"><i></i><b></b></div>
+  <div class="pc-head">
+    <div class="pc-k">本周待写</div>
+    <div class="pc-num"><b>3</b><span>节</span></div>
+    <div class="pc-sub">共 12 节 · 已写 9 节</div>
+    <div class="pc-ring"><b>75%</b></div>
+  </div>
+
+  <div class="pc-body">
+    <div class="pc-card">
+      <div class="pc-it">
+        <span class="pc-dot g"></span>
+        <div class="pc-b"><div class="pc-t">小学雅思一对一</div><div class="pc-s">10-19 周日 18:00 · 3 位</div></div>
+        <span class="pc-pill">待写</span>
+      </div>
+      <div class="pc-it">
+        <span class="pc-dot"></span>
+        <div class="pc-b"><div class="pc-t">初一数学同步提高</div><div class="pc-s">10-18 周六 10:30 · 1 位</div></div>
+        <span class="pc-pill">待写</span>
+      </div>
+      <div class="pc-it">
+        <span class="pc-dot"></span>
+        <div class="pc-b"><div class="pc-t">初一数学同步提高</div><div class="pc-s">10-17 周五 16:00 · 2 位</div></div>
+        <span class="pc-pill">待写</span>
+      </div>
+      <div class="pc-it">
+        <span class="pc-dot g"></span>
+        <div class="pc-b"><div class="pc-t">小学雅思一对一</div><div class="pc-s">10-15 周三 14:00 · 2 位</div></div>
+        <span class="pc-pill ok">已写</span>
+      </div>
+      <div class="pc-it">
+        <span class="pc-dot"></span>
+        <div class="pc-b"><div class="pc-t">初一数学同步提高</div><div class="pc-s">10-14 周二 16:00 · 1 位</div></div>
+        <span class="pc-pill ok">已写</span>
+      </div>
+      <div class="pc-it">
+        <span class="pc-dot g"></span>
+        <div class="pc-b"><div class="pc-t">小学雅思一对一</div><div class="pc-s">10-13 周一 19:30 · 2 位</div></div>
+        <span class="pc-pill ok">已写</span>
+      </div>
+      <div class="pc-it">
+        <span class="pc-dot"></span>
+        <div class="pc-b"><div class="pc-t">初一数学同步提高</div><div class="pc-s">10-12 周日 15:00 · 1 位</div></div>
+        <span class="pc-pill ok">已写</span>
+      </div>
+    </div>
+    <div class="pc-btn">现在写</div>
+  </div>
+</div>
+
+</body>
+</html>

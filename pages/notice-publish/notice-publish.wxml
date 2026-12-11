@@ -1,0 +1,183 @@
+<page-meta page-style="{{edOn ? 'overflow:hidden;' : ''}}"></page-meta>
+<sk-theme>
+<sk-shell title="发布公告" back="{{true}}" footbar="{{true}}" corner="mail">
+  <view class="sk-ht page-t">贴一张，<view class="em">给全班的公告</view></view>
+  <view class="greet-sub">发布后按所选对象推到对方的通知里</view>
+
+  <!-- 快捷模板：点一下自动套用常用教培公告框架 -->
+  <view class="np-tpl-wrap">
+    <text class="np-tpl-k">常用模板</text>
+    <view class="np-tpls">
+      <view
+        wx:for="{{templates}}"
+        wx:key="k"
+        class="np-tpl {{activeTpl === item.k ? 'on' : ''}}"
+        hover-class="np-tpl--h"
+        data-k="{{item.k}}"
+        bindtap="applyTpl"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <!-- 手账公告信笺卡：标题 + 正文一体化纸面 -->
+  <view class="np-paper">
+    <view class="sk-tape np-paper-tape"></view>
+
+    <view class="np-sec-h">
+      <text class="np-sec-k">公告标题<text class="req">*</text></text>
+      <text class="np-sec-cnt">{{title.length}} / 40</text>
+    </view>
+    <input
+      class="np-title-in"
+      value="{{title}}"
+      placeholder="如：下周三调课通知"
+      placeholder-class="sk-ph"
+      bindinput="onTitle"
+      maxlength="40"
+    ></input>
+
+    <view class="np-rule"></view>
+
+    <view class="np-sec-h">
+      <text class="np-sec-k">公告正文<text class="req">*</text></text>
+      <text class="np-sec-cnt {{over ? 'bad' : ''}}">{{total}} / {{limit}}</text>
+    </view>
+
+    <view class="ed-card {{hasText ? '' : 'is-empty'}}" hover-class="ed-card--h" bindtap="openEditor">
+      <rich-text wx:if="{{hasText}}" class="ed-preview" nodes="{{preview}}"></rich-text>
+      <view wx:else class="ed-holder">
+        <view class="ed-holder-ic">✎</view>
+        <view class="ed-holder-t">点这里进入写作台</view>
+        <view class="ed-holder-s">支持小标题、加粗、列表、分割线与插图</view>
+      </view>
+      <view wx:if="{{hasText}}" class="ed-fade"></view>
+    </view>
+    <view class="ed-foot">
+      <text class="ed-foot-l">{{stat}}</text>
+      <view class="ed-foot-r" hover-class="ed-foot-r--h" bindtap="openEditor">{{hasText ? '继续编辑 ›' : '写正文 ›'}}</view>
+    </view>
+  </view>
+
+  <view class="sk-field">
+    <view class="sk-flabel">发给谁<text class="req">*</text><text class="hint">可多选 · 已选 {{targetRoles.length}} 类</text></view>
+    <view wx:if="{{loading}}" class="chips">
+      <view class="chip-skel" wx:for="{{[1,2,3]}}" wx:key="*this"></view>
+    </view>
+    <view wx:elif="{{error}}" class="sk-card err-card">
+      <view class="er-t">投放对象没读到</view>
+      <view class="er-s">{{error}}</view>
+      <view class="sk-btn solid er-b" hover-class="sk-btn--h" bindtap="retry">只重读这一栏</view>
+      <view class="er-h">标题和正文不受影响，可以先写着</view>
+    </view>
+    <view wx:else class="chips">
+      <view class="chip {{item.sel ? 'on' : ''}} {{item.allowed ? '' : 'lock'}}" wx:for="{{audience}}" wx:key="code"
+            hover-class="chip--h" data-code="{{item.code}}" bindtap="toggleAud">{{item.label}}</view>
+      <view wx:if="{{!audience.length}}" class="chip-empty">暂无可选对象</view>
+    </view>
+  </view>
+
+  <!-- 整卡可点：开关本体只有 24px 高，按 44 的触控口径不够，
+       而「点这行任何一处都能置顶」本来就是更顺的手感 -->
+  <view class="sk-card top-card" hover-class="top-card--h" bindtap="toggleTop">
+    <view class="sk-tape tc-tape"></view>
+    <view class="tc-b">
+      <view class="tc-n">置顶这条公告</view>
+      <view class="tc-s">置顶后会排在通知列表最前面</view>
+    </view>
+    <view class="switch {{isTop ? 'on' : ''}}"><view class="knob"></view></view>
+  </view>
+
+  <view wx:if="{{errText}}" class="err">{{errText}}</view>
+
+</sk-shell>
+
+<view class="sk-footbar">
+  <view class="np-foot">
+    <view class="sk-btn solid {{submitting ? 'off' : ''}}" hover-class="{{submitting ? 'none' : 'sk-btn--h'}}" bindtap="submit">
+      {{submitting ? '发布中…' : (targetRoles.length ? '发布给 ' + targetRoles.length + ' 类对象' : '发布这条公告')}}
+    </view>
+    <view wx:if="{{uploading}}" class="foot-hint">正在上传 {{uploading}} 张图片，传完才让点</view>
+  </view>
+</view>
+
+<!-- ═══ 全新沉浸式手账富文本写作台 ═══
+     三段人体工学结构：
+       ① 极简顶栏（安全避让微信胶囊）：取消 ｜ 字数统计 ｜ 完成 + 细进度条
+       ② 沉浸横格稿纸：吃满剩余全部高度，清爽专注写作
+       ③ 拇指底部工具坞（紧贴键盘上沿）：可原位展开「Aa 排版子面板」+ 单行高频工具栏 -->
+<view wx:if="{{edOn}}" class="ed-sheet" style="bottom:{{kbH}}px">
+
+  <!-- ① 顶栏：与状态栏对齐，右侧避让微信胶囊 -->
+  <view class="ed-nav" style="padding-top:{{navTop}}px;padding-right:{{rightInset}}px">
+    <view class="ed-nav-bar" style="height:{{navH}}px">
+      <view class="ed-nav-cancel" hover-class="ed-nav-cancel--h" bindtap="cancelEditor">取消</view>
+      <view class="ed-nav-mid">
+        <text class="ed-nav-title">正文写作</text>
+        <text class="ed-nav-cnt {{over ? 'bad' : ''}}">{{total}}/{{limit}}</text>
+      </view>
+      <view class="ed-nav-done" hover-class="ed-nav-done--h" bindtap="doneEditor">完成</view>
+    </view>
+    <view class="ed-prog">
+      <view class="ed-prog-i {{over ? 'bad' : ''}}" style="width:{{edPct}}%"></view>
+    </view>
+  </view>
+
+  <!-- ② 沉浸横格稿纸 -->
+  <view class="ed-paper">
+    <view wx:if="{{uploading}}" class="ed-up-bar">正在上传 {{uploading}} 张图片，请稍候…</view>
+    <view class="ed-paper-in">
+      <editor
+        id="rich"
+        class="ed-rich"
+        placeholder="把时间、地点、注意事项写清楚，支持排版与插图…"
+        show-img-size
+        show-img-toolbar
+        show-img-resize
+        focus="{{edOn}}"
+        bindready="onEdReady"
+        bindinput="onEdInput"
+        bindfocus="onEdFocus"
+        bindblur="onEdBlur"
+        bindstatuschange="onEdStatus"
+      ></editor>
+    </view>
+  </view>
+
+  <!-- ③ 底部拇指工具坞（贴紧键盘上沿） -->
+  <view class="ed-dock" style="padding-bottom:{{kbH ? 6 : safeBottom + 6}}px">
+    <!-- 可原位展开的 Aa 排版面板（不弹浮层，绝不被原生 editor 遮挡） -->
+    <view wx:if="{{styleOpen}}" class="ed-subbar">
+      <view class="ed-sub-row">
+        <view class="ed-seg {{st.p ? 'on' : ''}}" hover-class="ed-btn--h" catchtouchend="fmt" data-n="p">正文</view>
+        <view class="ed-seg {{st.h2 ? 'on' : ''}}" hover-class="ed-btn--h" catchtouchend="fmt" data-n="h2">大标题</view>
+        <view class="ed-seg {{st.h3 ? 'on' : ''}}" hover-class="ed-btn--h" catchtouchend="fmt" data-n="h3">小标题</view>
+      </view>
+      <view class="ed-sub-row">
+        <view class="ed-pill b {{st.bold ? 'on' : ''}}" hover-class="ed-btn--h" catchtouchend="fmt" data-n="bold">B</view>
+        <view class="ed-pill i {{st.italic ? 'on' : ''}}" hover-class="ed-btn--h" catchtouchend="fmt" data-n="italic">I</view>
+        <view class="ed-pill u {{st.underline ? 'on' : ''}}" hover-class="ed-btn--h" catchtouchend="fmt" data-n="underline">U</view>
+        <view class="ed-pill s {{st.strike ? 'on' : ''}}" hover-class="ed-btn--h" catchtouchend="fmt" data-n="strike">S</view>
+        <view class="ed-pill clear" hover-class="ed-btn--h" catchtouchend="fmt" data-n="clear">清格式</view>
+      </view>
+    </view>
+
+    <!-- 常驻单行高频工具栏：横向顺滑，大拇指触手可及 -->
+    <scroll-view scroll-x="{{true}}" class="ed-bar-scroll" enable-flex="{{true}}" show-scrollbar="{{false}}">
+      <view class="ed-bar">
+        <view class="ed-btn aa {{styleOpen ? 'on' : ''}}" hover-class="ed-btn--h" catchtap="toggleStylePanel">Aa</view>
+        <view class="ed-vsep"></view>
+        <view class="ed-btn b {{st.bold ? 'on' : ''}}" hover-class="ed-btn--h" catchtap="fmt" data-n="bold">B</view>
+        <view class="ed-btn {{st.ul ? 'on' : ''}}" hover-class="ed-btn--h" catchtap="fmt" data-n="ul">• 列表</view>
+        <view class="ed-btn {{st.ol ? 'on' : ''}}" hover-class="ed-btn--h" catchtap="fmt" data-n="ol">1. 列表</view>
+        <view class="ed-vsep"></view>
+        <view class="ed-btn" hover-class="ed-btn--h" catchtap="fmt" data-n="img">插图</view>
+        <view class="ed-btn" hover-class="ed-btn--h" catchtap="fmt" data-n="hr">分割线</view>
+        <view class="ed-vsep"></view>
+        <view class="ed-btn k" hover-class="ed-btn--h" catchtap="fmt" data-n="undo">↶</view>
+        <view class="ed-btn k" hover-class="ed-btn--h" catchtap="fmt" data-n="redo">↷</view>
+        <view class="ed-btn" hover-class="ed-btn--h" catchtap="hideEdKeyboard">收起</view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+</sk-theme>

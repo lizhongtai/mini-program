@@ -1,0 +1,68 @@
+<view class="ca ca--{{size}} {{pop ? 'is-pop' : ''}} {{paused ? 'is-paused' : ''}}" aria-role="button" aria-label="手账动态挂件" bindtap="onTap">
+  <!-- ① 课表 / 课程：翻页日历夹 + 旋转小星芒 -->
+  <view wx:if="{{type === 'calendar'}}" class="ca-cal">
+    <view class="cal-ring cal-ring--l"></view>
+    <view class="cal-ring cal-ring--r"></view>
+    <view class="cal-body">
+      <view class="cal-bar"></view>
+      <view class="cal-lines">
+        <view class="cal-ln"></view>
+        <view class="cal-ln short"></view>
+      </view>
+      <view class="cal-curl"></view>
+    </view>
+    <view class="cal-star">✦</view>
+  </view>
+
+  <!-- ② 作业：书写中的手绘铅笔 + 呼吸笔迹虚线 -->
+  <view wx:elif="{{type === 'pencil'}}" class="ca-pen">
+    <view class="pen-body">
+      <view class="pen-eraser"></view>
+      <view class="pen-shaft"></view>
+      <view class="pen-tip"></view>
+    </view>
+    <view class="pen-trail"></view>
+    <view class="pen-spark">✦</view>
+  </view>
+
+  <!-- ③ 通知：火漆信封（有未读轻晃 + 呼吸波纹；全已读安静漂浮） -->
+  <view wx:elif="{{type === 'mail'}}" class="ca-mail {{active ? 'is-unread' : ''}}">
+    <view wx:if="{{active}}" class="mail-pulse"></view>
+    <view class="mail-env">
+      <view class="mail-flap"></view>
+      <view class="mail-wax"></view>
+    </view>
+  </view>
+
+  <!-- ④ 我的 / 档案：星环手账徽章 -->
+  <view wx:elif="{{type === 'stamp'}}" class="ca-stamp">
+    <view class="st-ring"></view>
+    <view class="st-core">
+      <text class="st-ch">在</text>
+      <text class="st-ch">册</text>
+    </view>
+    <view class="st-dot st-dot--1"></view>
+    <view class="st-dot st-dot--2"></view>
+  </view>
+
+  <!-- ⑤ 课次详情：课堂小摇铃 -->
+  <view wx:elif="{{type === 'bell'}}" class="ca-bell">
+    <view class="bell-wave bell-wave--l"></view>
+    <view class="bell-wave bell-wave--r"></view>
+    <view class="bell-wrap">
+      <view class="bell-top"></view>
+      <view class="bell-dome"></view>
+      <view class="bell-clapper"></view>
+    </view>
+  </view>
+
+  <!-- ⑥ 请假 / 便签内页：胶带折角便签 -->
+  <view wx:else class="ca-note">
+    <view class="note-tape"></view>
+    <view class="note-sheet">
+      <view class="note-ln"></view>
+      <view class="note-ln short"></view>
+      <view class="note-fold"></view>
+    </view>
+  </view>
+</view>

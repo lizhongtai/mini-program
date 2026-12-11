@@ -1,0 +1,43 @@
+/* 组件内复刻 .nb 布局（app.wxss 不作用于隔离组件，组件内共建一份更稳） */
+.nb {
+  position: fixed;
+  left: 20px;
+  z-index: 53;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nb-l {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* 允许返回按钮上下 12px 外扩热区不被裁切（与 sk-navbar 同口径） */
+  clip-path: inset(-12px 0 -12px -12px);
+}
+
+.nb-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.back {
+  font-size: 10.5px;
+  letter-spacing: 0;
+}
+
+.sk-safe-spacer {
+  height: env(safe-area-inset-bottom);
+}
+
+.sk-body {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  box-sizing: border-box;
+}

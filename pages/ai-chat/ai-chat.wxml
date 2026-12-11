@@ -1,0 +1,319 @@
+<sk-theme>
+<sk-shell title="AI小助手" back="{{true}}" footbar="{{true}}">
+  <!-- 顶栏右侧：新对话按钮（原生落在 sk-shell actions 槽，天然避开微信胶囊） -->
+  <view
+    wx:if="{{messages.length}}"
+    slot="actions"
+    class="ai-new-btn"
+    hover-class="ai-new-btn--h"
+    bindtap="resetChat"
+  >新对话</view>
+
+  <!-- 边界声明：空态完整展开；有消息后自动收折成一行，轻点可展开/收起 -->
+  <view class="ai-lead {{messages.length && !leadExpanded ? 'is-compact' : ''}}" bindtap="toggleLead">
+    <text class="ai-lead__k">确认才动手</text>
+    <text wx:if="{{!messages.length || leadExpanded}}" class="ai-lead__s">课表、课时、出勤、作业都能问。要改的事我会先把参数逐条列出来，你点「确认执行」才生效；批量或撤不回的，只给你原页面入口。</text>
+    <text wx:else class="ai-lead__s ai-lead__s--one">查询秒答 · 写入操作需你点确认才生效（点此展开）</text>
+  </view>
+
+  <!-- ═══ 空态：统一动态大机器人 + 建议问法 ═══ -->
+  <view wx:if="{{!messages.length}}" class="ai-hello">
+    <view class="ai-hello__hd">
+      <view class="ai-hello__bot-hit" bindtap="pokeBot">
+        <sk-ai-bot size="lg" mood="{{helloMood}}"></sk-ai-bot>
+      </view>
+      <view class="ai-hello__wt">
+        <text class="ai-hello__t">{{helloTitle}}</text>
+        <text class="ai-hello__s">{{helloSub}}</text>
+      </view>
+    </view>
+
+    <view class="ai-hello__lbl">试试这样问</view>
+    <view class="ai-sts">
+      <view
+        class="ai-st"
+        wx:for="{{starters}}"
+        wx:key="*this"
+        data-t="{{item}}"
+        hover-class="ai-st--h"
+        bindtap="quickAsk"
+      >{{item}}</view>
+    </view>
+
+    <view wx:if="{{localOnly}}" class="ai-note">当前是本地规则模式：认得出常见问法，接上大模型后长句也能听懂。</view>
+  </view>
+
+  <!-- ═══ 消息流 ═══ -->
+  <view wx:else class="ai-flow">
+    <block wx:for="{{messages}}" wx:key="id">
+
+      <!-- 时间分隔戳（隔开超过 5 分钟的新轮次） -->
+      <view wx:if="{{item.timeLabel}}" class="ai-time">{{item.timeLabel}}</view>
+
+      <!-- 用户 -->
+      <view wx:if="{{item.role === 'user'}}" class="ai-row ai-row--me">
+        <view class="ai-bub ai-bub--me"><text user-select="{{true}}">{{item.text}}</text></view>
+      </view>
+
+      <!-- AI -->
+      <view wx:else class="ai-row ai-row--ai">
+        <view class="ai-av-bot">
+          <sk-ai-bot
+            size="sm"
+            mood="{{item.pending ? 'thinking' : (item.streaming ? 'talking' : (item.error || (item.failure && item.failure.fatal) ? 'error' : 'idle'))}}"
+          ></sk-ai-bot>
+        </view>
+        <view class="ai-col">
+
+          <!-- 等待阶段：实时展示后端 stage 进度或毫秒级预判理解 -->
+          <view wx:if="{{item.pending && !item.text}}" class="ai-bub ai-bub--ai ai-typing">
+            <view class="ai-dot"></view>
+            <view class="ai-dot"></view>
+            <view class="ai-dot"></view>
+            <text class="ai-typing-txt">{{item.stageText || (item.interpretation ? '已理解 · 正在整理结果…' : '正在翻查记录…')}}</text>
+          </view>
+
+          <view wx:if="{{item.error}}" class="ai-bub ai-bub--ai ai-bub--err">{{item.error}}</view>
+
+          <!-- 段落容器：单意图与多意图共用同一套渲染结构 -->
+          <block wx:for="{{item.blocks}}" wx:for-item="b" wx:for-index="bi" wx:key="bi">
+
+            <view wx:if="{{bi > 0}}" class="ai-seg">
+              <text class="ai-seg__n">第 {{bi + 1}} 件事</text>
+            </view>
+
+            <!-- AI 正文气泡（轻量 Markdown 加粗/行内代码渲染 + 流式闪烁光标） -->
+            <view wx:if="{{b.text}}" class="ai-bub ai-bub--ai">
+              <block wx:if="{{b.segs && b.segs.length}}">
+                <text
+                  wx:for="{{b.segs}}"
+                  wx:for-item="sg"
+                  wx:for-index="si"
+                  wx:key="si"
+                  user-select="{{true}}"
+                  class="{{sg.b ? 'ai-md-b' : ''}} {{sg.c ? 'ai-md-c' : ''}}"
+                >{{sg.t}}</text>
+              </block>
+              <text wx:else>{{b.text}}</text>
+              <text wx:if="{{item.streaming && bi === item.blocks.length - 1}}" class="ai-caret">▍</text>
+            </view>
+
+            <!-- 理解回显 -->
+            <view wx:if="{{b.interpretation}}" class="ai-interp">理解为 · {{b.interpretation}}</view>
+
+            <!-- 未执行说明 -->
+            <view wx:if="{{b.skipped}}" class="ai-skip">{{b.skipped}}</view>
+
+            <!-- 卡片 -->
+            <block wx:for="{{b.cards}}" wx:for-item="card" wx:for-index="ci" wx:key="ci">
+
+              <!-- 大数字 -->
+              <view wx:if="{{card.type === 'metric'}}" class="ai-card ai-card--metric">
+                <view class="ai-card__hd">{{card.title}}</view>
+                <view class="ai-metric ai-metric--{{card.tone}}">
+                  <text class="ai-metric__n">{{card.big}}</text>
+                  <text class="ai-metric__u">{{card.bigUnit}}</text>
+                </view>
+                <view wx:if="{{card.subtitle}}" class="ai-card__sub">{{card.subtitle}}</view>
+                <view wx:if="{{card.rows.length}}" class="ai-rows">
+                  <view class="ai-kv" wx:for="{{card.rows}}" wx:for-item="r" wx:key="label">
+                    <text class="ai-kv__k">{{r.label}}</text>
+                    <text class="ai-kv__v ai-tone-{{r.tone}}">{{r.value}}</text>
+                  </view>
+                </view>
+              </view>
+
+              <!-- 条目列表 -->
+              <view wx:elif="{{card.type === 'list'}}" class="ai-card">
+                <view class="ai-card__hd">
+                  <text>{{card.title}}</text>
+                  <text wx:if="{{card.subtitle}}" class="ai-card__cnt">{{card.subtitle}}</text>
+                </view>
+                <view class="ai-list">
+                  <view class="ai-li" wx:for="{{card.rows}}" wx:for-item="r" wx:key="label">
+                    <view class="ai-li__main">
+                      <text class="ai-li__l">{{r.label}}</text>
+                      <text wx:if="{{r.hint}}" class="ai-li__h">{{r.hint}}</text>
+                    </view>
+                    <text class="ai-li__v ai-tone-{{r.tone}}">{{r.value}}</text>
+                  </view>
+                </view>
+              </view>
+
+              <!-- 确认后执行（L1）：携带 bi+ci 精准替换，支持实时过期倒计时 -->
+              <view wx:elif="{{card.type === 'confirm'}}" class="ai-card ai-card--confirm {{card.confirm.expired ? 'is-expired' : ''}}">
+                <view class="ai-cf__tag">{{card.confirm.expired ? '已过期 · 请重新提问' : '确认后执行 · 点之前什么都没发生'}}</view>
+                <view class="ai-cf__t">{{card.title}}</view>
+                <view wx:if="{{card.subtitle}}" class="ai-cf__d">{{card.subtitle}}</view>
+                <view wx:if="{{card.confirm.rows.length}}" class="ai-cf__fs">
+                  <view class="ai-cf__f" wx:for="{{card.confirm.rows}}" wx:for-item="r" wx:key="label">
+                    <text class="ai-cf__k">{{r.label}}</text>
+                    <text class="ai-cf__v">{{r.value}}</text>
+                  </view>
+                </view>
+                <view wx:if="{{card.confirm.impact}}" class="ai-cf__im">{{card.confirm.impact}}</view>
+                <view class="ai-cf__btns">
+                  <view
+                    class="ai-cf__no"
+                    hover-class="ai-cf__no--h"
+                    data-ticket="{{card.confirm.ticket}}"
+                    data-mid="{{item.id}}"
+                    data-bi="{{bi}}"
+                    data-ci="{{ci}}"
+                    bindtap="dropConfirm"
+                  >先不改</view>
+                  <view
+                    wx:if="{{!card.confirm.expired}}"
+                    class="ai-cf__yes"
+                    hover-class="ai-cf__yes--h"
+                    data-ticket="{{card.confirm.ticket}}"
+                    data-mid="{{item.id}}"
+                    data-bi="{{bi}}"
+                    data-ci="{{ci}}"
+                    bindtap="runConfirm"
+                  >确认执行</view>
+                  <view
+                    wx:else
+                    class="ai-cf__yes is-disabled"
+                    data-t="{{item.question}}"
+                    bindtap="retryAsk"
+                  >重新生成</view>
+                </view>
+                <view wx:if="{{card.confirm.expiresText}}" class="ai-cf__tt">{{card.confirm.expiresText}}</view>
+              </view>
+
+              <!-- 执行回执 -->
+              <view wx:elif="{{card.type === 'receipt'}}" class="ai-card ai-card--receipt">
+                <view class="ai-rc__tag">已完成</view>
+                <view class="ai-rc__t">{{card.title}}</view>
+                <view wx:if="{{card.subtitle}}" class="ai-rc__d">{{card.subtitle}}</view>
+                <view wx:if="{{card.rows.length}}" class="ai-rows">
+                  <view class="ai-kv" wx:for="{{card.rows}}" wx:for-item="r" wx:key="label">
+                    <text class="ai-kv__k">{{r.label}}</text>
+                    <text class="ai-kv__v">{{r.value}}</text>
+                  </view>
+                </view>
+              </view>
+
+              <!-- 代办：只跳转，不提交 -->
+              <view wx:elif="{{card.type === 'todo'}}" class="ai-card ai-card--todo">
+                <view class="ai-todo__tag">待办 · 需要你确认</view>
+                <view class="ai-todo__t">{{card.title}}</view>
+                <view wx:if="{{card.subtitle}}" class="ai-todo__d">{{card.subtitle}}</view>
+                <view wx:if="{{card.rows.length}}" class="ai-todo__fs">
+                  <view class="ai-todo__f" wx:for="{{card.rows}}" wx:for-item="r" wx:key="label">
+                    <text class="ai-todo__k">{{r.label}}</text>
+                    <text class="ai-todo__v">{{r.value}}</text>
+                  </view>
+                </view>
+                <view wx:if="{{card.missingText}}" class="ai-todo__miss">还缺：{{card.missingText}}</view>
+                <view
+                  class="ai-todo__go"
+                  hover-class="ai-todo__go--h"
+                  data-todo="{{card.todo}}"
+                  data-page="{{card.todo.miniPage}}"
+                  bindtap="goTodo"
+                >去处理 ›</view>
+              </view>
+
+              <!-- 空态卡 -->
+              <view wx:else class="ai-card ai-card--empty">
+                <text class="ai-card__et">{{card.title}}</text>
+                <text wx:if="{{card.subtitle}}" class="ai-card__es">{{card.subtitle}}</text>
+              </view>
+
+            </block>
+          </block>
+
+          <!-- 失败态 / 停止态 -->
+          <view wx:if="{{item.failure && item.failure.text}}" class="ai-fail ai-fail--{{item.failure.kind}}">
+            <text class="ai-fail__t">{{item.failure.text}}</text>
+            <view
+              wx:if="{{item.failure.retry}}"
+              class="ai-fail__go"
+              hover-class="ai-fail__go--h"
+              data-t="{{item.failure.retry}}"
+              bindtap="retryAsk"
+            >{{item.failure.kind === 'broken' || item.failure.kind === 'stopped' ? '继续' : '再试一次'}}</view>
+          </view>
+
+          <!-- 回复工具条（流式结束后展示一键复制，方便老师带走反馈/文案） -->
+          <view wx:if="{{!item.pending && !item.streaming && (item.hasCopyText || item.text)}}" class="ai-tools">
+            <view class="ai-tool-btn" hover-class="ai-tool-btn--h" data-mid="{{item.id}}" bindtap="copyReply">复制文字</view>
+          </view>
+
+          <!-- 追问 -->
+          <view wx:if="{{item.suggestions.length}}" class="ai-sugs">
+            <view
+              class="ai-sug"
+              wx:for="{{item.suggestions}}"
+              wx:for-item="s"
+              wx:key="*this"
+              data-t="{{s}}"
+              hover-class="ai-sug--h"
+              bindtap="quickAsk"
+            >{{s}}</view>
+          </view>
+
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <view class="ai-end" style="padding-bottom:{{keyboardHeight ? keyboardHeight + 132 : safeBottom + 132}}px" aria-hidden="true">— 确认才执行 · 数据来自你的账号权限范围 —</view>
+</sk-shell>
+
+<!-- ═══ 底部输入区（横向快捷指令 + 多行自适应 textarea + 发送/停止双态按钮） ═══ -->
+<view class="ai-bar" style="bottom:{{keyboardHeight}}px;padding-bottom:{{keyboardHeight ? 9 : safeBottom + 9}}px">
+  <!-- 有对话后常驻一条轻量快捷指令胶囊栏，随时一键提问 -->
+  <scroll-view wx:if="{{messages.length && starters.length && !sending}}" scroll-x="{{true}}" class="ai-chips" enable-flex="{{true}}">
+    <view class="ai-chips__inner">
+      <view
+        class="ai-chip"
+        wx:for="{{starters}}"
+        wx:key="*this"
+        data-t="{{item}}"
+        hover-class="ai-chip--h"
+        bindtap="quickAsk"
+      >{{item}}</view>
+    </view>
+  </scroll-view>
+
+  <view class="ai-bar__in">
+    <textarea
+      class="ai-bar__ed"
+      value="{{draft}}"
+      placeholder="问点什么，比如「今天有几节课」"
+      placeholder-class="ai-bar__ph"
+      auto-height="{{true}}"
+      fixed="{{true}}"
+      maxlength="500"
+      show-confirm-bar="{{false}}"
+      confirm-type="send"
+      confirm-hold="{{true}}"
+      adjust-position="{{false}}"
+      cursor-spacing="20"
+      disabled="{{sending}}"
+      bindinput="onInput"
+      bindkeyboardheightchange="onKeyboardHeightChange"
+      bindconfirm="send"
+    />
+    <view
+      wx:if="{{sending}}"
+      class="ai-bar__go is-stop"
+      hover-class="ai-bar__go--h"
+      bindtap="stopGenerate"
+    >
+      <text>停止 ■</text>
+    </view>
+    <view
+      wx:else
+      class="ai-bar__go {{draft ? 'is-on' : ''}}"
+      hover-class="ai-bar__go--h"
+      bindtap="send"
+    >
+      <text>发送</text>
+    </view>
+  </view>
+</view>
+</sk-theme>

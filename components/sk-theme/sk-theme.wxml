@@ -1,0 +1,21 @@
+<!-- 主题载体：把「当前档位」翻译成根节点上的 class。
+     · 跟随系统 → 不挂 class（交给 sk-theme.wxss 的 @media 媒体查询）
+     · 手动深色 → sk-theme-dark
+     · 手动浅色 → sk-theme-light
+     另外内置一枚「CSS 探针」：其高度由 @media 决定（浅 1px / 深 3px），
+     JS 读出尺寸即可知道系统是深是浅（不开 darkmode 时没有官方 API 可读）。 -->
+<view class="sk-theme-root {{themeCls}} {{fontReady ? 'sk-font-ready' : ''}}">
+  <view class="sk-theme-probe" bindtransitionend="onProbeTransition"></view>
+  <!-- 楷体预热节点：不可见，唯一作用是在页面挂载的第一帧就触发 'SK Kai' 的解码
+       （解码在渲染层按「文档」计，每个页面各来一次）。放在这里而不是各页
+       自己的 wxss 里，是因为本组件被全部 19 个页面包裹，一处覆盖全站。
+       详见 sk-theme.wxss 的 .sk-theme-font-warm。 -->
+  <text class="sk-theme-font-warm">0123456789月日周节课</text>
+  <!-- 就绪探测：同一段字排两遍，一遍纯 monospace、一遍 'SK Kai' 打底 monospace。
+       宽度不相等 = 楷体字形真的换上了 = 可以放行入场动画。
+       为什么不用定时器猜：解码快慢随机型而异，猜短了照样闪，猜长了白等。
+       JS 只读这两枚的宽度差，详见 sk-theme.js 的 measureFont。 -->
+  <text class="sk-theme-fm sk-theme-fm--base">0123456789li周节课</text>
+  <text class="sk-theme-fm sk-theme-fm--kai">0123456789li周节课</text>
+  <slot></slot>
+</view>

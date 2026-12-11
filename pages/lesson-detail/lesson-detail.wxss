@@ -1,0 +1,614 @@
+@import "../../styles/pola.wxss";
+
+.ld-head {
+  margin-top: 4px;
+}
+
+.ld-title {
+  font-family: var(--sk-kai);
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.25;
+  margin-top: 10px;
+}
+
+.ld-meta {
+  font-size: 10.5px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 5px;
+}
+
+/* ═══ 操作区：三级层次 ═══
+   设计语言沿用既有 sk-btn 原子（墨线描边 + 硬阴影 + 轻微旋转的手贴纸签），
+   层次靠「实心度 / 尺寸 / 圆角 / 阴影」四档递进表达：越重要越方、越大、越实。
+   配色全部走本页令牌（见文件末尾 page{}），与全局 --paper/--ink/--red 同源。 */
+.ld-ops {
+  margin-top: 16px;
+}
+
+.ld-ops__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 9px;
+}
+
+.ld-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  box-sizing: border-box;
+  line-height: 1.2;
+  transition: transform .15s var(--ease), box-shadow .15s var(--ease);
+}
+
+/* ① 主操作：通栏实心红 —— 全页唯一的实心按钮，视线的第一落点 */
+.ld-btn--primary {
+  width: 100%;
+  padding: 13px 16px;
+  background: var(--ld-red);
+  color: var(--sk-white);
+  border: 1.5px solid var(--ld-red);
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 3px 4px 0 var(--ld-shadow-strong);
+  transform: rotate(-.5deg);
+}
+
+/* ② 次操作：描边方章 —— 与主操作同宽分栏，纸底退后一档 */
+.ld-btn--ghost {
+  flex: 1 1 0;
+  min-width: 104px;
+  padding: 10px 12px;
+  background: var(--ld-face-soft);
+  color: var(--ld-ink);
+  border: 1.5px solid var(--ld-line);
+  border-radius: 3px;
+  font-size: 12.5px;
+  font-weight: 900;
+  box-shadow: 2px 2px 0 var(--ld-shadow-soft);
+  transform: rotate(-.5deg);
+}
+
+/* ③ 低频操作：无阴影虚线芯片 —— 退到视觉最底层 */
+.ld-btn--chip {
+  padding: 7px 13px;
+  background: transparent;
+  color: var(--ld-ink2);
+  border: 1.5px dashed var(--ld-line);
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+.ld-btn--chip.ld-btn--danger {
+  color: var(--ld-red);
+  border-color: var(--ld-red-line);
+  background: var(--ld-red-face);
+}
+
+/* 破坏性操作靠右；用 margin 而非 space-between，换行时不会把末行甩到两端 */
+.ld-ops__row--chip .ld-btn--danger {
+  margin-left: auto;
+}
+
+/* 只剩一枚次操作时仍占半格：与两枚时的网格对齐，
+   避免撑成通栏后与主操作撞宽度、丢掉「次一级」的退后感 */
+.ld-ops__row--half .ld-btn--ghost {
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: calc(50% - 4.5px);
+}
+
+/* 按压反馈：纸签被按下去 —— 下沉 2px、硬阴影收掉。
+   复合选择器（0,2,0）压过各档自身规则（0,1,0），不依赖书写顺序。 */
+.ld-btn--primary.ld-btn--press,
+.ld-btn--ghost.ld-btn--press {
+  transform: translateY(2px) rotate(-.5deg);
+  box-shadow: 0 0 0 var(--ld-shadow-soft);
+}
+
+.ld-btn--chip.ld-btn--press {
+  transform: translateY(2px);
+  box-shadow: none;
+  opacity: .72;
+}
+
+/* 长文案：省略号截断，绝不撑破按钮 */
+.ld-btn__tx {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 引导行：说明此刻的可用边界（口径对齐后端 ScheduleService 的状态闸门） */
+.ld-ops__note {
+  margin-top: 11px;
+  padding: 8px 11px;
+  background: var(--ld-note-face);
+  border-left: 2px solid var(--ld-note-line);
+  border-radius: 0 6px 6px 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ld-ink2);
+  font-family: var(--sk-kai);
+}
+
+/* 窄屏：整体收紧一档，保证两枚描边方章仍并排不换行 */
+@media (max-width: 360px) {
+  .ld-btn--primary {
+    padding: 12px 12px;
+    font-size: 13.5px;
+  }
+  .ld-btn--ghost {
+    min-width: 92px;
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+  .ld-btn--chip {
+    padding: 6px 11px;
+    font-size: 11px;
+  }
+}
+
+/* ═══ 名单 ═══ */
+.roster {
+  padding: 2px 16px;
+}
+
+.r-av {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: var(--sk-warm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 900;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.r-b {
+  flex: 1;
+  min-width: 0;
+}
+
+.r-n {
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+.r-s {
+  font-size: 9px;
+  color: var(--ink3-text);
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.r-att {
+  font-size: 9px;
+  font-weight: 900;
+  color: var(--ink3-text);
+  border: 1.5px solid var(--sk-line-weak);
+  border-radius: 999px;
+  padding: 3px 9px;
+  flex-shrink: 0;
+}
+
+.r-att.on {
+  color: var(--green);
+  border-color: var(--sk-green-line-light);
+  background: var(--sk-green-face);
+}
+
+.row--h {
+  transform: translateX(3px);
+}
+
+/* ═══ 备注 ═══ */
+.note-card {
+  margin-top: 16px;
+  padding: 14px 16px;
+}
+
+.nc-t {
+  font-family: var(--sk-kai);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.nc-b {
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
+
+/* ═══ 签到码浮层 ═══ */
+.qr-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--sk-veil-strong);
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;    /* 底部抽屉：从下往上弹出、贴底 */
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.qr-sheet {
+  position: relative;   /* 胶带/内容的定位基准（缺了它 absolute 会飘到页面根） */
+  width: 100%;
+  background: var(--paper);
+  border-radius: 18px 18px 0 0;
+  /* 顶部 16px：卡片探出的胶带落在这一段 padding 里（弹窗只裁 border box 之外），不会被裁 */
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 -12px 36px var(--sk-x-shadow-ink-22);
+  animation: qrin .3s cubic-bezier(.22, .8, .3, 1);
+}
+
+@keyframes qrin {
+  /* 底部抽屉：整块从屏幕下方滑入（真正的「从下往上弹出」） */
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.qr-bar {
+  width: 46px;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--sk-x-fill-ink-22);
+  margin: 0 auto 12px;
+}
+
+.qr-t {
+  font-family: var(--sk-kai);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.qr-token {
+  margin-top: 12px;
+  padding: 18px 10px;
+  border: 1.5px dashed var(--sk-x-line-ink-35);
+  border-radius: 6px;
+  background: var(--sk-warm-13);
+  text-align: center;
+  font-family: var(--sk-kai);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  word-break: break-all;
+}
+
+.qr-hint {
+  font-size: 9.5px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 9px;
+  text-align: center;
+}
+
+.qr-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.qr-acts .sk-btn {
+  flex: 1;
+}
+
+/* ═══ 签到二维码 + 挪课弹层 ═══ */
+.qr-stage {
+  position: relative;
+  width: 188px;
+  height: 188px;
+  margin: 16px auto 6px;
+  border: 2px solid var(--sk-x-line-ink-22);
+  border-radius: 12px;
+  background: var(--card);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.qr-stage-cv,
+.qr-stage-img {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 180px;
+  height: 180px;
+}
+
+.qr-stage-tip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  pointer-events: none;
+}
+
+.rs-sheet {
+  max-height: 78vh;
+  overflow-y: auto;
+}
+
+.rs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1.5px dashed var(--sk-line-weak);
+}
+
+.rs-lb {
+  width: 70px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink2);
+  flex-shrink: 0;
+}
+
+.rs-val {
+  flex: 1;
+  padding: 8px 12px;
+  background: var(--sk-warm-13);
+  border: 1.5px solid var(--sk-x-line-ink-25);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--sk-on-warm13);
+}
+
+.rs-reason {
+  display: block;
+  width: calc(100% - 40px);
+  margin: 12px auto 4px;
+  min-height: 60px;
+  padding: 10px 12px;
+  background: var(--sk-warm-13);
+  border: 1.5px solid var(--sk-x-line-ink-25);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--sk-on-warm13);
+  box-sizing: border-box;
+}
+
+.sk-btn.danger {
+  color: var(--red);
+  border-color: var(--sk-red-line);
+}
+
+/* ═══ 取消排课弹层 · 与挪课弹层同一套纸面语言 ═══ */
+.cx-sheet {
+  max-height: 78vh;
+  overflow-y: auto;
+}
+
+.cx-t {
+  font-family: var(--sk-kai);
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ld-ink);
+}
+
+.cx-course {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ld-ink2);
+}
+
+/* 后果说明：把「取消会发生什么」讲在动手之前 */
+.cx-note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--ld-note-face);
+  border-left: 2px solid var(--ld-red-line);
+  border-radius: 0 6px 6px 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ld-ink2);
+}
+
+.cx-reason {
+  margin-top: 12px;
+}
+
+
+/* ═══ 签到码弹窗 · 对齐「扫码签到」页 qr-card 的手账视觉 ═══ */
+/* 顶部胶带：与 scan 页 qr-tape 同规格（62×20、居中、上探 10px） */
+.qr-sheet .qr-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -31px;
+  width: 62px;
+  height: 20px;
+}
+
+/* 卡片：与 scan 页 qr-card 同款——白底、2px 墨线、硬阴影、圆角 12 */
+.qr-card2 {
+  position: relative;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 18px 14px 14px;
+  box-sizing: border-box;
+  box-shadow: 3px 4px 0 var(--sk-x-shadow-ink-13);
+}
+
+/* 标题行：课程名（楷体）+ 右侧有效期标签 */
+.qr-hd2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qr-course2 {
+  font-family: var(--sk-kai);
+  font-size: 17px;
+  font-weight: 900;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qr-time2 {
+  font-size: 10px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 5px;
+  letter-spacing: .5px;
+}
+
+/* 二维码框：200 见方白底圆角 + 1.5px 墨线（与 scan 页 qr-box 同款） */
+.qr-box2 {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 14px auto 0;
+  border: 1.5px solid var(--sk-x-line-ink-30);
+  border-radius: 8px;
+  background: var(--card);
+  box-sizing: border-box;
+}
+
+/* 失效遮罩：盖住二维码，提示刷新 */
+.qr-mask2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--sk-x-fill-warm-92);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  z-index: 3;
+}
+
+.qr-mask2 .qr-mask-t {
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.qr-mask2 .qr-mask-s {
+  font-size: 9px;
+  color: var(--ink3-text);
+}
+
+/* 剩余秒数：居中楷体大字（与 scan 页 qr-left 同款） */
+.qr-left2 {
+  margin-top: 9px;
+  text-align: center;
+  font-family: var(--sk-kai);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.qr-hint2 {
+  margin-top: 7px;
+  text-align: center;
+  font-size: 9px;
+  color: var(--ink3-text);
+  letter-spacing: .5px;
+}
+
+/* 操作按钮：刷新 / 停用 */
+.qr-acts2 {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.qr-acts2 .sk-btn {
+  flex: 1;
+  text-align: center;
+}
+
+/* 二维码画布/图片：改由 flex 居中 + 内联尺寸驱动
+   （画布尺寸 = 模块数 × 整数倍，见 utils/qrfit.js，避免模块 4/5 像素交替） */
+.qr-box2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-box2 .qr-stage-cv,
+.qr-box2 .qr-stage-img {
+  position: static;
+  display: block;
+  left: auto;
+  top: auto;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   本页令牌（操作区 / 弹层）
+   · 只声明 -- 变量，不写 background —— 页面级 page{} 与 app.wxss 的 page{}
+     同特异性且后加载，若在此写 background 会盖掉全局纸底。
+   · 值全部取自全局 --paper/--ink/--ink2/--red 同源色板；
+     全局令牌已在 sk-theme.wxss 内提供深浅双档，本页这层是「语义别名」，
+     因此深色模式下整页自动翻转，不必回改任何具体规则。
+   · ⚠️ 投影必须走 shadow 族（深色下保持暗），不可用 fill 族 ——
+     fill 在深色下会翻亮，投影会变成「发光」，是深色档最容易做反的一点。
+   ═══════════════════════════════════════════════════════════ */
+/* 声明在 <sk-theme> 内部容器而非 page 上，确保手动切换深色(.sk-theme-dark)时能实时重新求值 */
+.ld-ops,
+.qr-mask,
+.rs-sheet,
+.cx-sheet {
+  --ld-face-soft: var(--sk-warm-13);
+  --ld-line: var(--sk-x-line-ink-28);
+  --ld-ink: var(--ink);
+  --ld-ink2: var(--ink2);
+  --ld-red: var(--red);
+  --ld-red-line: var(--sk-red-line);
+  --ld-red-face: var(--sk-red-face);
+  --ld-note-face: var(--sk-warm-13);
+  --ld-note-line: var(--sk-x-line-ink-22);
+  --ld-shadow: var(--sk-shadow);
+  --ld-shadow-soft: var(--sk-x-shadow-ink-12);
+  --ld-shadow-strong: var(--sk-x-shadow-ink-26);
+}
+
+.pola-sign {
+  transition: transform .14s var(--spring), opacity .14s;
+}
+
+.pola-sign--h {
+  transform: scale(.92);
+  opacity: .84;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-sheet { animation: none; }
+  .pola-sign { transition: none; }
+}

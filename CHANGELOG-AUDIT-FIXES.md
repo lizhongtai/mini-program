@@ -1,0 +1,119 @@
+# 小程序-AIV3 全面审计优化补丁说明
+
+> 本补丁包仅包含本次优化修改过的 **79 个文件**（严格保持原项目相对路径，不包含 `app.json` 路由结构变更与第三方库文件）。直接解压并覆盖到本地 `小程序-AIV3` 根目录即可，全部改动已通过 `node check.js` 全项静态校验。
+
+## 批次一：核心 P0 缺陷、Canvas 性能与底层工具链
+- **工具链与样式令牌 (`styles/tokens.wxss`, `utils/sys.js`, `utils/sk.js`, `utils/theme.js`, `utils/sakuga-impact.js`)**
+  - 新增语义化层级令牌（`--z-float` / `--z-nav` / `--z-tab` / `--z-modal` / `--z-overlay`）。
+  - `sys.js` 升级为优先调用 `wx.getWindowInfo`（保留 `getSystemInfoSync` 兜底）；`sk.js` 动态计算安全区底距并监听 `wx.onWindowResize` 刷新缓存，清理死变量。
+  - `theme.js` 切换明暗主题时同步调用 `wx.setBackgroundColor`，消除下拉露底色差。
+  - `sakuga-impact.js` 缓存确定性粒子几何数组，避免动画每帧重复计算。
+- **底部栏与重型 Canvas 组件 (`custom-tab-bar`, `sk-ink-desk`, `sk-lanyard`, `sk-poetry-book`, `sk-deck`)**
+  - `custom-tab-bar` 在 `syncActive()` 同步回填角标，放大 tab 文案（`10.5px`）与角标字号（`9.5px`）提升可读性。
+  - `sk-ink-desk` / `sk-lanyard` / `sk-poetry-book` 统一限制 Canvas DPR ≤ 2、空闲自动降帧或休眠、后台隐藏暂停全部定时器与 rAF、拆分 `touchcancel` 避免误触切暗黑模式、补充 300–400ms 点击防抖与无障碍 `aria-role`/`aria-label`。
+  - `sk-poetry-book` 缓存调色板、节流旋钮 `setData`、并将操作按钮热区扩至 `44px`。
+  - `sk-deck` 清理约 180 行遗留死触摸代码、合并同步 `setData`、移除空态调试字样、扩大翻页热区至 ≥44px 并对高频点击加节流。
+
+## 批次二：页面骨架、安全区、动画休眠与视觉细节
+- **壳层与主题 (`sk-shell`, `sk-navbar`, `sk-theme`)**
+  - 同步初始化导航栏/底栏高度，消除首帧跳动（CLS）；`overflow-x` 由 `hidden` 改为 `clip` 修复粘性定位冲突；修复返回按钮左侧裁切；补齐 `sk-corner-anim` 组件声明；字体等待超时收紧至 300ms。
+- **装饰与互动组件 (`sk-celestial`, `sk-corner-anim`, `sk-ai-bot`, `sk-lamp`, `mood-buddy`)**
+  - 统一接入 `pageLifetimes.hide/show` 自动暂停/恢复 CSS 动画；简化 `sk-celestial` 双重阴影；移除可点击 `sk-corner-anim` 的 `aria-hidden` 并扩大热区、增加防抖；`sk-lamp` 适配底部安全区并清理定时器；`mood-buddy` 样式变更前做 diff 避免无效 `setData`。
+
+## 批次三：全业务页面交互、表单防丢与安全加固
+- **核心高频页 (`ai-chat`, `schedule`, `homework`, `hw-detail`, `home`, `schedule-range`, `mine`)**
+  - `ai-chat` 增加 60ms 流式分片合批与局部路径 `setData`，改用 `adjust-position="{{false}}"` 精准联动键盘高度，后台自动暂停倒计时，清理无效样式。
+  - `schedule` 修复新建课程后学员勾选残留、补充 `touchcancel` 与点击反馈、修复 `prefers-reduced-motion` 选择器。
+  - `homework` 解除主加载对看板统计的串行阻塞，同步角色状态，筛选弹层增加高度上限滚动。
+  - `hw-detail` 补齐下拉暗色圆点配置、录音后台自动停止、队列横向 `<scroll-view>` 自动滚动定位、错误态重试按钮与异步 `_alive` 守卫。
+  - `home` 预置 3 项统计占位防抖动、搜索输入 120ms 防抖、`onShow` 20s 软节流与切后台动画暂停。
+  - `mine` 修复请假入口未传 `scheduleId` 问题与教师端加载异常吞错；`schedule-range` 合并筛选 `setData` 并补齐返回刷新与错误重试。
+- **表单与发布页 (`leave-apply`, `lesson-note`, `notice-publish`, `hw-publish`, `profile-edit`)**
+  - 统一接入 `wx.enableAlertBeforeUnload` 离开防丢提醒、`cursor-spacing` 键盘避让、提交中防连点锁定与触感反馈；`lesson-note` 移出固定底栏修复 fixed 定位并对批量读写做并发度=4 控制；`hw-publish` 标题输入跳过全量同步；`notice-publish` 修正工具栏事件拦截与进度条边距。
+- **详情、扫码、通知与登录安全 (`lesson-detail`, `notice`, `scan`, `auth/login`, `confirm`, `student-detail`)**
+  - `lesson-detail` 签到倒计时改用绝对时间戳防切后台漂移、弹窗输入框加 `fixed` 与 `cursor-spacing`、移除调试 `console.log`、补齐教师权限与提交中关闭守卫。
+  - `scan` 修复缺省 `expireTime` 时倒计时冻结缺陷，补齐弹层背景防穿透 `<page-meta>` 与异步 `_alive` 守卫。
+  - `notice` 批量已读改为并发池（并发度 4）并增加 `onShow` 15s 软节流防切 Tab 重置滚动位置。
+  - `auth/login` **移除本地明文密码存储**（仅记住账号），生产环境（`release`）自动隐藏演示账号与默认密码提示，切后台暂停闲置动画定时器，合并输入期双次 `setData`，拆分账号/微信按钮 loading 态并支持键盘下一步跳转。
+  - `confirm` / `student-detail` 补齐 `_alive` 守卫、按钮处理中禁用态与顶层 `haptic` 引用。
+
+## 修改文件清单（共 79 个）
+- `components/mood-buddy/mood-buddy.js`
+- `components/sk-ai-bot/sk-ai-bot.js`
+- `components/sk-ai-bot/sk-ai-bot.wxml`
+- `components/sk-ai-bot/sk-ai-bot.wxss`
+- `components/sk-celestial/sk-celestial.js`
+- `components/sk-celestial/sk-celestial.wxml`
+- `components/sk-celestial/sk-celestial.wxss`
+- `components/sk-corner-anim/sk-corner-anim.js`
+- `components/sk-corner-anim/sk-corner-anim.wxml`
+- `components/sk-corner-anim/sk-corner-anim.wxss`
+- `components/sk-deck/sk-deck.js`
+- `components/sk-deck/sk-deck.wxml`
+- `components/sk-deck/sk-deck.wxss`
+- `components/sk-ink-desk/sk-ink-desk.js`
+- `components/sk-ink-desk/sk-ink-desk.wxml`
+- `components/sk-lamp/sk-lamp.js`
+- `components/sk-lamp/sk-lamp.wxss`
+- `components/sk-lanyard/sk-lanyard.js`
+- `components/sk-lanyard/sk-lanyard.wxml`
+- `components/sk-navbar/sk-navbar.js`
+- `components/sk-navbar/sk-navbar.wxss`
+- `components/sk-poetry-book/sk-poetry-book.js`
+- `components/sk-poetry-book/sk-poetry-book.wxml`
+- `components/sk-poetry-book/sk-poetry-book.wxss`
+- `components/sk-shell/sk-shell.js`
+- `components/sk-shell/sk-shell.json`
+- `components/sk-shell/sk-shell.wxml`
+- `components/sk-shell/sk-shell.wxss`
+- `components/sk-theme/sk-theme.js`
+- `components/sk-theme/sk-theme.wxss`
+- `custom-tab-bar/index.js`
+- `custom-tab-bar/index.wxss`
+- `pages/ai-chat/ai-chat.js`
+- `pages/ai-chat/ai-chat.wxml`
+- `pages/ai-chat/ai-chat.wxss`
+- `pages/auth/login/login.js`
+- `pages/auth/login/login.wxml`
+- `pages/confirm/confirm.js`
+- `pages/confirm/confirm.wxml`
+- `pages/home/home.js`
+- `pages/home/home.wxml`
+- `pages/home/home.wxss`
+- `pages/homework/homework.js`
+- `pages/homework/homework.wxml`
+- `pages/homework/homework.wxss`
+- `pages/hw-detail/hw-detail.js`
+- `pages/hw-detail/hw-detail.json`
+- `pages/hw-detail/hw-detail.wxml`
+- `pages/hw-detail/hw-detail.wxss`
+- `pages/hw-publish/hw-publish.js`
+- `pages/hw-publish/hw-publish.wxml`
+- `pages/hw-publish/hw-publish.wxss`
+- `pages/leave-apply/leave-apply.js`
+- `pages/leave-apply/leave-apply.wxml`
+- `pages/lesson-detail/lesson-detail.js`
+- `pages/lesson-detail/lesson-detail.wxml`
+- `pages/lesson-note/lesson-note.js`
+- `pages/lesson-note/lesson-note.wxml`
+- `pages/lesson-note/lesson-note.wxss`
+- `pages/mine/mine.js`
+- `pages/notice-publish/notice-publish.js`
+- `pages/notice-publish/notice-publish.wxml`
+- `pages/notice-publish/notice-publish.wxss`
+- `pages/notice/notice.js`
+- `pages/profile-edit/profile-edit.js`
+- `pages/profile-edit/profile-edit.wxml`
+- `pages/scan/scan.js`
+- `pages/scan/scan.wxml`
+- `pages/schedule-range/schedule-range.js`
+- `pages/schedule-range/schedule-range.wxml`
+- `pages/schedule/schedule.js`
+- `pages/schedule/schedule.wxml`
+- `pages/schedule/schedule.wxss`
+- `pages/student-detail/student-detail.js`
+- `styles/tokens.wxss`
+- `utils/sakuga-impact.js`
+- `utils/sk.js`
+- `utils/sys.js`
+- `utils/theme.js`

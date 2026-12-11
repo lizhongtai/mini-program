@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>tuft real</title>
+<style>
+html,body{margin:0;padding:0;background:#f7c74a}
+.stage{position:absolute;left:0;width:375px;height:220px}
+</style>
+<style>.host{display:block;width:100%;height:100%}
+.mood{position:relative;width:100%;height:100%;background-color:#6c5ce7;border-radius:60px 60px 0 0;
+box-shadow:inset 0 0 0 rgba(255,255,255,0),inset 0 0 0 rgba(255,255,255,0),inset 0 0 0 rgba(6,18,70,0);
+transition:background-color 500ms ease,box-shadow 650ms ease}
+/* ── 小揪揪：只画在「头部轮廓之外」，绝不与身体重叠 ────────────────────────
+   历史故障：小揪揪原本是 `.mood::before`，与身体是两个叠在一起的绘制盒，
+   唯一共享的属性只有 background-color。身体的立体感来自三层 inset 阴影
+   （只挂在 `.mood` 上），伪元素一层都拿不到 → 特写态下身体被白高光+暗角
+   塑形、小揪揪却是一块死平色，在圆的轮廓上留下 1px 硬台阶
+   （真机截图实测：同一行、圆内外 G 通道差 10 级，视觉上就是「贴了一块」）。
+   时序还放大它：closeup 在 2050ms 关闭，但身体 box-shadow 过渡要 650ms、
+   到 2700ms 才退净；而表单 2130ms 已淡入、输入框 2260ms 弹出 ——
+   用户看到的「动画结束」正好卡在「身体还在退光、小揪揪已经平」的 500ms 里。
+
+   ⚠️ 试过但不彻底的两个方案：
+   1) 给 `::before` 写「等比缩小 1/6」的 inset 阴影 → 反而更糟（ΔG 23→32）。
+      模糊半径相对元素尺寸不是线性可缩放的，`rgba(6,18,70,.40)` 那层暗角
+      在 60px 小圆上会盖满整个球体，把小揪揪整体压暗。
+   2) 把光照搬进覆盖层 `.mood__light` 去罩住小揪揪 → 桌面 Chromium 逐像素
+      Δ=0，但它依赖「后绘制元素盖住先绘制元素」这个绘制顺序事实，一旦
+      某层被裁掉/顺序被改，接缝立刻回来。
+
+   最终做法（不依赖任何绘制顺序，任何渲染器、任何过渡时刻都不可能出接缝）：
+   用 `.mood__tuft` 这个**只覆盖头部顶边以上区域**的裁剪盒把小揪揪装住，
+   圆的下面半截直接被 `overflow:hidden` 裁掉 —— 它根本不进入身体，
+   也就不存在「两块面拼接」。身体内的那半个圆本来就和身体同色、不可见，
+   裁掉它视觉上没有任何损失。
+   ────────────────────────────────────────────────────────────────────── */
+.mood__tuft{position:absolute;top:-30px;left:0;right:0;height:34px;
+overflow:hidden;pointer-events:none}
+.mood__tuft-orb{position:absolute;top:0;left:20%;width:60px;height:60px;border-radius:50%;
+background-color:#6c5ce7;transition:background-color 650ms ease}
+/* 特写态：小揪揪取「头部顶边处身体的实拍呈现色」#675CCF
+   （从特写渲染逐像素采样得到，沿顶边向下 3~30px 稳定在 #675CCF→#675AD0）。
+   这样它与紧贴其下的身体亮度连续，头部顶线在揪揪宽度内不会被切断。
+   静止态两端都是纯 #6c5ce7。颜色过渡用 650ms 与身体 box-shadow 同长同曲线，
+   保证「进入特写 / 退回静止」的任意中途帧两者都同步。
+   ⚠️ 若改动 .mood--closeup 的三层 inset 阴影参数，必须重新采样这个色值。 */
+.mood--closeup .mood__tuft-orb{background-color:#675ccf}
+.mood--closeup{background-color:#5a48d6;
+box-shadow:inset 42px 48px 120px rgba(255,255,255,.18),inset 0 0 70px rgba(255,255,255,.07),
+inset -34px -50px 140px rgba(6,18,70,.40)}
+.mood__texture{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0;transition:opacity 400ms ease;
+pointer-events:none;box-shadow:inset 0 0 180px rgba(10,30,90,.28)}
+.mood--closeup .mood__texture{opacity:1}
+.mood--closeup .mood__blob{transform:scale(1)}
+.mood__blob{position:absolute;border-radius:50%;
+background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 62%);transform:scale(.92);transition:transform 650ms ease}
+.mood__blob--a{top:2%;left:-18%;width:280px;height:280px}
+.mood__blob--b{top:38%;right:-22%;width:330px;height:330px}
+.mood__blob--c{bottom:-10%;left:16%;width:260px;height:260px}
+.mood__face{position:absolute;top:85px;left:0;right:0;height:160px;transform:scale(1.12);transform-origin:50% 50px}
+.mood__brow{position:absolute;top:0;width:32px;height:6px;background-color:#141414;border-radius:499.5px;
+transition:transform 320ms ease,width 300ms ease,height 300ms ease,top 300ms ease,left 300ms ease,right 300ms ease}
+.mood__brow--l{left:calc(50% - 53px);transform:rotate(15deg)}
+.mood__brow--r{left:calc(50% + 21px);transform:rotate(-15deg)}
+.mood__brow--l.mood__brow--raise{transform:rotate(15deg) translateY(-6px)}
+.mood__brow--r.mood__brow--raise{transform:rotate(-15deg) translateY(-6px)}
+.mood__brow--l.mood__brow--frown{transform:rotate(24deg) translateY(4px)}
+.mood__brow--r.mood__brow--frown{transform:rotate(-24deg) translateY(4px)}
+.mood__eye{position:absolute;top:22px;left:calc(50% - 65px);display:flex;align-items:center;justify-content:center;
+width:56px;height:56px;background-color:#fff;border-radius:50%;
+transition:transform 130ms ease,width 300ms ease,height 300ms ease,top 300ms ease,left 300ms ease,right 300ms ease}
+.mood__eye--r{left:auto;right:calc(50% - 65px)}
+.mood__eye--blink{transform:scaleY(.2) scaleX(1.15)}
+.mood__eye--squint{background-color:transparent}
+.mood__eye--squint .mood__pupil{opacity:0}
+.mood__eye--squint::before,.mood__eye--squint::after{content:"";position:absolute;left:11.5px;width:33px;height:7px;
+background-color:#141414;border-radius:499.5px}
+.mood__eye--squint::before{top:16.5px;transform:rotate(30deg)}
+.mood__eye--squint::after{top:32.5px;transform:rotate(-30deg)}
+.mood__eye--r.mood__eye--squint::before{transform:rotate(-30deg)}
+.mood__eye--r.mood__eye--squint::after{transform:rotate(30deg)}
+.mood__eye--squint.mood__eye--blink{transform:none}
+.mood__pupil{width:38px;height:38px;background-color:#141414;border-radius:50%;
+transition:transform 320ms cubic-bezier(.4,0,.2,1),width 300ms ease,height 300ms ease,opacity 150ms ease}
+.mood__pupil--fast{transition:transform 180ms cubic-bezier(.4,0,.2,1),width 300ms ease,height 300ms ease,opacity 150ms ease}
+.mood__mouth{position:absolute;top:86px;left:50%;transform:translateX(-50%);
+transition:all 300ms cubic-bezier(.4,0,.2,1)}
+.mood__mouth--smile{width:26px;height:18px}
+.mood__mouth--grin{top:83px;width:42px;height:29px}
+.mood__mouth--small{width:20px;height:6px;background-color:#141414;border-radius:499.5px}
+.mood__mouth--y{top:88px;left:calc(50% - 16px);width:40px;height:38px;transform:none}
+.mood__arc{position:absolute;top:0;left:0;right:0;bottom:0;
+background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2052%2036'%3E%3Cpath%20d='M6%2010%20A20%2020%200%200%200%2046%2010'%20fill='none'%20stroke='%23141414'%20stroke-width='10'%20stroke-linecap='round'/%3E%3C/svg%3E");
+background-size:100% 100%;background-repeat:no-repeat;opacity:0;transition:opacity 220ms ease;pointer-events:none}
+.mood__arc--on{opacity:1}
+.mood__yj{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0;transform:scale(.5);transform-origin:12px 18px;
+transition:opacity 240ms ease,transform 320ms cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+.mood__yj--on{opacity:1;transform:scale(1)}
+.mood__yj__curve{position:absolute;top:0;left:0;right:0;bottom:0;
+background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2080%2076'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%2326262e'/%3E%3Cstop%20offset='1'%20stop-color='%230d0d12'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='%230A144F'%20stroke-opacity='0.22'%20stroke-width='15'%20stroke-linecap='round'%20transform='translate%281.5%202.5%29'/%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='12'%20stroke-linecap='round'/%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='%23FFFFFF'%20stroke-opacity='0.22'%20stroke-width='3.5'%20stroke-linecap='round'%20transform='translate%28-1.8%20-2.2%29'/%3E%3C/svg%3E");
+background-size:100% 100%;background-repeat:no-repeat}
+.mood--closeup .mood__eye{top:17px;left:calc(50% - 70px);width:69px;height:69px;
+background:radial-gradient(circle at 50% 38%,#fff 0%,#f2f3ff 60%,#dbe0f5 100%);
+box-shadow:inset 0 7px 10px rgba(255,255,255,.85),inset 0 -9px 12px rgba(36,70,150,.5),
+inset -4px 0 8px rgba(36,70,150,.18),0 10px 18px rgba(8,22,88,.4)}
+.mood--closeup .mood__eye--r{left:auto;right:calc(50% - 70px)}
+.mood--closeup .mood__pupil{width:60.5px;height:60.5px;
+background:radial-gradient(circle at 30% 26%,#5a5a62 0%,#232329 48%,#0c0c10 82%,#1a1a20 100%);
+box-shadow:0 5px 9px rgba(0,0,0,.5),inset 0 -3px 5px rgba(120,140,200,.18)}
+.mood--closeup .mood__brow{top:10px;width:33px;height:10px;
+background:linear-gradient(180deg,#3a3a42 0%,#141418 55%,#050508 100%);
+box-shadow:inset 0 3px 4px rgba(255,255,255,.38),inset 0 -3px 4.5px rgba(0,0,20,.65),0 5px 9px rgba(8,20,80,.42)}
+.mood--closeup .mood__brow--l{left:calc(50% - 49px);transform:rotate(20deg)}
+.mood--closeup .mood__brow--r{left:auto;right:calc(50% - 49px);width:16.5px;transform:rotate(-20deg)}
+.mood--closeup .mood__brow--l.mood__brow--raise{transform:rotate(20deg) translateY(-5px)}
+.mood--closeup .mood__brow--r.mood__brow--raise{transform:rotate(-20deg) translateY(-5px)}
+.mood--closeup .mood__brow--l.mood__brow--frown{transform:rotate(28deg) translateY(3px)}
+.mood--closeup .mood__brow--r.mood__brow--frown{transform:rotate(-28deg) translateY(3px)}
+.mood--closeup .mood__yj__curve{transition:opacity 240ms ease,transform 180ms cubic-bezier(.34,1.56,.64,1)}
+.bell .bell-ic{font-size:17px;line-height:1}
+button{margin:0;padding:0;background:none;border:none;line-height:inherit;color:inherit}
+button::after{border:none}
+</style></head>
+<body>
+
+<style>
+/* 还原旧写法：小揪揪 = `.mood::before`，只有 background-color，
+   拿不到身体的三层 inset 光照 → 特写态下它就是一块不受光的平色片。 */
+.oldfix .mood__tuft{display:none}
+.oldfix .mood::before{content:"";position:absolute;top:-30px;left:20%;width:60px;height:60px;
+  border-radius:50%;background-color:#5a48d6}
+.cap{position:absolute;right:10px;top:-34px;font:800 22px/1.2 sans-serif;color:#3a3226}
+</style>
+<div class="stage oldfix" style="top:60px">
+  <div class="cap">修复前</div>
+  <div class="host" style="height:220px"><div class="mood mood--closeup">
+    <div class="mood__texture">
+      <div class="mood__blob mood__blob--a">
+      </div>
+      <div class="mood__blob mood__blob--b">
+      </div>
+      <div class="mood__blob mood__blob--c">
+      </div>
+    </div>
+    <div class="mood__tuft">
+      <div class="mood__tuft-orb">
+      </div>
+    </div>
+    <div class="mood__face">
+      <div class="mood__brow mood__brow--l mood__brow--">
+      </div>
+      <div class="mood__brow mood__brow--r mood__brow--">
+      </div>
+      <div class="mood__eye">
+        <div class="mood__pupil">
+        </div>
+      </div>
+      <div class="mood__eye mood__eye--r">
+        <div class="mood__pupil">
+        </div>
+      </div>
+      <div class="mood__mouth mood__mouth--">
+        <div class="mood__arc">
+        </div>
+        <div class="mood__yj">
+          <div class="mood__yj__curve">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</div>
+<div class="stage " style="top:380px">
+  <div class="cap">修复后</div>
+  <div class="host" style="height:220px"><div class="mood mood--closeup">
+    <div class="mood__texture">
+      <div class="mood__blob mood__blob--a">
+      </div>
+      <div class="mood__blob mood__blob--b">
+      </div>
+      <div class="mood__blob mood__blob--c">
+      </div>
+    </div>
+    <div class="mood__tuft">
+      <div class="mood__tuft-orb">
+      </div>
+    </div>
+    <div class="mood__face">
+      <div class="mood__brow mood__brow--l mood__brow--">
+      </div>
+      <div class="mood__brow mood__brow--r mood__brow--">
+      </div>
+      <div class="mood__eye">
+        <div class="mood__pupil">
+        </div>
+      </div>
+      <div class="mood__eye mood__eye--r">
+        <div class="mood__pupil">
+        </div>
+      </div>
+      <div class="mood__mouth mood__mouth--">
+        <div class="mood__arc">
+        </div>
+        <div class="mood__yj">
+          <div class="mood__yj__curve">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</div>
+</body></html>

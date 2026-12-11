@@ -1,0 +1,63 @@
+<sk-theme>
+<sk-shell title="订阅通知" back="{{true}}" footbar="{{true}}" corner="bell">
+  <view class="sk-ht page-t">不错过，<view class="em">重要提醒</view></view>
+  <view class="greet-sub">开启后将按节点及时推送消息，随时可自由开关</view>
+
+  <!-- 骨架屏：仅订阅列表骨架 -->
+  <view wx:if="{{loading}}" class="pe-skel">
+    <view class="pe-skel-bar"></view>
+    <view class="pe-skel-row" wx:for="{{[1,2,3,4]}}" wx:key="*this"></view>
+  </view>
+
+  <!-- 加载失败 -->
+  <view wx:elif="{{error}}" class="sk-card err-card">
+    <view class="er-t">订阅列表没读出来</view>
+    <view class="er-s">{{error}}</view>
+    <view class="sk-btn solid er-b" hover-class="sk-btn--h" bindtap="retry">再试一次</view>
+    <view class="er-h">或者下拉刷新这一页</view>
+  </view>
+
+  <block wx:else>
+    <!-- 订阅概览条：已开启数 + 一键全开/全关 -->
+    <view wx:if="{{subs.length}}" class="sub-sum">
+      <view class="sub-sum-l">
+        <text class="sub-sum-n">{{onCount}}</text>
+        <text class="sub-sum-t">/ {{subs.length}} 项提醒已开启</text>
+      </view>
+      <view class="sub-sum-act" hover-class="sub-sum-act--h" bindtap="toggleAll">
+        {{onCount === subs.length ? '全部关闭' : '全部开启'}}
+      </view>
+    </view>
+
+    <view class="sk-card subs" wx:if="{{subs.length}}">
+      <view class="sk-tape subs-tape"></view>
+      <view
+        class="sk-row {{item.ai ? 'on-ai-row' : ''}}"
+        wx:for="{{subs}}"
+        wx:key="code"
+        data-i="{{index}}"
+        hover-class="sub-row--h"
+        bindtap="toggleSub"
+      >
+        <view class="sub-dot {{item.on ? 'on' : ''}}"></view>
+        <view class="sub-b">
+          <view class="sub-n">{{item.name}}</view>
+          <view wx:if="{{item.desc}}" class="sub-s">{{item.desc}}</view>
+        </view>
+        <view class="switch {{item.on ? 'on' : ''}}"><view class="knob"></view></view>
+      </view>
+    </view>
+
+    <view wx:else class="sk-empty">
+      <text class="t">暂时没有可订阅的提醒</text>
+      <text class="s">机构配置提醒模板后会出现在这里</text>
+    </view>
+  </block>
+</sk-shell>
+
+<!-- 固定底栏必须放在 sk-shell 之外：sk-shell 内部 .sk-body 带入场 transform，
+     会令其内部的 position:fixed 退化为相对定位，导致按钮先在中间再跳到底部 -->
+<view wx:if="{{!loading && !error && subs.length}}" class="sk-footbar">
+  <view class="sk-btn solid" hover-class="{{saving ? 'none' : 'sk-btn--h'}}" style="{{saving ? 'opacity:.6' : ''}}" bindtap="save">{{saving ? '保存中…' : '保存订阅设置'}}</view>
+</view>
+</sk-theme>

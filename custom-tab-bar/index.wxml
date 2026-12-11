@@ -1,0 +1,31 @@
+<!-- 主题载体 class：跟随系统时为空串（交给 @media 媒体查询）；
+     手动深/浅色时为 sk-tb-dark / sk-tb-light（底栏自持变量表 custom-tab-bar/tokens.wxss）。 -->
+<view class="tabs {{themeCls}}">
+  <!-- ① 手账暖纸贴纸滑块背板（跨 Tab 真实从上一栏弹性滑向当前栏） -->
+  <view class="tab-pill-track {{noAnim ? 'no-anim' : ''}}" style="transform: translateX({{indicatorIdx * 100}}%)">
+    <view class="tab-pill-card"></view>
+  </view>
+  <!-- ② 红铅笔笔迹滑行指示器（比背板慢一拍形成双层视差） -->
+  <view class="tab-ink-track {{noAnim ? 'no-anim' : ''}}" style="transform: translateX({{indicatorIdx * 100}}%)">
+    <view class="tab-ink-stroke"></view>
+  </view>
+  <view
+    wx:for="{{list}}"
+    wx:key="pagePath"
+    class="tab {{selected === index ? 'on' : ''}} {{bounceIdx === index ? 'bounce' : ''}}"
+    data-i="{{index}}"
+    bindtap="onTap"
+    hover-class="tab--h"
+    hover-stay-time="80"
+  >
+    <view class="ti ti-{{index}}">
+      <view class="ic-off"></view>
+      <view class="ic-on"></view>
+      <!-- 角标：常驻显示（数量来自全局共享态，见 utils/badge.js）。
+           未选中该 tab 时用 tb-badge--dim 降低视觉突出度（缩小 + 淡化），
+           选中时才用实心红底高亮，避免未读数在全局持续抢视线。 -->
+      <view wx:if="{{badges[index]}}" class="tb-badge {{selected === index ? 'tb-badge--on' : 'tb-badge--dim'}}">{{badges[index] > 99 ? '99+' : badges[index]}}</view>
+    </view>
+    <text class="tl">{{item.text}}</text>
+  </view>
+</view>

@@ -1,0 +1,24 @@
+<view class="sb sb--{{size}} sb--{{mood}} {{paused ? 'is-paused' : ''}}">
+  <!-- 天线 + 红顶珠 + 思考/说话时的信号波环 -->
+  <view class="sb__ant">
+    <view class="sb__ball"></view>
+    <view wx:if="{{mood === 'thinking' || mood === 'talking'}}" class="sb__ping"></view>
+  </view>
+  <!-- 头部外壳 -->
+  <view class="sb__head">
+    <view class="sb__eye sb__eye--l"></view>
+    <view class="sb__eye sb__eye--r"></view>
+    <view class="sb__blush sb__blush--l"></view>
+    <view class="sb__blush sb__blush--r"></view>
+    <!-- 嘴型：talking 时跳动三根声波，其余状态温和微笑/思考/困惑 -->
+    <view wx:if="{{mood === 'talking'}}" class="sb__wave">
+      <view class="sb__bar b1"></view>
+      <view class="sb__bar b2"></view>
+      <view class="sb__bar b3"></view>
+    </view>
+    <view wx:else class="sb__mouth"></view>
+  </view>
+  <!-- 双耳 -->
+  <view class="sb__ear sb__ear--l"></view>
+  <view class="sb__ear sb__ear--r"></view>
+</view>

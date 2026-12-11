@@ -1,0 +1,75 @@
+{
+  "pages": [
+    "pages/auth/login/login",
+    "pages/home/home",
+    "pages/schedule/schedule",
+    "pages/schedule-range/schedule-range",
+    "pages/homework/homework",
+    "pages/notice/notice",
+    "pages/mine/mine",
+    "pages/scan/scan",
+    "pages/hw-publish/hw-publish",
+    "pages/hw-detail/hw-detail",
+    "pages/lesson-detail/lesson-detail",
+    "pages/lesson-note/lesson-note",
+    "pages/students/students",
+    "pages/student-detail/student-detail",
+    "pages/student-analysis/student-analysis",
+    "pages/leave-list/leave-list",
+    "pages/profile-edit/profile-edit",
+    "pages/leave-apply/leave-apply",
+    "pages/notice-publish/notice-publish",
+    "pages/confirm/confirm",
+    "pages/ai-chat/ai-chat"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "#fbf6ea",
+    "navigationBarTextStyle": "black",
+    "backgroundTextStyle": "dark",
+    "enablePullDownRefresh": false
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#bcb2a2",
+    "selectedColor": "#3a342c",
+    "backgroundColor": "#fbf6ea",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "今日"
+      },
+      {
+        "pagePath": "pages/schedule/schedule",
+        "text": "课表"
+      },
+      {
+        "pagePath": "pages/homework/homework",
+        "text": "作业"
+      },
+      {
+        "pagePath": "pages/notice/notice",
+        "text": "通知"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的"
+      }
+    ]
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "usingComponents": {
+    "sk-corner-anim": "/components/sk-corner-anim/sk-corner-anim"
+  },
+  "sitemapLocation": "sitemap.json",
+  "__usePrivacyCheck__": true,
+  "requiredPrivateInfos": [
+    "getLocation"
+  ],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于首页展示所在城市的实时天气"
+    }
+  }
+}

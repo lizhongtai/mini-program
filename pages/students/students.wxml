@@ -1,0 +1,68 @@
+<sk-theme>
+<sk-shell title="在读学员" back="{{true}}" corner="stamp">
+  <view slot="actions" class="tb-acts">
+    <view class="tb-ic wide">{{total}} 位</view>
+  </view>
+
+  <view class="search">
+    <view class="search-ic">⌕</view>
+    <input class="search-in" value="{{keyword}}" placeholder="搜学员姓名 / 编号" placeholder-class="sk-ph"
+           confirm-type="search" bindinput="onKeyword" bindconfirm="onSearch" ></input>
+    <!-- 有词才出现：清空是搜索态里最常按的那一下 -->
+    <view wx:if="{{keyword}}" class="search-cl" hover-class="search-cl--h" bindtap="clearKeyword">×</view>
+    <view class="search-btn" hover-class="search-btn--h" bindtap="onSearch">搜</view>
+  </view>
+
+  <!-- 读名单：四张占位拍立得，比「正在读学员名单…」更像在加载 -->
+  <view wx:if="{{loading}}" class="wall">
+    <view class="skel-pola" wx:for="{{[1,2,3,4]}}" wx:key="*this">
+      <view class="skel-photo"></view>
+      <view class="skel-l1"></view>
+      <view class="skel-l2"></view>
+    </view>
+  </view>
+
+  <!-- 读不出来：说清原因 + 给一条真实出路 -->
+  <view wx:elif="{{error}}" class="sk-card err-card">
+    <view class="er-t">名单没读出来</view>
+    <view class="er-s">{{error}}</view>
+    <view class="sk-btn solid er-b" hover-class="sk-btn--h" bindtap="retry">重试</view>
+    <view class="er-h">或者下拉刷新这一页</view>
+  </view>
+
+  <!-- 空态分两种：搜不到（给清词的出路）vs 本来就没人（给发起的入口） -->
+  <view wx:elif="{{searching}}" class="sk-empty">
+    <text class="t">没有叫「{{keyword}}」的学员</text>
+    <text class="s">名字只写了一半也算搜不到，换个词再试</text>
+    <view class="sk-btn er-b" hover-class="sk-btn--h" bindtap="clearKeyword">清空搜索</view>
+  </view>
+
+  <view wx:elif="{{!list.length}}" class="sk-empty">
+    <text class="t">还没有学员</text>
+    <text class="s">招到第一个学生后，名单会自动出现在这里</text>
+  </view>
+
+  <!-- 拍立得学员墙：相纸白框 + 照片底色 + 手写姓名 + 随机倾斜张贴 -->
+  <view wx:else class="wall">
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      class="pola"
+      style="transform:rotate({{item.tilt}}deg);z-index:{{item.z}}"
+      data-id="{{item.id}}"
+      bindtap="goDetail"
+      hover-class="pola--h"
+    >
+      <view class="pola-tape" style="left:{{item.tapeL}}%;width:{{item.tapeW}}px;top:{{item.tapeY}}px;transform:rotate({{item.tapeR}}deg)"></view>
+      <view class="pola-photo" style="background:linear-gradient(160deg, hsl({{item.hue}}, 62%, 84%), hsl({{item.hue}}, 55%, 68%))">
+        <text class="pola-av">{{item.ini}}</text>
+        <text class="pola-corner">✦</text>
+      </view>
+      <view class="pola-name">{{item.name}}</view>
+      <view class="pola-sub">{{item.sub}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!loading && capped}}" class="st-cap">名单只取了前 50 位，用上面的搜索框直接找人更快</view>
+</sk-shell>
+</sk-theme>

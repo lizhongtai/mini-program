@@ -1,0 +1,20 @@
+<view class="sk-paper"></view>
+
+<view class="nb" style="top:{{navTop}}px;height:{{navHeight}}px;right:{{rightInset}}px">
+  <view class="nb-l">
+    <view wx:if="{{back}}" class="tb-ic wide back" aria-role="button" aria-label="返回上一页" hover-class="tb-ic--h" bindtap="goBack">‹ 返回</view>
+    <view class="tb-date">{{title}}</view>
+  </view>
+  <view class="nb-r">
+    <slot name="actions" ></slot>
+    <sk-corner-anim wx:if="{{corner}}" type="{{corner}}" size="sm"></sk-corner-anim>
+  </view>
+</view>
+
+<view class="sk-veil" style="height:{{topPad}}px"></view>
+
+<view class="sk-body sk-in" style="padding-top:{{topPad}}px;padding-bottom:{{padBottom}}px">
+  <slot ></slot>
+  <!-- 非 tab 页底部统一叠加 env(safe-area-inset-bottom)，避免全面屏 Home 条遮挡末尾内容 -->
+  <view wx:if="{{!tab}}" class="sk-safe-spacer"></view>
+</view>

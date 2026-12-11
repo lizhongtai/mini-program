@@ -1,0 +1,1103 @@
+/* ════════════════════════════════════════════════════════════
+ * AI 小助手对话页（方案 C：问答 · 代办 双轨）
+ *
+ * 视觉语言沿用首页「贴纸条」：米黄纸面 + 1px 细边 + 1px 硬影，
+ * 不用柔光卡片、不用渐变——柔光会让它变成通用的聊天界面。
+ *
+ * 两条轨在视觉上必须一眼可分：
+ *   问答轨 → 白纸气泡 + 数据卡（安静、可读）
+ *   代办轨 → 米黄待办卡 + 顶部朱红虚线 + 实心「去处理」
+ *            唯一的实心按钮只出现在这里（视线第一落点），
+ *            且文案写「去处理」而不是「提交/确认」——它只跳转不落库。
+ * ════════════════════════════════════════════════════════════ */
+
+/* ---------- 顶栏新对话按钮 & 顶部边界声明 ---------- */
+.ai-new-btn {
+  padding: 4px 10px;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink2);
+  background: var(--card);
+  border: 1px solid var(--sk-line);
+  border-radius: 999px;
+  box-shadow: 1px 1px 0 var(--sk-shadow-weak);
+  transition: transform .12s ease-out;
+}
+
+.ai-new-btn--h {
+  transform: translate(1px, 1px);
+  background: var(--sk-warm-3);
+}
+
+.ai-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  border: 1px dashed var(--sk-line);
+  border-radius: 10px;
+}
+
+.ai-lead.is-compact {
+  align-items: center;
+  padding: 5px 10px;
+  margin-bottom: 12px;
+}
+
+.ai-lead__k {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--sk-red-text);
+  background: var(--sk-red-face);
+  border-radius: 3px;
+}
+
+.ai-lead__s {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink3-text);
+}
+
+.ai-lead__s--one {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 空态 ---------- */
+.ai-hello__hd {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 14px 15px;
+  background: var(--card);
+  border: 1px solid var(--sk-line);
+  border-radius: 14px;
+  box-shadow: 1.5px 1.5px 0 var(--sk-shadow-weak);
+}
+
+/* 空态大机器人点击热区 */
+.ai-hello__bot-hit {
+  flex: 0 0 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 消息流小机器人头像位 */
+.ai-av-bot {
+  flex: 0 0 26px;
+  margin-top: 2px;
+}
+
+/* 时间分隔戳 */
+.ai-time {
+  align-self: center;
+  padding: 2px 9px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  background: var(--sk-warm-2);
+  border-radius: 999px;
+}
+
+.ai-hello__wt {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-hello__t {
+  display: block;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.ai-hello__s {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink3-text);
+}
+
+.ai-hello__lbl {
+  margin: 18px 2px 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  color: var(--ink3-text);
+}
+
+.ai-sts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-st {
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--ink2);
+  background: var(--sk-warm-3);
+  border: 1px solid var(--sk-line);
+  border-radius: 9px;
+  box-shadow: 1px 1px 0 var(--sk-shadow-weak);
+  transition: transform .12s ease-out, box-shadow .12s ease-out;
+}
+
+.ai-st--h {
+  transform: translate(1px, 1px);
+  background: var(--sk-warm-5);
+  box-shadow: 0 0 0 var(--sk-shadow-weak);
+}
+
+.ai-note {
+  margin-top: 16px;
+  padding: 9px 11px;
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--ink3-text);
+  background: var(--sk-fill-weak);
+  border-radius: 8px;
+}
+
+/* ---------- 消息流 ---------- */
+.ai-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.ai-row {
+  display: flex;
+  gap: 8px;
+}
+
+.ai-row--me {
+  justify-content: flex-end;
+}
+
+.ai-row--ai {
+  align-items: flex-start;
+}
+
+.ai-av {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  font-family: var(--sk-kai);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--sk-blue-text);
+  text-align: center;
+  background: var(--sk-blue-face);
+  border: 1px solid var(--sk-blue-line);
+  border-radius: 7px;
+}
+
+.ai-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ai-bub {
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.ai-bub--me {
+  max-width: 78%;
+  color: var(--ink);
+  background: var(--sk-red-face);
+  border: 1px solid var(--sk-red-line-light);
+  border-radius: 14px 14px 4px 14px;
+}
+
+.ai-bub--ai {
+  max-width: 100%;
+  color: var(--ink2);
+  background: var(--card);
+  border: 1px solid var(--sk-line);
+  border-radius: 4px 14px 14px 14px;
+  box-shadow: 1.5px 1.5px 0 var(--sk-shadow-weak);
+}
+
+/*
+ * 「理解为 · …」这一行是防错机制，不是装饰。
+ * 答非所问最难受的地方是错得看不出来：数字真、范围错，用户没法判断
+ * 这是不是自己问的那件事。写出来之后，错理解会当场暴露。
+ * 字要小、要淡（它是注脚不是正文），但必须够读 —— 用文字档令牌，
+ * 不用图形档（--ink3 在深色下压小字对比度不足）。
+ */
+.ai-interp {
+  margin-top: 6px;
+  padding: 0 2px;
+  font-family: var(--sk-sans);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--ink3-text);
+}
+
+.ai-bub--err {
+  color: var(--sk-red-text);
+  background: var(--sk-red-face);
+  border-color: var(--sk-red-line);
+}
+
+/* 轻量 Markdown 加粗、行内代码与流式闪烁光标 */
+.ai-md-b {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.ai-md-c {
+  padding: 1px 5px;
+  margin: 0 2px;
+  font-family: var(--sk-sans);
+  font-size: 11.5px;
+  color: var(--sk-blue-text);
+  background: var(--sk-blue-face);
+  border-radius: 4px;
+}
+
+.ai-caret {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--red);
+  font-weight: 700;
+  animation: aiCaretBlink .8s steps(2, start) infinite;
+}
+
+@keyframes aiCaretBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* 回复底部轻工具条（一键复制） */
+.ai-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -2px;
+}
+
+.ai-tool-btn {
+  padding: 3px 8px;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  background: var(--sk-warm-2);
+  border: 1px solid var(--sk-line);
+  border-radius: 6px;
+}
+
+.ai-tool-btn--h {
+  background: var(--sk-warm-4);
+  color: var(--ink);
+}
+
+/* 「正在想」三点：自适应宽度，容纳后端实时 stage 文案 */
+.ai-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 10px 13px;
+}
+
+.ai-dot {
+  width: 4.5px;
+  height: 4.5px;
+  background: var(--ink3);
+  border-radius: 50%;
+  animation: aiDot 1.1s ease-in-out infinite;
+}
+
+.ai-dot:nth-child(2) { animation-delay: .15s; }
+.ai-dot:nth-child(3) { animation-delay: .3s; }
+
+/* ---------- 数据卡 ---------- */
+.ai-card {
+  padding: 11px 12px 9px;
+  background: var(--sk-warm-3);
+  border: 1px solid var(--sk-line);
+  border-radius: 11px;
+}
+
+.ai-card--metric {
+  background: var(--card);
+  box-shadow: 1.5px 1.5px 0 var(--sk-shadow-weak);
+}
+
+.ai-card__hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  color: var(--ink3-text);
+  border-bottom: 1px solid var(--sk-line-hair);
+}
+
+.ai-card__cnt {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink3-text);
+}
+
+.ai-card__sub {
+  margin-top: 6px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink3-text);
+}
+
+.ai-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 9px 0 3px;
+}
+
+.ai-metric__n {
+  font-family: var(--sk-kai);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.5px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-metric__u {
+  font-size: 11px;
+  color: var(--ink3-text);
+}
+
+.ai-metric--warn .ai-metric__n { color: var(--sk-yellow-text-2); }
+.ai-metric--ok .ai-metric__n { color: var(--sk-green-text); }
+.ai-metric--brand .ai-metric__n { color: var(--sk-red-text); }
+.ai-metric--mute .ai-metric__n { color: var(--ink3-text); }
+
+.ai-rows {
+  margin-top: 8px;
+  border-top: 1px solid var(--sk-line-hair);
+}
+
+.ai-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.ai-kv + .ai-kv {
+  border-top: 1px dashed var(--sk-line-hair);
+}
+
+.ai-kv__k {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  color: var(--ink3-text);
+}
+
+.ai-kv__v {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 条目列表 ---------- */
+.ai-list {
+  margin-top: 2px;
+}
+
+.ai-li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+}
+
+.ai-li + .ai-li {
+  border-top: 1px dashed var(--sk-line-hair);
+}
+
+.ai-li__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-li__l {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.ai-li__h {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: var(--ink3-text);
+}
+
+.ai-li__v {
+  flex: 0 0 auto;
+  max-width: 42%;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink2);
+  text-align: right;
+}
+
+/* 语义色档：文字一律走 *-text 档，图形档在深色下对比度不够 */
+.ai-tone-ok { color: var(--sk-green-text); }
+.ai-tone-warn { color: var(--sk-yellow-text-2); }
+.ai-tone-brand { color: var(--sk-red-text); }
+.ai-tone-mute { color: var(--ink3-text); }
+
+/* ---------- 代办卡 ---------- */
+.ai-card--todo {
+  position: relative;
+  padding: 13px 12px 11px;
+  background: var(--sk-yellow-face);
+  border: 1px solid var(--sk-yellow-line);
+  border-radius: 11px;
+  box-shadow: 1.5px 1.5px 0 var(--sk-shadow-weak);
+}
+
+/* 顶部朱红虚线：手账里「撕纸条」的记号，把待办与普通数据卡区分开 */
+.ai-card--todo::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 12px;
+  right: 12px;
+  height: 0;
+  border-top: 1.5px dashed var(--sk-red-line-strong);
+}
+
+.ai-todo__tag {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: .4px;
+  color: var(--sk-red-text);
+  background: var(--sk-red-face);
+  border-radius: 3px;
+}
+
+.ai-todo__t {
+  margin-top: 7px;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.ai-todo__d {
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--sk-yellow-text);
+}
+
+.ai-todo__fs {
+  margin-top: 8px;
+}
+
+.ai-todo__f {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.ai-todo__k {
+  flex: 0 0 40px;
+  font-size: 10.5px;
+  color: var(--sk-yellow-text);
+}
+
+.ai-todo__v {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.ai-todo__miss {
+  margin-top: 7px;
+  padding: 6px 8px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--sk-red-text);
+  background: var(--sk-red-soft);
+  border-radius: 6px;
+}
+
+/* 全页唯一实心按钮：视线第一落点。文案是「去处理」，不是「提交」 */
+.ai-todo__go {
+  margin-top: 10px;
+  padding: 10px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sk-warm-13);
+  text-align: center;
+  background: var(--red);
+  border-radius: 8px;
+  box-shadow: 1.5px 1.5px 0 var(--sk-shadow);
+  transition: transform .12s ease-out, box-shadow .12s ease-out;
+}
+
+.ai-todo__go--h {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0 0 0 var(--sk-shadow);
+}
+
+/* ---------- 空态卡 ---------- */
+.ai-card--empty {
+  padding: 14px 12px;
+  text-align: center;
+  background: transparent;
+  border-style: dashed;
+}
+
+.ai-card__et {
+  display: block;
+  font-size: 12px;
+  color: var(--ink2);
+}
+
+.ai-card__es {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--ink3-text);
+}
+
+/* ---------- 追问 ---------- */
+.ai-sugs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-sug {
+  padding: 6px 10px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--sk-blue-text);
+  background: var(--sk-blue-face);
+  border: 1px solid var(--sk-blue-line-light);
+  border-radius: 999px;
+  transition: transform .12s ease-out;
+}
+
+.ai-sug--h {
+  transform: translate(1px, 1px);
+  opacity: .8;
+}
+
+.ai-end {
+  padding: 22px 0 96px;
+  font-size: 9px;
+  letter-spacing: .5px;
+  color: var(--ink3);
+  text-align: center;
+}
+
+/* ---------- 底部输入区（快捷指令胶囊 + 多行自适应 textarea + 发送/停止按钮） ---------- */
+.ai-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  padding: 7px 14px 9px;
+  background: var(--paper);
+  border-top: 1px solid var(--sk-line);
+}
+
+.ai-chips {
+  width: 100%;
+  margin-bottom: 7px;
+  white-space: nowrap;
+}
+
+.ai-chips__inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+}
+
+.ai-chip {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink2);
+  background: var(--sk-warm-3);
+  border: 1px solid var(--sk-line);
+  border-radius: 999px;
+}
+
+.ai-chip--h {
+  background: var(--sk-warm-5);
+}
+
+.ai-bar__in {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 5px 5px 14px;
+  box-sizing: border-box;
+  background: var(--card);
+  border: 1px solid var(--sk-line);
+  border-radius: 21px;
+  box-shadow: 1.5px 1.5px 0 var(--sk-shadow-weak);
+}
+
+.ai-bar__ed {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  min-height: 22px;
+  max-height: 88px;
+  padding: 5px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  box-sizing: border-box;
+}
+
+.ai-bar__ph {
+  color: var(--ink3);
+  font-size: 12px;
+}
+
+.ai-bar__go {
+  flex: 0 0 auto;
+  min-width: 54px;
+  padding: 0 13px;
+  height: 32px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 32px;
+  color: var(--ink3-text);
+  text-align: center;
+  background: var(--sk-fill-weak);
+  border-radius: 999px;
+  transition: background .16s ease-out, color .16s ease-out, transform .12s ease-out;
+}
+
+.ai-bar__go.is-on {
+  color: var(--sk-warm-13);
+  background: var(--red);
+  box-shadow: 1px 1px 0 var(--sk-shadow);
+}
+
+.ai-bar__go.is-stop {
+  color: var(--sk-red-text);
+  background: var(--sk-red-face);
+  border: 1px solid var(--sk-red-line);
+  line-height: 30px;
+  box-sizing: border-box;
+}
+
+.ai-bar__go--h {
+  transform: translate(1px, 1px);
+  opacity: .88;
+}
+
+/* ---------- 动效 ---------- */
+@keyframes aiBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes aiWhip {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+
+@keyframes aiBlinkS {
+  0%, 88%, 100% { transform: scaleY(1); }
+  91% { transform: scaleY(.12); }
+  95% { transform: scaleY(1); }
+}
+
+@keyframes aiDot {
+  0%, 100% { opacity: .28; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-hello__bot,
+  .hb-ant,
+  .hb-eye,
+  .ai-dot {
+    animation: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+ * 确认后执行（L1）· 执行回执 · 失败态 · 多意图分段
+ *
+ * 这一组样式解决的是「三条轨怎么一眼分开」：
+ *   问答轨  白纸气泡 + 数据卡（安静）
+ *   代办轨  米黄纸 + 朱红虚线 + 「去处理」（只跳转）
+ *   执行轨  白纸 + 朱红**实**线左边条 + 「确认执行」（真的会写库）
+ * 执行轨故意不用米黄：米黄在这个页面等于「还没发生」，
+ * 而这张卡的全部意义是「点下去就发生了」，两者不能穿同一件衣服。
+ * ════════════════════════════════════════════════════════════ */
+
+/* ---------- 多意图分段 ---------- */
+.ai-seg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.ai-seg::after {
+  content: '';
+  flex: 1;
+  height: 0;
+  border-top: 1px dashed var(--sk-line);
+}
+
+.ai-seg__n {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+  border: 1px solid var(--sk-line);
+  border-radius: 3px;
+}
+
+/* 「这件事这轮没做」：虚线左条，比正文轻，但不能看不见 */
+.ai-skip {
+  margin-top: 6px;
+  padding: 7px 9px;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink3-text);
+  background: var(--sk-warm-3);
+  border-left: 2px dashed var(--sk-line);
+  border-radius: 0 6px 6px 0;
+}
+
+/* ---------- 确认卡 ---------- */
+.ai-card--confirm {
+  position: relative;
+  padding: 12px 12px 11px 15px;
+  background: var(--card);
+  border: 1px solid var(--sk-red-line);
+  border-left: 3px solid var(--red);
+  border-radius: 4px 11px 11px 4px;
+  box-shadow: 1.5px 1.5px 0 var(--sk-shadow-weak);
+}
+
+.ai-cf__tag {
+  display: inline-block;
+  padding: 1px 6px;
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: .3px;
+  color: var(--sk-red-text);
+  background: var(--sk-red-face);
+  border-radius: 3px;
+}
+
+.ai-cf__t {
+  margin-top: 7px;
+  font-family: var(--sk-kai);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.ai-cf__d {
+  margin-top: 3px;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink3-text);
+}
+
+.ai-cf__fs {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--sk-line);
+}
+
+.ai-cf__f {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.ai-cf__k {
+  flex: 0 0 58px;
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--ink3-text);
+}
+
+.ai-cf__v {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sk-sans);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.ai-cf__im {
+  margin-top: 8px;
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--sk-red-text);
+}
+
+.ai-cf__btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+/* 破坏性动作靠右，绝不用 space-between：
+   两个按钮等宽才不会让人手滑点到左边那个 */
+.ai-cf__no {
+  flex: 1 1 0;
+  padding: 9px 0;
+  font-family: var(--sk-sans);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink3-text);
+  border: 1px solid var(--sk-line);
+  border-radius: 8px;
+}
+
+.ai-cf__no--h {
+  background: var(--sk-warm-3);
+}
+
+.ai-cf__yes {
+  flex: 1 1 0;
+  padding: 9px 0;
+  font-family: var(--sk-sans);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--sk-warm-13);
+  background: var(--red);
+  border-radius: 8px;
+  box-shadow: 1.5px 1.5px 0 var(--sk-shadow);
+}
+
+.ai-card--confirm.is-expired {
+  opacity: .72;
+  border-left-color: var(--ink3);
+}
+
+.ai-cf__yes.is-disabled {
+  color: var(--ink2);
+  background: var(--sk-warm-4);
+  box-shadow: none;
+}
+
+.ai-cf__yes--h {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--sk-shadow);
+}
+
+.ai-cf__tt {
+  margin-top: 7px;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--ink3-text);
+}
+
+/* ---------- 执行回执 ---------- */
+.ai-card--receipt {
+  padding: 11px 12px 9px;
+  background: var(--sk-green-face);
+  border: 1px solid var(--sk-green-line);
+  border-radius: 11px;
+}
+
+.ai-rc__tag {
+  display: inline-block;
+  padding: 1px 6px;
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: .3px;
+  color: var(--sk-green-text);
+  background: var(--card);
+  border: 1px solid var(--sk-green-line);
+  border-radius: 3px;
+}
+
+.ai-rc__t {
+  margin-top: 7px;
+  font-family: var(--sk-kai);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.ai-rc__d {
+  margin-top: 3px;
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink3-text);
+}
+
+/* ---------- 失败态 ----------
+ * 不做成「红色错误卡」：它多数时候只是这次没成功，用户最需要的是
+ * 一句说清发生了什么的话 + 一个重发按钮，而不是一块红色的责备。 */
+.ai-fail {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 10px;
+  background: var(--sk-warm-3);
+  border: 1px solid var(--sk-line);
+  border-radius: 8px;
+}
+
+.ai-fail--timeout,
+.ai-fail--server,
+.ai-fail--circuit_open,
+.ai-fail--parse_fail,
+.ai-fail--rate_limited,
+.ai-fail--unauthorized,
+.ai-fail--safety,
+.ai-fail--crisis {
+  border-color: var(--sk-red-line-light);
+  background: var(--sk-red-face);
+}
+
+.ai-fail__t {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+
+.ai-fail__go {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--sk-red-text);
+  background: var(--card);
+  border: 1px solid var(--sk-red-line);
+  border-radius: 6px;
+}
+
+.ai-fail__go--h {
+  background: var(--sk-red-face);
+}
+
+/* ═══ AIV2 AI 对话入场、思考步骤与盖章回执动效 ═══ */
+@keyframes aiRowIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.ai-row {
+  animation: aiRowIn .24s var(--ease) backwards;
+}
+
+.ai-typing {
+  width: auto;
+  padding: 10px 13px;
+  gap: 5px;
+}
+
+.ai-typing-txt {
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  letter-spacing: .2px;
+}
+
+@keyframes aiReceiptPop {
+  0% { opacity: 0; transform: scale(.94) translateY(6px); }
+  70% { opacity: 1; transform: scale(1.015) translateY(0); }
+  100% { opacity: 1; transform: none; }
+}
+
+.ai-card--receipt {
+  animation: aiReceiptPop .28s var(--spring) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-row, .ai-card--receipt, .ai-caret, .ai-dot { animation: none; }
+}

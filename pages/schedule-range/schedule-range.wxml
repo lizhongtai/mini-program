@@ -1,0 +1,175 @@
+<sk-theme>
+<sk-shell title="全部课程" back="{{true}}" corner="calendar">
+  <!-- 统计头：范围大标题 + 三段微型统计 -->
+  <view class="hero">
+    <view class="hero-l">
+      <view class="hero-t">{{rangeLabel}}</view>
+      <view class="hero-s">{{rangeSub}}</view>
+    </view>
+    <view class="hero-r">
+      <view class="hs">
+        <view class="hs-v">{{hero.count}}</view>
+        <view class="hs-k">共</view>
+      </view>
+      <view class="hs">
+        <view class="hs-v up">{{hero.upcoming}}</view>
+        <view class="hs-k">待上</view>
+      </view>
+      <view class="hs">
+        <view class="hs-v done">{{hero.done}}</view>
+        <view class="hs-k">完成</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 筛选面板：条件摘要 → 范围分段 → 状态 / 学员 chips → 自定义日期
+       层次：面板头（当前条件一句话 + 重置）→ 四格分段（范围，带跨度小字）
+             → 状态（带状态色点，与时间轴左侧色条同源）→ 学员 → 起止日期 -->
+  <view class="sk-card filt {{filtFold ? 'is-fold' : ''}}">
+    <view class="filt-hd" bindtap="toggleFiltFold">
+      <view class="filt-hd-l">
+        <view class="filt-tt">筛选</view>
+        <view class="filt-sm">{{filtSummary}}</view>
+      </view>
+      <view class="filt-hd-r">
+        <view
+          wx:if="{{hasFilter}}"
+          class="filt-reset"
+          hover-class="filt-reset--h"
+          catchtap="resetFilter"
+        >重置</view>
+        <text class="filt-fold-ic">{{filtFold ? '展开 ▾' : '收起 ▴'}}</text>
+      </view>
+    </view>
+
+    <view class="filt-body-wrap">
+    <view class="filt-body-in">
+
+    <!-- 范围：四格等分分段，主标签 + 跨度小字；选中格实心墨底 -->
+    <view class="fseg">
+      <view
+        wx:for="{{ranges}}"
+        wx:key="k"
+        class="fseg-i {{range === item.k ? 'on' : ''}}"
+        data-k="{{item.k}}"
+        bindtap="pickRange"
+        hover-class="fseg-i--h"
+      >
+        <text class="fseg-t">{{item.t}}</text>
+        <text class="fseg-s">{{item.sub}}</text>
+      </view>
+    </view>
+
+    <view class="filt-row">
+      <view class="filt-lb">状态</view>
+      <view class="filt-chips">
+        <view
+          wx:for="{{statuses}}"
+          wx:key="v"
+          class="fchip {{status === item.v ? 'on' : ''}}"
+          hover-class="fchip--h"
+          data-v="{{item.v}}"
+          bindtap="pickStatus"
+        ><text wx:if="{{item.c}}" class="fdot {{item.c}}"></text>{{item.t}}</view>
+      </view>
+    </view>
+
+    <view class="filt-row" wx:if="{{students.length}}">
+      <view class="filt-lb">学员</view>
+      <view class="filt-chips">
+        <view
+          class="fchip {{studentId === '' ? 'on' : ''}}"
+          hover-class="fchip--h"
+          data-id=""
+          bindtap="pickStudent"
+        >全部学员</view>
+        <view
+          wx:for="{{students}}"
+          wx:key="id"
+          class="fchip {{studentId === item.id ? 'on' : ''}}"
+          hover-class="fchip--h"
+          data-id="{{item.id}}"
+          bindtap="pickStudent"
+        >{{item.name}}</view>
+      </view>
+    </view>
+
+    <!-- 自定义日期：起 / 止 两枚日期章（点任意一端都会切到 custom） -->
+    <view class="filt-date">
+      <view class="fdate-w">
+        <text class="fdate-k">起</text>
+        <picker mode="date" value="{{from}}" bindchange="onFrom">
+          <view class="fdate">{{from || '不限'}}</view>
+        </picker>
+      </view>
+      <text class="fdate-t">→</text>
+      <view class="fdate-w">
+        <text class="fdate-k">止</text>
+        <picker mode="date" value="{{to}}" bindchange="onTo">
+          <view class="fdate">{{to || '不限'}}</view>
+        </picker>
+      </view>
+      <text wx:if="{{range === 'custom'}}" class="fdate-tip">自定义 ✓</text>
+    </view>
+    </view>
+    </view>
+  </view>
+
+  <!-- 加载骨架 -->
+  <view wx:if="{{loading}}" class="skel">
+    <view class="skel-row" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="skel-time"></view>
+      <view class="skel-body">
+        <view class="skel-l1"></view>
+        <view class="skel-l2"></view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:elif="{{error}}" class="sk-empty"><text class="t">加载失败</text><text class="s">{{error}}</text><view class="sk-btn" style="margin-top:12px" hover-class="sk-btn--h" bindtap="load">再试一次</view></view>
+  <view wx:elif="{{!groups.length}}" class="sk-empty">
+    <text class="t">这段时间没有课</text>
+    <text class="s">换个范围或状态试试</text>
+  </view>
+
+  <!-- 时间轴 -->
+  <block wx:else>
+    <view wx:for="{{groups}}" wx:key="d" class="tl-group">
+      <view class="tl-head">
+        <view class="tl-day">
+          <view class="tl-dfull">{{item.dfull}}</view>
+          <view class="tl-dwd">{{item.dwd}}</view>
+        </view>
+        <view class="tl-line"></view>
+        <text class="tl-cnt">{{item.items.length}} 节</text>
+      </view>
+
+      <view class="tl-body">
+        <view
+          wx:for="{{item.items}}"
+          wx:for-item="lesson"
+          wx:key="id"
+          class="tl-item {{lesson.st === 3 || lesson.st === 4 ? 'past' : ''}}"
+          data-id="{{lesson.id}}"
+          bindtap="goDetail"
+          hover-class="tl-item--h"
+        >
+          <view class="tl-bar {{lesson.cls}}"></view>
+          <view class="tl-time">
+            <text class="tl-s">{{lesson.s}}</text>
+            <text class="tl-e">{{lesson.e}}</text>
+          </view>
+          <view class="tl-b">
+            <view class="tl-n">{{lesson.n}}</view>
+            <view class="tl-sub">{{lesson.r}} · {{lesson.p}}</view>
+          </view>
+          <view class="tl-st {{lesson.cls}}">
+            <view class="tl-dot {{lesson.st === 2 ? 'pulse' : ''}}"></view>{{lesson.lb}}
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+</sk-shell>
+</sk-theme>
+

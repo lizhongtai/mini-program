@@ -1,0 +1,18 @@
+<view class="ly-slot">
+  <!-- 全宽透明大画布（pointer-events:none，绝不遮挡右侧与下方页面点击/滚动，卡片可自由拖出边框） -->
+  <canvas
+    type="2d"
+    id="lanyardCanvas"
+    class="ly-canvas"
+  ></canvas>
+  <!-- 左侧卡片抓取热区：起手命中后整段拖拽持续追踪（即使手指拖出热区外），且拦截下拉刷新 -->
+  <view
+    class="ly-grab"
+    aria-role="button"
+    aria-label="可拖拽身份挂牌"
+    bindtouchstart="onTouchStart"
+    catchtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchEnd"
+  ></view>
+</view>

@@ -1,0 +1,277 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;width:375px;height:120px;background:#fbf6ea;overflow:hidden}
+/* ═══════════════════════════════════════════════════════════════════
+ * 手账手绘主题 · 底部导航栏自持变量表
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * 【为什么需要它】
+ *   custom-tab-bar 是**独立于 page 节点**的组件实例。
+ *   app.wxss 里 `page { --xxx }` 声明的令牌只往下传给 page 自己的后代，
+ *   而底栏不在 page 的后代里 → 底栏里的 var(--ink) 之类会解析失败。
+ *   所以底栏必须自带一份变量。
+ *
+ * 【内容】
+ *   只含 custom-tab-bar/index.wxss 实际用到的那些令牌（脚本自动扫描得出），
+ *   取值与 styles/sk-theme.wxss 的真值逐值一致。
+ *
+ * 【三段规则对应三档主题】
+ *   .tabs              → 浅色基线
+ *   @media dark        → 跟随系统（深色）
+ *   .tabs.sk-tb-light  → 手动浅色（特异性 0,2,0，压过 @media）
+ *   .tabs.sk-tb-dark   → 手动深色（同上）
+ *
+ * 【维护】
+ *   本文件由 tools/_gen-theme-carriers.py 生成，勿手改。
+ *   改 styles/sk-theme.wxss 的真值后，重跑该脚本。
+ * ═══════════════════════════════════════════════════════════════════ */
+
+/* ═══ 底栏自持变量（custom-tab-bar 在 page 节点之外）═══
+   app.wxss 的 `page { --xxx }` 到不了底栏（它不是 page 的后代），
+   所以底栏自带一份。三段规则对应三档主题：
+     .tabs              → 浅色基线
+     @media dark        → 跟随系统时的深色
+     .tabs.sk-tb-light  → 手动浅色（特异性压过 @media）
+     .tabs.sk-tb-dark   → 手动深色
+   本文件由 tools/_gen-theme-carriers.py 从 styles/sk-theme.wxss 的
+   page{} 真值派生，**勿手改**；改真值后重跑该脚本即可。
+
+   ⚠️ 这里刻意**不**复用 .sk-theme-dark / .sk-theme-light：
+      那两个载体块在 app.wxss（全局），会与底栏自己的规则撞特异性，
+      且底栏并不需要那 330 个令牌。
+   ══════════════════════════════════════════════════════ */
+
+.tabs {
+  --ink: #3a342c;
+  --ink2: #70675b;
+  --ink3-text: #796d58;
+  --red: #c7452a;
+  --sk-brand-red: #d9634a;
+  --sk-kai: 'SK Kai', 'Kaiti SC', 'KaiTi', 'STKaiti', 'Songti SC', 'Noto Serif CJK SC', serif;
+  --sk-on-red: #fffdf8;
+  --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-warm-13: #fdf8ee;
+  --sk-x-veil-97: rgba(251, 246, 234, .97);
+}
+
+@media (prefers-color-scheme: dark) {
+  .tabs {
+    --ink: #e8e0d2;
+    --ink2: #9a8d7e;
+    --ink3-text: #8e8577;
+    --red: #e07a5f;
+    --sk-brand-red: #e07a5f;
+    --sk-kai: 'SK Kai', 'Kaiti SC', 'KaiTi', 'STKaiti', 'Songti SC', 'Noto Serif CJK SC', serif;
+    --sk-on-red: #2a211c;
+    --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+    --sk-warm-13: #cfc6b6;
+    --sk-x-veil-97: rgba(30, 27, 22, .97);
+  }
+}
+
+/* 手动浅色：0,2,0 压过 @media 的 0,1,0 */
+.tabs.sk-tb-light {
+  --ink: #3a342c;
+  --ink2: #70675b;
+  --ink3-text: #796d58;
+  --red: #c7452a;
+  --sk-brand-red: #d9634a;
+  --sk-kai: 'SK Kai', 'Kaiti SC', 'KaiTi', 'STKaiti', 'Songti SC', 'Noto Serif CJK SC', serif;
+  --sk-on-red: #fffdf8;
+  --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-warm-13: #fdf8ee;
+  --sk-x-veil-97: rgba(251, 246, 234, .97);
+}
+
+/* 手动深色：0,2,0 压过 @media 的 0,1,0 */
+.tabs.sk-tb-dark {
+  --ink: #e8e0d2;
+  --ink2: #9a8d7e;
+  --ink3-text: #8e8577;
+  --red: #e07a5f;
+  --sk-brand-red: #e07a5f;
+  --sk-kai: 'SK Kai', 'Kaiti SC', 'KaiTi', 'STKaiti', 'Songti SC', 'Noto Serif CJK SC', serif;
+  --sk-on-red: #2a211c;
+  --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-warm-13: #cfc6b6;
+  --sk-x-veil-97: rgba(30, 27, 22, .97);
+}
+
+/* ⚠️ 底栏自持变量表必须在这里引入 —— 缺这一行，底栏内所有 var() 全部解析失败：
+      · .tabs 的 background 被丢弃 → 整条毛玻璃底栏**变透明**（看起来就是「导航栏消失了」）
+      · .tab 的 color 被丢弃 → 文字色回退成继承值
+      · .tb-badge 的 border / color 被丢弃 → 角标失去红底白字
+   custom-tab-bar 是独立于 page 节点的组件实例，app.wxss 里 `page{--xxx}`
+   的令牌到不了它（page 元素上的自定义属性只沿自己的后代树继承），
+   所以必须由 tokens.wxss 在这棵子树里重新声明一遍。
+   tokens.wxss 由 tools/_gen-theme-carriers.py 从 styles/sk-theme.wxss 真值派生。 */
+
+
+/* ═══ 底部导航（手绘线稿图标 + 淡入换色/微缩放动效）═══
+   图标：内联 SVG（22×22 视口、1.7 描边、圆头线帽）→ 与页面手账墨线语言一致
+   换色：灰/墨两层叠加，选中时 opacity 交叉淡入（SVG 内部颜色无法 transition，用双层实现）
+   动效：仅 opacity 与 transform（合成层，无重排）；带 prefers-reduced-motion 降级
+*/
+.tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  background: var(--sk-x-veil-97);
+  border-top: 1.5px dashed rgba(58, 52, 44, .3);
+  height: calc(59px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-sizing: border-box;
+}
+
+.tab {
+  flex: 1;
+  display: block;
+  text-align: center;
+  padding-top: 9px;
+  box-sizing: border-box;
+  font-size: 9.5px;
+  font-weight: 800;
+  /* 未选中：三级正文（4.70:1 on paper ✓）—— 原为写死 #bcb2a2（1.94:1） */
+  color: var(--ink3-text);
+  font-family: var(--sk-kai);
+  letter-spacing: 1px;
+  transition: color .18s ease;
+  position: relative;
+}
+
+/* 图标容器：22×22 固定盒（块级 + 自动居中，间距物理固定） */
+.tab .ti {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto;
+  transition: transform .24s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.tab .ic-off,
+.tab .ic-on {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transition: opacity .22s ease;
+}
+
+.tab .ic-on {
+  opacity: 0;
+}
+
+/* 选中：墨色线稿淡入 + 图标微放大上浮（像被按起来的手账贴纸） */
+.tab.on .ic-on {
+  opacity: 1;
+}
+
+.tab.on .ic-off {
+  opacity: 0;
+}
+
+.tab.on .ti {
+  transform: translateY(-1px) scale(1.14);
+}
+
+/* 文字：块级 + 与图标固定 4px 间距，行高 1 消除行盒留白 */
+.tab .tl {
+  display: block;
+  margin-top: 4px;
+  line-height: 1;
+}
+
+/* 高亮 tab（如「我的」）：次要正文（5.15:1） */
+.tab--h {
+  color: var(--ink2);
+}
+
+/* 选中：主墨色（11.40:1） */
+.tab.on {
+  color: var(--ink);
+}
+
+/* 角标：真实待办数（红底白字，右上角；>99 折叠为 99+） */
+.tb-badge {
+  position: absolute;
+  right: -9px;
+  top: -6px;
+  min-width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  background: var(--red, #d9634a);
+  border: 1.5px solid var(--sk-warm-13);
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: var(--sk-on-red);
+  line-height: 1;
+  font-family: var(--sk-sans);
+  letter-spacing: 0;
+}
+
+/* 选中下的手绘红色短划线 */
+.tab.on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 18px;
+  height: 2.5px;
+  margin-left: -9px;
+  background: var(--sk-brand-red);
+  border-radius: 3px;
+  transform: rotate(-1.5deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab .ti,
+  .tab .ic-off,
+  .tab .ic-on {
+    transition: none;
+  }
+}
+
+.tab .ti-0 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAD/klEQVR4nO2ZTW7bRhTH34jRznZ9g6oniH0CSWiyKIo68bIoaiknsH2CMieofALLLoou/VEUXcSF5BPYOUHVG7i2d/qY/B7FOBRFcYYBFSSAfwA9j6OZN38N37zhyEa+MB4FL5vSBff++n1jPBodijE3QRDsN7//6Zrq0ihd8MWfv3XF2hYm3s3Rsx9+bkuJlC74zflxH6d1TLEil8+3dhpSIvgul0fBKfDthrh8SfF1sLJy1Gxu32AvpKjgXu9kfXx/38L8j3g/pcwF3/lEYq09wUSBvQ7W1pp5omfaG7OdJyISe3vbo90Gt872ilPwP+fHe1bkV8wpHqI1tVFIXkqbEwuI2f92a6eDuRDa5BM5vrvri8hTrikZont//1Ebj8d1Y23NWrtBFVrMtTVmQD6+bH7340BiIp8psfA2WF1tJH1m4RSsRAOkRCPq9fMXrTASOhweUtWQfPpBtfpKhb85Owr5Mr9Q9x4vsYqXYCUtmo77zJ5FeYdbf4zZ4ynQ8SHMvMUqjOuPih7d3u5V2HYZ8ClVbcmAzy4p1HmdIosun72dWLv+ZG2t4ytWoV9x5hbilDNiNUwvNF2AxHYoIi+4HmBg5wLLgn7FiGP2X8wpVv43RkLX4NGXtBIy4lfcRhDT32hMSwEKC744P+5RNCQGB94zFYmefTL9Z1s7TUpvDJc3c7NLGDDgS0pvkjuhUnSW6esPM9S2IoeYEcTsZjpmXcQxfYUZgYBXPKGueEL7D8TOdjFrksSYA90y0/mT2TUUhSGsLEXE+3web+k6dpJBEAQHyUmZGfDi7OhKZnefB+i4ORqPO3SocyuW1OV6sVlEKiyi7MJEXWFnMRN29PtAytEMOP38BEchMZmQfmxNEhAGnU8REth7VD3AWIOgUuksDAkXn92ic5GR1k6Z5W1Kb5jdHkVDYpaa1pRU/An2R28c2IXXAeMVI2OWbwi2kBg/wF4IMbpLwIYiss4VUXR2lcKClfRMxZwGQfA6HdNxzGrbhiRgYO8nk4R+/ujr5eT+fhexN9xuMmMtyiz6MqUhWfADC3+vDLNdWVk5WMrrpYpNHmvouE+hcaiz581cv4zjVh70d5MWq5Azo/ypMT0aDrs4qlO9EMsCe1KttjVm0/kcZ96iGSefLLEwd6xR4ZPhsMEpooaYDarQYa85nQwq1WpfhUpM5DNx3IqgrY9op+CMBTYnNo0uNApJL8AkWaIR41yItMmHdKRvUSeYilPsTHvHDyNzoh3tFadgRUVw0q1VVle7eWKV5MZiiVvXxqCiJ3d3bU7gA5dYBd/lUlRwUfBdLo+CU+C7XIj3LouuhYn3L+BfBprSeHcIBXi3CPNS28dQuuBl8yh42bwD8qh0SwOj3UMAAAAASUVORK5CYII='); }
+.tab .ti-0 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAD9UlEQVR4nO2ZbU4TQRjHn9kufMFEbmD9DloTagxoWE+gnIB6AvAELiewnIByAvEEbKMQIySUl+/WG9QEvsB2H//P7grb7XZnhrQGEn7JpDOb6cyvM8+8LCi6ZzwIT5qxCy/WazWicEsx9Vi5H/cPOh08HhtjF16qz7eYeRVZUkpt7x2cNmiMjF14cWEuIKJlJKG9f3jm0Rh5EL4Twm9ezr9nVk/cGWc7CDo9PBqJrbDn1WbDi2hVKf797efpDh6VohUW2X7EX5CV2p3pGfdtmXS2fsVRK2USInt5Ee4SUw1FbX1BK7y08GydKfqMbIKBdLK1EZVtaXlZQZHzce/wpInsSLTC0vDVRRgw03MUEwqkvVe16lUULXMUVVGhRjHcUY7TnXKcdvCj06UUaXNIVtHx1IzrZdssQissSAdD0kQbiE8/Fg3DLUY1KgEdBVOu+0HEEec+EX1CijGVFdCOGXlpmT50xBFHTRSNcZSzjjZwECZhhjaMZQVjYUGkL8/Ddcj20OVzZm5QMW0kYRlpCJyALWJ1DOnZ6Udu01RWUEjWDC3EGPWVVMXPL7R4AXLfJ+J3lAE/WrvAirAWlpi9DMNfyKaoP4qUr+s8+ZHsQ/wxpUy77lOJabLAWnhpYW6X4U0pNiOVSN/MDDoP9g7P3iJrjEIypmB0v+4fnr5HxhjsEAFlYtt2lK2EF+vzDWLeQjZBuS/yMasjienwCNkEpT7sH5y2yJABYWlMUX8NUlXK4DhqU45MjI5Pmf0T+/DA901BO4yPf8T7uRzpUcRrKN+gVJepspkdlIEOF+tzR5Q5fQbAaGJkmsgtIwltdOTRLYBwQNftJLsL2j5CoYDBsBsUHmgox50UTkICJ9FgSOAW1fwfIYFb3jrK1+CA6SIkmiNDQsedW3Q6Cra1HUzXCjLG5PfxiW5rAqYzoOv4kwZuf3CANsLBIwushfOjjGO5h1jzvx+cbKI4ktf1Z2tYGz6O51kUY2xHV7AWFgpGCqgdrPaNfExLzCoOPzN+K2WwmZksVsLp9XINd9oeRuoFRmwVj4dAowEBxleoAMzINmbmCHdpuV5uTuR6GctmXmtkhPCBYn6kyxn6XsHrVhlGwnnZlA0sGD+N6RZlFuII2ojZhsQsFq5Pmf0cFsbSWuEiWVXwWhOL9/se9ukqatQohjuo3J2uVAIRpRRpM/u6FWMorRXOL7Ai2Tyy0PBB+QWYpUhawkW3ELXC6ZH5BVkj2Wx9HOkrcqQjW0heWldf0AoLIhFFqjr1yGmVyQqIz4Bu4rmNOPeohFj6PGo4Dnd1soKRsA22wrY8CN874fv3LwPZ0uI/nAC8SZRtbbdh7MKT5kF40vwFM6V6SwkfA8MAAAAASUVORK5CYII='); }
+
+.tab .ti-1 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADGElEQVR4nO2YTW7aQBiGv7FDVqDQE4TcgNwAVLKoqoSwrKoAOQFwAuAEoSfgT1WXgaCqixDBDUJOEDhBqciqgKevjVHxH7apDYnKI43mxR7PvDP+ZjwDozfG3rDf/B+G7zvNGJOkG2JsKIZC1/F4aozLtvR6t+H5ZFIlziNcEApn51d9cslGhrvt+iPMRiHlCgrvL9IVSFse7hp5TnQDSTA9SCQzp1CuQHvu6d410O4Cznn5LJkpkQPu2/USY6wIqZC4SLtu3/UDMq/acLfTvISrHGSEFskPhoTEGSvbxTVDMkWeINJkUuREefzcGjBUEUKhstVExn1z8NpvkV0i7YIWwiWF3ICpYTUMZMMLOP0igdWIqI8RHzPOe9ALGKtzoho5AI1lUW8GUgEhEMe1MGSMJJ5FgSPoBYylEudXLSgNKG8Eo/uMLEIyMCseBqLxD5+GpIL7QyI6RkL7G0+6EUYxQiq9H98i89/TAf01PcT9E+QaGJIGOXaxuP+EVECBa6yzNVoB62mWE1UhR2IgEFvtzDoUU9Npn9BZm3oVYBjFtBguKF+xlVcuiuJp/OPnAaTv9L5/jc7n80dIBTlk9KuGrWGzXvoJwo0jU9jIsEAUoy0iYWKTykaGd8nesN9sZPjNTbq9YRt8MYy9Rg4Xw5AGOPYaYjBYt9pt2eG5Yd1+wIo2nrtE7hrPDWN0a9jxZCDX8YTnoshd47lh9XtfIqIkkhlPaCivb8gpnhv2m71hJSRmsyqp/0u4YIiKyvo9sB7PDTucdJbo69Pzz4bxV9S71TXV4bJmheZYpEd/2nFkWD3GPEMqmD2Eo0xe4jwM6YqDw8PauuOUYbACgRN9eYNhmW67McadI0iZPkYljtx3NG8Ph99EMm0YFIZkAHFaQZzmIJe00NuCvrde8tBpFjnnJVrC2Bcc8/NQGkwNq7E0gDxG2gUjzJ3o6txZYmpYZrF8zfsocYSf2wOhIB6IMauTuqVhGXWka2T9GfaaNkY2azayS9YaXiIbn728REmSYuQHgtA/CAYH64wucWT4NbE37Dd7w37zByV4/jyjJe4cAAAAAElFTkSuQmCC'); }
+.tab .ti-1 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADMElEQVR4nO2YXU7bQBSF73XcvIBEugLCO0FGSqoqUMmsAFhBwwoIKyCsALoCwgoKK6illqhqIpGWvBNW0CDRFxr79oxj08RxfpzGAdR80sgnjmd8xr53PDNML4y54bj5PwxvZldNh+mYhJvJxcSeZdVbOD0S0zRSD/f2KbGkNaGDL7WGRRGZyHA+t3pFQgYkGtAOLms/TiBHspFdKwo5x5CqYr1SbaxDRWIyw9lVwcHnqFJrlGgMUK9ERIcoLqgX+f6RKyhwY8HB53kZfvcms+M4si/MaRJJUxwwN1mkyej8qLjGNeGoBPn9yz4UkSJ+zgxmPnm1kDgalMgDDeezmY9EsgP5BPB5pXa9C9FHqGEVBrYjMOzDd8RSTjBb4kjLIfqEky54Imd4nWUaA4RVAW/sPaSLRrTFGqdsERN/FohkiTwSGu9+/nZ9DtlDqOF8LnNDj/HKd0k9YVhf603yQPI0iWgZRTFp0t2iXpo8zLdG+qFt1x9NI64r1esVqB4YpQcTsftw3/4J2YF5DxXL1AU6VECHTiFvk7pudndmGB1TbYtUZ4e364IO9fnrO+F+xbpeObG+XqnW0fP4yecMg6R9BemiIWSCo8ZIw2G9jBOEjeDgMpFhJJpJMwQJaJHHRIafkrnhuJnI8ItLurnhEcRieDO3tu+Ik4LsQ2OtpS9oZ4NmW6OYumE0WKK/84EB8AVmWzsQkUH7goPLVAxv5DLl7hlXGMz0/bLaMCAjM3XDne+9XSKSbQpBmWWhYvBG4zJ1w3EzN+yGBLVP/X2JscGEnNRkPzAHDjJ1w+Mk3TCC7QX5Z8PJRf1195iKBks0clgbSM+yKEhwtTOWYW8ZcwPpElbJ23JKQUYCy6nysOVU38PS9ZXg9X2GFVjitzBsLUGqC6zLWmMLMnZ63x7f4eOTguiBUfrAZt8Jkmof0oPPsXI+CPZ2msCsMloiH6YP2CwsQvUQatiLpTrkMspTcIvcMbpzxyfUsMIdvsS2/NCYHWrTJmEOWqkPNKzoPGm7DNPbNBP4AhvkhbAn6zPUsI8y3r5vG8hgk2JAI7L0Rb0+zKjPWIafE3PDcTM3HDd/AENb3zz8+Z0mAAAAAElFTkSuQmCC'); }
+
+.tab .ti-2 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAACUUlEQVR4nO2YTW7aQBiG3xnIMio3CDcIOUGDRBdV1dIuoyqlvQE9QcgJqt7AJKqyDARVXTSVuUHgBhwhVbLD9vQdByLH8vgnqm2Q/Egjf2N/Mo9nvhmJEdgyKuG8qYTzJpXw78n5oVDqhOEh8kCpGaQ87bw9HrEXS6Lwn6uzvgK+MSwCq/Pu0xdejQg2I/bPHy3XdW8YFocQH+JGOlb4enJucbp6DH2UUqecuikCsFRsXh4QYqg4SsiAVKqlFAY0ecGu/pFZp9s7YBRJvPB4eEOJFkNmiu/88j6jJ1xfndHxAf1Br7q9ATISLjuWhdHL+ECTRiZNThKrRW0z9KmEg6TJSaIS1phkTDncYd7z5fsMY5FSjh3Pa5QqrGXZueStdEgcwcMFI5/ChcPbVBJCyq/K8x7zCxe27cuGe3dnAeiymVH4CyksvmBUakkgIxux6LKwEcL2r4umWi73GMYidnfnzv19q1Th8IglcIuaPIbrTRj7FC88Hg6EECe8lYrydwmWg7tcTgHssSUxV0L0gzNSuDAyEi6hSjhImpwkShde1bDNW01Es6jt7LTbr48WIKULp9kl1rkg5QuHBKKo1WoH7TcfZwwRzi9cGESXheM4TURQr9cX63LQbIRwFiphjUkmTU4S/1NYL4p9NmaKIQ9SPiMEcxQvPs8VDv9Deb7w06OqWyZbbCPGj3jAFCv4zNINGfD0yZJSAwANNs2cwi1eI+H7zWzdYaAmPF25Yii7IInCGr0o9LQJ4CW7eTCn7ICyxpFdQ4ftohLOm0o4b/4BfIbNS84eT5kAAAAASUVORK5CYII='); }
+.tab .ti-2 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAACn0lEQVR4nO2YQW7TQBSG/2dHbFjQG7QHSKkrNQi1IMIJgCULBNygnAD3BIgbuCuWFHGARkKtEEFqquYAOQJIXVV2Hv9ECQqjGXsixSSV/EnTvMl7ev1qP7uJBbeMRrhuGuG6CRJ+tNfuKvCeq4s6EAxikaNvP65OuCulUvhg7/6hYvyBYe2ISHbWv3rL0ItwednvJAk0v2D434gjeVF2pEuFDzrbmaq+ZjjjKAJ6mGMMnPJlAo/QsahmWABFlCg0ZXQPBo7HeX+4y8hJqfB+p33BjglDU/mRjQ4Z/cP+Xlv5MuPo/OcwxYLYY8ceXi9vwhAiE1JThbmo588Ue3i9vAlDiExITRWN8BSnTEhNFWsh/PjB9vNirDsMy5HWl0jzjZUKT2U/cx9EjOhlgfEnhhPYw+vlTRhcMrBw1di3qSoE0bv5evbwenkTBpcMLFw13W6ycXNdZPxn8AylyG+IZpHiZKUjgQVZi4tuEdZCuPsw2SqKYpNhKfHd+DK/zpOVCttHrAyB/JIoejUeF1+5ncAeXi9vwuCSgYWrhu+l4Ad+riBWf5fgONzkeQ/AJlcpIrgUxeH8GWEPr5c3YXDJwCKkpgp7hNjD6+VNGEJkQmqqaISnOGVcNZMZLopTqG7BhcjoThw/7X0fjEBWLsz3UlTfJSa1ICsXtgWcSGv3vD8YMIJdzx5eL2/C4JKBha/GjEWe51tw0Gq1RrNxMKyF8CI0wlOcMiE1VSxN+KDTHqhihyHvRHLM515vYLEMYfsbCnt4vbwJw/yjKvOpij8yPqo64fYvhWoPU/hHmXyGBVBIwt+RKnSDW/bA5Vl/mDB0Uip86x4GGuzTVSc8Q86xm6dS2DC9KFIAT7iWjhmDSCQtO7IzgoTXiUa4bhrhuvkDOIcpS4FuCh8AAAAASUVORK5CYII='); }
+
+.tab .ti-3 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAC2klEQVR4nO2XTW7aQBiGZ3CoukgER6AHaHF33RUUsqgqAllWLQROkOQEcU4QuuyKP1VdYoKiLkIEN6hpL8ARqNhUBTN9xzWOjf+qgk3T+JE+fe/49/WMv7GHkntGZDhoIsNBExkOmv/P8ODzpxSb/UwzGhPRDAzKFgqNPxplX70ZEw9cDQ8GnaQ6nXYgMyRcZGFvr5rNHk2gbTgaHlx/FFVVHUAmEdtgIghCNvv6rQJtwdFwv9v6ij1PIbcHI99yhfIzKAs2w7dXrVNGyCXkHZReC7u779yGaV30168OWUQYwNzZ/mG5BmmAbVb6Vy0ZqYBYZYxhOnIapnW46bUzlDFuNkXsdHOH5SKyAUVY6HebX9CjIiTf+wND8xjKgFIq7edLF5Brc9trnzPGJGLGfE/GlFzh+DmUAUVYQA8zJB32AYe8gEgjzAyFeLzqNwW5wadKdTarQ2aIlRFMDtErJ9Aa6GGLR0uDYzaMp784KBxL/V67hoZxEZ0JLlzN5Usy9B+DaxVxrTpkEmGwvNdNtylhFM+xSeOvDBOgvWsLJuOMBJpmGpg3z/wKUi+sS8gKMcPIdxajxYN8aUjAxgxz9Js2iL0oPQtSn9c7kClipYuHrZgfdqOGl2hTHyMSzk6gaYAb2QrSsbDQq5QSaXXK4gRimKP3WoO4FCQycSssjEbFbTQCM7wERVTDgSeQZiYIThJxB6XvUaSnUK4EbpjjUZC/wStgLiwvQjHM8ShIW2F5EZrhJUZBArfC8iJ0w+sSGQ6aB2FYQUojsNd/3tw0K4ZHMCwiGzgZlpEKCM4YJzxBDg3r/zhtosMqxARFWNCmJesSyXMVu0lW/ztgzn+JxEEvK0hpxDaxvQ4cR8Paj81cHWJvAs3wwadc2BEyTj9IjoY5/FM7n05lHPASzTDx/JTDjzfa+ms+F9liIaIZGDQWU4SdHcVvnehr+F8jMhw0keGgiQwHzb0z/At6PsE8g2LuWAAAAABJRU5ErkJggg=='); }
+.tab .ti-3 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADC0lEQVR4nO2YQU7bQBSG/xdTVKmV4Ah0n4ArhQpBq6YngO67CCconIDhBNBlV9ATEBZdN1JLVDWRMCQH4AggUamCONN/ksZ4sJ0gJQ4F+ZOsec+K5/2emffGE8EDIxOcNpngtMkEp83jE1xacueutL8AX7t008MRb1qck+pP7wwDSBRcKrmz15ftA00TE0Uq08+d9WrVO6cTIVbw8qLriva/aehZuhNHIOdanHe1uufRtUgQXDiF1gWa94dIs1ZvztOyiAheKc5vaHR2aIaQr5ymD0nTNCpm+V1d+nuAXqMbIMhtHjVOd2kGRAQvFwsVPrhK00bkjJnxPm6aRuF1MV/qiOxxRucQQQ5rjeYajYCo4MX8MTRcmtSIP1rjKc0wqtZobbMdmeVifouNQggrpsCr1VsvaQUILwt2otl04eL/DNFL7GCBbgAfqj6ZmlofVoKSMKXyut3eY6ASQlDsCe9VOWAf6Xbh4DDcDZZjCAsm23xAcdR3w50Y+DLnuRzWv/9qVujemTevCmudDig2UoF6sYp5BWCLVxfeszRajoEPaDZ9up2AdNcaaySgZ+gGiMj+k2fO5rCENIl1/dvf0VqXYSEXOSbbj0arCsL4CuMQbDBBmc37FL2KMEMS0tR1wD+IJpYcsvqUwy/L+ArjEtynV/q0ovAZ2Cj+fpttAPvbYqNgIRdcUup2yTLw9wrjFmwwoyZo7+uEhKSJ5MSaKifORlqC+yQlJBvevpVYgk8sUxu0EmF8hTQFG5IS8gY7sQbB+AppCzYkJmRMYg2C8RUmIbjPTUKazuMTaxCMrzBJwaPC+AqZ4BRhfIVHLXhlMe/p/mZwh7o5bsKCzSZzVG+5NAMigq0PeH4j8JjygtbE4EZ0zB3Hpcnw8uWo3iwjhPCy6JWl8BFp8Cl2nHB0zcgq/ONORySDtSzuibjlYIgVbD5soP0ql8YM7gW5gDiluA+kWMGG3lbbrtB8y2uCDN7KEwX3Mecvv+O7fifdv6qcnHhOzvGGnROHCv7fyASnTSY4bTLBafPgBP8FS/emPPihvicAAAAASUVORK5CYII='); }
+
+.tab .ti-4 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAEwUlEQVR4nO2WUVLbVhSGz7UgTwF7B3FWgLMC5BYeOp1g89jpBMwKcFcQsoKaFWDIdPpom0ynD9BaWQH2CiA7MDhPGPn2u7JUZFmyBdgPTPLNHM655urq17nnXEnJM+O74EXz7Qpu//VHQbtuVkTntMoU+EmUHnb421OWdV38+Vfip/Mkwf+eHpe0KFuLlBnmZTpXSqSpRDs/bO22GD8K1ng4Z58+2krr94S2PA5HK/Vh8+07Rx7IgwS3242c2+83CG2ZD461srJdLG73iFORWrCpUdd1jdi8hNFyLRnVJONOZnnZKf70y5WEaP/9Z344GNhk1JahLouSLD/fo3XHWlraS1vjCpuJXwINwhw2AqFadG1pdbWWNkNmh+5ubqpKVJU7Z/kpoGdZVjGN6JmC/cy2CXNYQJettNMKjWKy7g4GTcI1LCCV6KmCTUao2QvCvAQodbzx9l1F5sD5p491SmKXcIQpj9XV4rREKCyR89OTNs6WgDmKDZgQTSNubO0U8bEoLBa/btuEAV0WKuDnDonp4NYwDxq0mHTkJQpmESPWFgMNZq2u5Kdt1VPwavp20EFNlqEhMcsKm4BtKrNNDUIPrfWHzdLugSyQs9bxgVLqPeEIpbYpvybRGEmCa6jcJ0TtYrMb4DX4Tf8KRVmGguBDBFeJxogXfHpyicuLYUqjMe8IV+HhOhul3TfEsYzE3LRZq8Cwznbv4SdgvSauhBmumPcaP4bCxvDP3QtCDybs/bi1U5cYuIHGeUxrlGgDI4RlJ/nn9KSiRY4IPSzLehM9lycujC5uLS+/jr5uA+YtOJqsuDUnLqR+y2xxg9AjaXFDqFFazCvjE+HhmrjSrAZmnsaNiGm8CTEhER4ImZizSMKC4x5uQsyzE/yQklgEYcGSqiQiDZLUdP68I8IOX257s85p72jr949IRl5nMr9Fm8ngvfEGg0tCj1RNF+1UJsQea2TCLJyXET0W344uHuA/XIMwhxm67FwBP8ajjjUDYq5E5BXGjPgXB3OauBL2PyxWI3sdS6kuQ3G1XlPDYUGLVBmGaSG4jB8jsuYX5uQlAveYhDqusXX7hIYeW/46uuX+FjsS+spKSezHv7/eJWEOQ5k6JFFVojGSBJcR3CD0iOtWg3+TutxnZRYtxFaiYg3R00koMQQ3icaIFWw4Oz1x+Oc6oSE2ywF+jVYJk4S3qPFaUo37zXZBmMNEi3ze3NqxJQY0xeOLaBOOmPGBE2CukxBJIsOct44vyGiB0IOHmzgdAhSWSCTLhjqNsIefGzTaEa4iPnpKdg0KS8SvUUfGG2suov21fyesyD1dSs9OKj2Dwqbinct3rsPMLMMRlIf14sV23AslDV7N3t42wmVAaq+tJcuOnrtRZgo2xIqmEenqWubly8NpGQljsjr8+nWfU6fKMIeNSCnWkEqwwRPtunUZLw9DD3Mkk2nyZvoczbqXTdddl+GwzNCWsNARXa6rpBFrSC3YYDJ01+83uWid4ZPRNNjSyko57Q4ZuPfD8Y4urQ/UI4VrhFK/B0lH1zS45+Px3ohmm7U2/hU2jS+IbOKduDdYWp4kOIyp8bvhMMeCOc0HDz+J4kNIU+NLmUwvbY3OgvWfF98FL5pnJ/g/NXmNS7bV5XYAAAAASUVORK5CYII='); }
+.tab .ti-4 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAEyklEQVR4nO2YYU7jVhDHZ+yQL4tEbtDwHbRZCdoKWmFOsHCChhMsPUHDCQongJ6AcIIYtURtg4RXyXeyN0ik8IXYef2PHcPLi+2YkFRCuz/pkbGVN++feTPzjJneGN8EL5uvV/DOdqViU7AWWFSiQFVwi8hmzx5RLyC732x5Hu68mlcJ3vlh8yOPyFFEB6RUmbJg7mKxurLIbf7TvsKduYCPl/PT1oaI/A3DoTnAoi7GyV+3HZdeCOblx3EqpeHAv5xXqAkWd1dWC4eu6/VwmQvMyYfkKFFwOb313GfGVmPxom277t9elzScHyvlxyBwsJCjFFKH1BpuP8PkERWO8uY4/MwmSgFGZFUJl2O4j8VPi6uF07wRkh16HPjHmIvxLJyJe4rt/TyiZwqWyLIKGrpYRPTzyruCk1eoiUR9GPh1peg9LkPyis4UHEbkIbgjLQ2Y+Y+bVrtKC2B3e/NCKfULzAikR/FdYT8rEJmCd7c2Ggq6acwixcaYoiHIvbnt7MNMhDESkbwdETVghkga3LQ6FZgLZ3d7w1NaelhE+2ktL1XwZHS5X1y1y1lb9Rokpx/9wIsLEaJSo8wYU/z8/eZBMFKXMGNOmredGi2Rna2NGuEwwgixLT788992HeYEiYJ3tjdOSdEnmGC50Y0JC3wQdOMoQ9lZs9U5hjVBiuDNexp3hqxCQ8GcK6Wq8OLB+QfcSiQU8+A3EIQK/F3A3xFuT7GztVmH4I8wCQt3m632OqwJGGMC6buk/DuYEcxHmHhBCWAbFT5CrIxCMQsY6TW1roBAVRGoc5gRXPhg9uWpiabzYqGwbh63MYsXPBmsJJ9TE82CS3MuQHCNwkLhq+Zt+wB2Ktp2ZxYwfCp8hCQV3pQYTKhRKCICzqe+s0ywvsJHzNSPmxKDCTV6S4JfkhLLQBecKyXMAkkruvB7zOdoVR769NGsPh22tkFwTqzKlqJfzWISohPPv4cZkqvozEpNa2toQfdoQWUC8mjIpA5N5zHy45T2PJ32XAKfVfg8hxmRp60J2JYuEX2HAefJB4dW9U/gu6f4gwcZ6zMuYY7eQ0AFh8sxLjWSu4rh8wvSsUwGyYK1o1mit7Jqr5tbLls8fPBdpT1l5UGim/TwH/obBPfxLmDhM5yex7AmSBRsFh44wa+tkYEsgry80KIyA75CvldNsQJ2tUZad0oqOCFRsAAHLhHtYeBLyVGOkRwdRf+npQjnKwv//6XluBTb0A/unqJLdI0AOZRAquBIBDVgRsx4wImReaSRJlIHKXiHFKzADEnqDjGpggU9ygKKKvVJa16envieSY2uwBipSI6ahbUo0ZHv4HddbFpB6jBGJlFfDlzk5xrFID2KNt7YJBwoeZCcfQz8Sz0N4LRPbDtm3zWZKVhIEi2FiCI5xYuUs6yI6EhU8SLlE+YeY24Jt8bkEyvkEiyIaCb/Qk8PAYv3FOHlnsX1Fcu6NqMu0RyORntqpA6wmDMpFPORBooK1TxiBfjIzzhCdZh7GIvgGjt0kHeHhBcJjpHWhZZXo/mFX6N11dJaVxZzCY4JT0SlHArfSkbPHhl8wWp1m9lNOsHy8irBOpLjlvJLyOUSjvUKbsnx6iF3eyMu9PLm6CwWJvj/4pvgZfPmBP8HxO6WS+eXNJ8AAAAASUVORK5CYII='); }
+
+</style></head><body><div class="tabs "><div class="tab on"><div class="ti ti-0"><div class="ic-off"></div><div class="ic-on"></div></div><text class="tl">今日</text></div><div class="tab"><div class="ti ti-1"><div class="ic-off"></div><div class="ic-on"></div></div><text class="tl">课表</text></div><div class="tab"><div class="ti ti-2"><div class="ic-off"></div><div class="ic-on"></div></div><text class="tl">作业</text></div><div class="tab"><div class="ti ti-3"><div class="ic-off"></div><div class="ic-on"></div></div><text class="tl">通知</text></div><div class="tab"><div class="ti ti-4"><div class="ic-off"></div><div class="ic-on"></div></div><text class="tl">我</text></div></div><script>
+window.addEventListener('load',function(){
+  var out=[];
+  var tabs=document.querySelectorAll('.tab');
+  out.push('count='+tabs.length);
+  var c=document.querySelector('.tabs').getBoundingClientRect();
+  out.push('tabs rect w='+c.width+' h='+c.height+' left='+c.left);
+  tabs.forEach(function(t,i){var r=t.getBoundingClientRect();
+    out.push(i+' x='+r.left.toFixed(1)+' w='+r.width.toFixed(1)+' display='+getComputedStyle(t).display+' flex='+getComputedStyle(t).flex);});
+  var bg=getComputedStyle(document.querySelector('.tabs')).backgroundColor;
+  out.push('tabs bg='+bg);
+  document.title='RESULT';
+  var pre=document.createElement('pre');pre.id='probe';pre.textContent=out.join('\n');
+  document.body.appendChild(pre);
+});
+</script></body></html>

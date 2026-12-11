@@ -1,0 +1,235 @@
+.page-t {
+  font-size: 27px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+/* ── 订阅统计摘要条 ── */
+.sub-sum {
+  margin-top: 18px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--sk-warm-3);
+  border: 1.5px dashed var(--sk-x-line-ink-22);
+  border-radius: 10px;
+}
+
+.sub-sum-l {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.sub-sum-n {
+  font-family: var(--sk-kai);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--sk-green-text);
+}
+
+.sub-sum-t {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+
+.sub-sum-act {
+  min-height: 32px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid var(--sk-x-line-ink-26);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  transition: transform .12s var(--ease), opacity .12s;
+}
+
+.sub-sum-act--h {
+  transform: scale(.95);
+  opacity: .84;
+}
+
+/* ── 订阅列表卡片 ── */
+.subs {
+  position: relative;
+  margin-top: 14px;
+  padding: 8px 16px 4px;
+}
+
+.subs-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -29px;
+  width: 58px;
+  height: 18px;
+}
+
+.sub-row--h {
+  opacity: .82;
+}
+
+.sub-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--sk-line-strong);
+  transition: background .2s ease, transform .2s var(--spring);
+}
+
+.sub-dot.on {
+  background: var(--green);
+  transform: scale(1.12);
+}
+
+.sub-b {
+  flex: 1;
+  min-width: 0;
+}
+
+.sub-n {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.sub-s {
+  font-size: 10.5px;
+  color: var(--ink3-text);
+  font-weight: 700;
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+.switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sk-x-line-ink-30);
+  background: var(--sk-x-fill-ink-10);
+  position: relative;
+  flex-shrink: 0;
+  transition: background .18s, border-color .18s;
+}
+
+.switch .knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-35);
+  transition: transform .18s var(--spring), border-color .18s;
+  box-sizing: border-box;
+}
+
+.switch.on {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.switch.on .knob {
+  transform: translateX(21px);
+  border-color: var(--green);
+}
+
+.on-ai-row {
+  background: var(--sk-wash-warm);
+  box-shadow: inset 3px 0 0 var(--sk-yellow-text);
+}
+
+.sk-empty .s {
+  font-size: 10.5px;
+}
+
+/* ── 错误态 ── */
+.err-card {
+  margin-top: 18px;
+  padding: 18px 16px 20px;
+  border-style: dashed;
+  text-align: center;
+}
+
+.er-t {
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.er-s {
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  line-height: 1.6;
+  margin-top: 4px;
+}
+
+.er-b {
+  margin: 12px auto 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.er-h {
+  margin-top: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+/* ── 骨架屏 ── */
+.pe-skel {
+  margin-top: 18px;
+}
+
+.pe-skel-bar {
+  height: 46px;
+  border-radius: 10px;
+  background: var(--sk-x-fill-10);
+  animation: pePulse 1.4s ease-in-out infinite;
+}
+
+.pe-skel-row {
+  height: 58px;
+  border-radius: 10px;
+  margin-top: 10px;
+  background: var(--sk-x-fill-10);
+  animation: pePulse 1.4s ease-in-out infinite;
+}
+
+.pe-skel-row:nth-child(3) { animation-delay: .1s; }
+.pe-skel-row:nth-child(4) { animation-delay: .2s; }
+.pe-skel-row:nth-child(5) { animation-delay: .3s; }
+
+@keyframes pePulse {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+
+.sk-footbar .sk-btn {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pe-skel-bar,
+  .pe-skel-row {
+    animation: none;
+  }
+
+  .sub-dot,
+  .switch,
+  .switch .knob {
+    transition: none;
+  }
+}

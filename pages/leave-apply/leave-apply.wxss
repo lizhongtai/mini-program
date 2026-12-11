@@ -1,0 +1,47 @@
+.page-t { font-size: 27px; display: flex; align-items: baseline; flex-wrap: wrap; }
+.lesson-card { margin-top: 18px; padding: 20px 16px 15px; transform: rotate(-.4deg); }
+.lc-tape { top: -10px; left: 50%; margin-left: -29px; width: 58px; height: 18px; }
+.lc-n { font-family: var(--sk-kai); font-size: 19px; font-weight: 900; line-height: 1.3; }
+.lc-row { font-size: 10.5px; color: var(--ink2); font-weight: 700; margin-top: 6px; line-height: 1.5; }
+.err {
+  margin-top: 16px; padding: 10px 12px; background: var(--sk-red-face);
+  border: 1.5px solid var(--sk-red-line-light); border-radius: 6px;
+  font-size: 10.5px; font-weight: 800; color: var(--sk-on-red-face);
+}
+
+.la-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.la-chip {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  background: var(--sk-warm-3);
+  border: 1.5px dashed var(--sk-line-strong);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink2);
+  box-sizing: border-box;
+  transition: transform .14s var(--spring), background .14s, color .14s;
+}
+
+.la-chip.on {
+  background: var(--ink);
+  border-style: solid;
+  border-color: var(--ink);
+  color: var(--sk-on-ink);
+}
+
+.la-chip--h {
+  transform: scale(.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .la-chip { transition: none; }
+}

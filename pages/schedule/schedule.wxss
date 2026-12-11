@@ -1,0 +1,1120 @@
+.head {
+  position: relative;
+}
+
+.head-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.head-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 28px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.head-corner {
+  flex: 0 0 auto;
+}
+
+.days-wrap {
+  margin-top: 16px;
+}
+
+/* ═══ 一周便签墙（B 案）═══
+   七张微转的便签，隔张换一档暖色、反转 1.1°，像随手贴的一列。
+   上排星期、中间日期、底行节数；今天把星期位改写成「今」。 */
+.days {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 2px 0 4px;
+  will-change: transform, opacity;
+}
+
+.days--next {
+  animation: weekSlideNext .34s cubic-bezier(.22, 1.18, .36, 1) backwards;
+}
+
+.days--prev {
+  animation: weekSlidePrev .34s cubic-bezier(.22, 1.18, .36, 1) backwards;
+}
+
+.days--today {
+  animation: weekPopToday .32s cubic-bezier(.22, 1.2, .36, 1) backwards;
+}
+
+@keyframes weekSlideNext {
+  from { opacity: .65; transform: translateX(40px) scale(.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes weekSlidePrev {
+  from { opacity: .65; transform: translateX(-40px) scale(.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes weekPopToday {
+  from { opacity: .7; transform: translateY(-6px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.day {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--sk-warm-3);
+  box-shadow: 1.5px 2.5px 0 var(--sk-x-shadow-18);
+  transform: rotate(-1.2deg);
+  transition: transform .18s var(--ease), opacity .16s, box-shadow .18s;
+  box-sizing: border-box;
+}
+
+.day:nth-child(even) {
+  background: var(--sk-warm-2);
+  transform: rotate(1.1deg);
+}
+
+.day.on {
+  z-index: 1;
+  background: var(--sk-red-face);
+  box-shadow: 2px 3px 0 var(--sk-x-red-40);
+  transform: rotate(-2deg) translateY(-2px);
+}
+
+/* 选中那张粘一小段和纸胶带：与便签、空态卡上的胶带同一套竖纹 */
+.day.on::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 20px;
+  height: 7px;
+  background: repeating-linear-gradient(90deg,
+      var(--sk-tape-face) 0 5px,
+      var(--sk-tape-face-2) 5px 10px);
+  box-shadow: 0 1px 2px var(--sk-tape-shadow);
+  transform: translateX(-50%) rotate(-3deg);
+  z-index: 1;
+}
+
+/* 今天：便签本身再描一圈红线，像用红笔把这张圈出来 —— 只换「今」的字色
+   在七张便签里还是不够醒目，卡片得先被看见。描边是伪元素、画在内侧，
+   不参与排版，七张便签的尺寸和日期线都不受影响；也不动 box-shadow，
+   选中那张的硬投影保持原样。选中今天时线色换 --sk-on-red-face，
+   红纸底上仍看得清。 */
+.day.today::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border: 1.5px solid var(--red);
+  pointer-events: none;
+}
+
+.day.on.today::after {
+  border-color: var(--sk-on-red-face);
+}
+
+.day .dw {
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+}
+
+.day .dn {
+  font-family: var(--sk-sans);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .2px;
+  color: var(--ink);
+}
+
+/* 节数：节奏柱不再写数字，改由便签底行承担。
+   固定 9px 高（空字符串也占位），七张便签的日期才排在同一条线上。
+   9px 低于 --sk-kai 单字重子集能撑住的档位，故走 --sk-sans 真字重。 */
+.day .dc2 {
+  height: 9px;
+  line-height: 9px;
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+  white-space: nowrap;
+}
+
+.day.on .dw,
+.day.on .dn,
+.day.on .dc2 {
+  color: var(--sk-on-red-face);
+}
+
+/* 今天仍占星期位写「今」，但改成红底小印：一排 9px 灰字里只换红色容易被吞掉，
+   给实底才一眼认得出。高度锁死 9px（与节数行同高），七张便签的日期不会错线。
+   红底 --red、字 --sk-on-red 是主题里校验过的实心红底配对
+   （浅 4.78:1、深 5.34:1）；选中那张的红纸底上同样是深红压浅红。
+   必须排在 .day.on 的颜色组之后 —— 同权重下靠后者接管今天的字色。 */
+.day .dw.today {
+  height: 9px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--red);
+  color: var(--sk-on-red);
+  line-height: 9px;
+  letter-spacing: .5px;
+}
+
+/* ═══ 虚线时间轴 ═══ */
+.tl {
+  position: relative;
+  margin-top: 8px;
+}
+
+.tl::before {
+  content: '';
+  position: absolute;
+  left: 68.5px;
+  top: 14px;
+  bottom: 14px;
+  border-left: 2px dashed var(--sk-line);
+}
+
+.tlrow {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  margin-bottom: 11px;
+  position: relative;
+}
+
+.tlrow--h .tc {
+  transform: translateX(3px);
+}
+
+.tlrow .tt {
+  width: 60px;
+  flex-shrink: 0;
+  font-family: var(--sk-kai);
+  font-size: 16.5px;
+  font-weight: 900;
+  text-align: right;
+  padding-top: 16px;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+/* 时间列第二行：结束时间。
+   列宽 60px 与 padding-top 16px 都不动 → 左侧虚线轴（left:68.5px）
+   与卡片圆点（卡片左缘 -8px）位置不变。
+   行高由右侧卡片决定（卡片 ≈68px > 时间列两行 ≈52px），
+   所以加这一行不会推高行距或卡片。 */
+.tlrow .tt .tt-s {
+  display: block;
+  line-height: 1.2;
+}
+
+.tlrow .tt .tt-e {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: .2px;
+  color: var(--ink3-text);   /* 淡墨灰：主行是状态色，次行必须退后一级 */
+  white-space: nowrap;
+}
+
+.tlrow .tc {
+  flex: 1;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  padding: 13px 15px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  position: relative;
+  transition: transform .18s var(--ease);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.tlrow .tcn {
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+.tlrow .tm {
+  font-size: 10px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.tlrow .dot {
+  position: absolute;
+  left: -8px;
+  top: 22px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 3.5px var(--paper);
+  box-sizing: border-box;
+}
+
+/* ═══ 状态印章（朱文双线方章）═══
+   压在卡片右侧留白处的一枚手盖印。四层结构：
+     ① 外框 —— 1.5px 实线（进行中 2px），方章微钝角 2px。
+     ② 内框 —— 里侧再收一道 1px 细线（stp-in），印章的经典双线；这道线是
+        「像印章」与「像圆角标签」的分水岭，且透明度的三档差异本身就是层次。
+     ③ 文字 —— 竖排三字，楷体 900、10px、字距 1.5px。10px 的 CJK 若不撑开
+        字距会糊成一团，1.5px 是这一档字号仍能逐字辨认的下限。
+     ④ 硬影 —— `1px 1px 0`，和全站卡片（2px 3px 0）、日期格（2px 3px 0）
+        同一套硬投影语言，只是小物件用更轻的一档：章因此落在纸上，
+        而不是平贴在屏幕上。
+   尺寸固定 20 × 44px（四档完全一致）—— 层次只靠墨量，不靠体量，
+   否则四枚章会像四个不同组件。
+   绝对定位，所以不参与卡片高度计算；右侧文字另让出 18px（见下），两者不会撞。 */
+.tlrow .tc .stp {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 20px;
+  height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  box-shadow: 1px 1px 0 var(--sk-shadow-weak);
+  box-sizing: border-box;
+  transform: translateY(-50%) rotate(-5deg);
+  pointer-events: none;
+}
+
+/* 内框：绝对定位在 padding box 里，不参与 flex 排版 */
+.tlrow .tc .stp .stp-in {
+  position: absolute;
+  left: 1.5px;
+  right: 1.5px;
+  top: 2px;
+  bottom: 2px;
+  border: 1px solid currentColor;
+  border-radius: 1px;
+  opacity: .38;
+  pointer-events: none;
+}
+
+/* 楷体十号、字重 900：手账里印章的字本来就比正文小一号，靠字重立住 */
+.tlrow .tc .stp .stp-c {
+  font-family: var(--sk-kai);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* ── 四档视觉重量：越"活"的课越重，越"归档"的越淡 ──
+   几何（20×44）、字体、旋转角完全一致，只调描边粗细与整体墨量
+   → 有层次而风格统一。四类颜色只写一次（currentColor 贯穿外框、内框、文字），
+   深色档换掉 --red/--green/--blue/--ink3-text 这四个值即自动跟随。 */
+.tlrow .tc .stp--live {                    /* 进行中：最重，正在发生 */
+  color: var(--red);
+  border-width: 2px;
+  box-shadow: 1px 1px 0 var(--sk-shadow);
+}
+.tlrow .tc .stp--live .stp-in { opacity: .55; }
+
+.tlrow .tc .stp--wait {                    /* 待上课：常规 */
+  color: var(--green);
+  opacity: .96;
+}
+.tlrow .tc .stp--wait .stp-in { opacity: .38; }
+
+.tlrow .tc .stp--done {                    /* 已完成：归档，褪一档墨 */
+  color: var(--blue);
+  opacity: .88;
+}
+.tlrow .tc .stp--done .stp-in { opacity: .3; }
+
+.tlrow .tc .stp--void {                    /* 取消 / 调课 / 请假：作废章 */
+  /* 用 --ink3-text 而不是 --ink3：后者是「弱化图形」档（深色下 #676156），
+     压 10px 字只有约 2.7:1；印章是文字，必须走正文档令牌。 */
+  color: var(--ink3-text);
+  border-style: dashed;
+  box-shadow: none;
+  opacity: .82;
+}
+.tlrow .tc .stp--void .stp-in { display: none; }   /* 虚线外框配细内线会互相打架 */
+
+/* 让位：文字右缘停在印章左侧约 7px 处，长标题/长元信息只在自身宽度内折行，
+   不会钻到印章底下。18px 是「够安全」与「别把文字挤多一行」的折中：
+   再大一点 360pt 下最长的「课名 · 双学员」就会多折一行。 */
+.tlrow .tc .tcn,
+.tlrow .tc .tm {
+  padding-right: 18px;
+}
+
+/* ═══ 当天实时当前时刻朱红虚线 ═══ */
+.tl-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 10px;
+}
+
+.tl-now-t {
+  width: 60px;
+  flex-shrink: 0;
+  text-align: right;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--red);
+  letter-spacing: .2px;
+}
+
+.tl-now-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  flex-shrink: 0;
+  margin-left: -4px;
+  animation: tlNowPulse 2s ease-in-out infinite;
+}
+
+@keyframes tlNowPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+
+.tl-now-line {
+  flex: 1;
+  height: 0;
+  border-top: 1.5px dashed var(--sk-red-line-strong);
+}
+
+/* ═══ 课次卡片丰富排版与逐条滑入动效 ═══ */
+@keyframes tlCardIn {
+  from { opacity: 0; transform: translateY(18px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.tlrow-in {
+  animation: tlCardIn .36s var(--spring) backwards;
+}
+
+.tt-dur {
+  margin-top: 4px;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink3-text);
+}
+
+.tc-spine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4.5px;
+  border-radius: 9px 0 0 9px;
+}
+
+.tlrow .tc {
+  padding: 13px 34px 12px 17px;
+  overflow: visible;
+}
+
+.tc-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tlrow .tcn {
+  font-family: var(--sk-sans);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  padding-right: 0;
+}
+
+.tc-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tc-room,
+.tc-dur {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.tc-room {
+  background: var(--sk-warm-3);
+  border: 1px solid var(--sk-line);
+  color: var(--ink2);
+}
+
+.tc-dur {
+  background: var(--sk-fill-weak);
+  color: var(--ink3-text);
+}
+
+.tc-people {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.tc-avs {
+  display: flex;
+  align-items: center;
+}
+
+.tc-av {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: var(--sk-warm-4);
+  color: var(--ink);
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -5px;
+  box-sizing: border-box;
+}
+
+.tc-av:first-child {
+  margin-left: 0;
+}
+
+.tc-who {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tc-prog {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--sk-line-weak);
+}
+
+.tc-track {
+  position: relative;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--sk-fill-weak);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tc-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+}
+
+.bar--h,
+.ad-chip--h {
+  transform: scale(.94);
+  opacity: .82;
+}
+
+.tc-track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 11px, var(--card) 11px 12px);
+  pointer-events: none;
+}
+
+.tc-pl {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+
+.tc-go {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--red);
+}
+
+.tc-note {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes barGrow {
+  from { transform: scaleY(.12); opacity: .4; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.bar .bi {
+  transform-origin: center bottom;
+  animation: barGrow .42s var(--spring) backwards;
+}
+
+@keyframes dayPop {
+  0% { transform: rotate(-2deg) translateY(0) scale(.92); }
+  60% { transform: rotate(-2.5deg) translateY(-4px) scale(1.05); }
+  100% { transform: rotate(-2deg) translateY(-2px) scale(1); }
+}
+
+.day.on {
+  animation: dayPop .34s var(--spring) backwards;
+}
+
+/* ═══ 本周节奏 · 铅笔排线柱（A 案）═══
+   柱只表达疏密，数字已经搬到便签底行。
+   基线一条实线、柱宽 22px、与便签同样的 5px 栏距 —— 上下两排一一对齐。 */
+.sk-lbl .sm.rhythm-hint {
+  margin-left: auto;
+}
+
+.bars-lbl {
+  margin-top: 12px;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 34px;
+  margin-top: 6px;
+  border-bottom: 1.5px solid var(--sk-line);
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bar .bi {
+  width: 22px;
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  background: repeating-linear-gradient(45deg,
+      transparent 0 2.5px,
+      var(--sk-line-weak) 2.5px 4px);
+  box-sizing: border-box;
+}
+
+.bar.on .bi {
+  background: var(--red);
+}
+
+/* 没课：一道虚线短墩，和「有课柱」共用同一条基线 */
+.bar .bi-zero {
+  border-width: 1.5px;
+  border-style: dashed;
+  border-radius: 2px;
+  background: transparent;
+  opacity: .75;
+}
+
+/* 选中的那天恰好没课：短墩转红虚线，别让选中在节奏里消失 */
+.bar.on .bi-zero {
+  border-color: var(--red);
+  background: transparent;
+  opacity: 1;
+}
+
+.add-wrap {
+  margin-top: 14px;
+}
+
+/* 加课条：一条待写的纸条。44px 高是触控下限，
+   虚线边 + 硬投影 + 微倾，与便签、空态卡同一套纸上语言。 */
+.add-strip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 13px;
+  border: 1.5px dashed var(--sk-line-strong);
+  border-radius: 4px;
+  background: var(--sk-warm-3);
+  box-shadow: 1.5px 2px 0 var(--sk-x-shadow-18);
+  transform: rotate(-.4deg);
+  transition: transform .16s var(--ease), opacity .16s;
+  box-sizing: border-box;
+}
+
+.add-strip--h {
+  transform: rotate(-.4deg) translateY(1.5px);
+  opacity: .82;
+}
+
+.add-plus {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--red);
+}
+
+.add-t {
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: .3px;
+  color: var(--ink);
+}
+
+.add-hint {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+}
+
+.sched-note {
+  margin-top: 14px;
+}
+
+/* ═══ 交互补充 ═══ */
+.day--h {
+  opacity: .82;
+}
+
+/* 当天无课空态 */
+.day-empty {
+  position: relative;
+  margin-top: 10px;
+  padding: 20px 16px;
+  background: var(--card);
+  border: 2px dashed var(--sk-x-line-ink-30);
+  border-radius: 11px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.de-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -30px;
+  width: 60px;
+  height: 18px;
+}
+
+.de-t {
+  display: block;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.de-s {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink2);
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+/* ═══ 排课弹层（支持进退场平滑过渡） ═══ */
+.ad-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 200;
+  background: var(--sk-veil);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease-out;
+}
+
+.ad-mask.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ad-card {
+  position: relative;
+  width: 100%;
+  max-height: 78vh;
+  overflow-y: auto;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 6px 8px 0 var(--sk-shadow);
+  padding: 26px 18px 16px;
+  box-sizing: border-box;
+  transform: translateY(14px) scale(.97);
+  opacity: 0;
+  transition: transform .24s var(--spring), opacity .2s ease-out;
+}
+
+.ad-mask.is-open .ad-card {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.ad-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -30px;
+  width: 60px;
+  height: 18px;
+}
+
+.ad-t {
+  font-family: var(--sk-kai);
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.ad-s {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.ad-f {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.ad-k {
+  width: 34px;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--ink2);
+  flex-shrink: 0;
+}
+
+.ad-v {
+  flex: 1;
+  padding: 8px 11px;
+  background: var(--sk-float);
+  border: 1.5px solid var(--sk-x-line-ink-30);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.ad-v.ph {
+  color: var(--ink3-text);
+}
+
+/* 课程 / 日期 / 开始三行的选择器撑满剩余宽度：课程后面挂时长签，开始后面挂结束时刻 */
+.ad-pk {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 课程时长小签：跟课程同一行，常显、不会被课程名挤掉；时长不可改，所以不做成选择框 */
+.ad-durc {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border: 1.5px dashed var(--sk-line-strong);
+  border-radius: 4px;
+  background: var(--sk-warm-3);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .2px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+
+/* 结束时刻由「开始 + 课程时长」算出，右对齐的静态字 —— 无边框，不和可点的框混淆 */
+.ad-end {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .2px;
+  color: var(--ink3-text);
+  white-space: nowrap;
+}
+
+.ad-in {
+  flex: 1;
+  padding: 8px 11px;
+  background: var(--sk-float);
+  border: 1.5px solid var(--sk-x-line-ink-30);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  height: 34px;
+  line-height: 18px;
+  box-sizing: border-box;
+}
+
+.ad-stu {
+  margin-top: 13px;
+}
+
+.ad-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.ad-chip {
+  padding: 6px 12px;
+  border: 1.5px solid var(--sk-x-line-ink-30);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  background: var(--sk-float);
+  transition: all .16s;
+}
+
+.ad-chip.on {
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--sk-on-red);
+}
+
+.ad-none {
+  margin-top: 16px;
+  padding: 18px 12px;
+  border: 1.5px dashed var(--sk-x-line-ink-28);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.ad-none-t {
+  display: block;
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.ad-none-s {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.ad-err {
+  margin-top: 11px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--red);
+  line-height: 1.5;
+}
+
+.ad-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ad-acts .sk-btn {
+  flex: 1;
+}
+
+.sk-btn.dis {
+  opacity: .55;
+}
+
+/* 「全部课程」入口：副标题行右端。
+   位置为什么放这：它的职能是「跳出本周、看全部课次」，属于**范围入口**；
+   范围入口该跟范围说明待在一起（这一行左边正是「这一周的课都在这里」），
+   而不是跟 28px 的月份标题抢同一行 —— 原来那样标题一长就被 flex-wrap
+   甩到第二行，像一张掉在标题下的贴纸。
+   形态为什么不再是胶带：这页的胶带是「便签/纸条的装饰」（选中便签、空态卡），
+   入口再做成胶带就与装饰撞语义，也不好判断能不能点。改成 11px 墨字 + 朱红
+   虚线（全站「可点的铅笔字」都是这个写法），权重低一档，位置反而清楚。 */
+.head-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* 芯片上下各探出 3px，行距也留 8px，两行之间才有呼吸 */
+  margin-top: 8px;
+}
+
+/* 副标题：过长就省略，绝不把右侧入口挤出去 */
+.head-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  line-height: 1.5;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 出口做成**有边框有投影的芯片**，不再是一行小字。
+   上一版用「11px 墨字 + 朱红虚线」当低调链接，结果在奶油纸面上等于没有样式；
+   这一版的量级参照 .sk-btn / .sk-tag：1.5px 墨线 + 暖纸底 + 硬投影 ——
+   站内「能点」的控件都是这三件套，看一眼就知道可以按。
+   尺寸只取按钮的一半（26px 高、11.5px 字），它是次级出口，不能跟「再添一节课」抢。 */
+.head-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 26px;
+  padding: 0 9px 0 10px;
+  /* 26px 的芯片塞进 20px 的副标题行：上下各抵 3px，行高仍由左侧文字决定，
+     芯片溢出这 3px 落在行距里（上面是标题、下面是 16px 的便签墙），不会压到谁。
+     margin-left:auto 把它顶到右端 —— 不用再插一条引导线占位，
+     那颗按钮自己的边框和投影已经足够说明「这里可以走」。 */
+  margin: -3px 0 -3px auto;
+  background: var(--sk-warm-4);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px 3px 5px 3px;
+  box-shadow: 2px 2.5px 0 var(--sk-line);
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: .4px;
+  line-height: 1;
+  color: var(--ink);
+  box-sizing: border-box;
+  transition: transform .15s var(--ease), box-shadow .15s var(--ease), opacity .15s;
+}
+
+/* 箭头用朱红：整块都是墨色时，这一抹是「这里可以走」的唯一提示 */
+.head-more .hm-a {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--sk-red-text);
+  transition: transform .18s var(--ease);
+}
+
+/* 按下：沿用全站「压下去一档」（投影收短 + 下沉），不是变亮 */
+.head-more--h {
+  transform: translateY(1.5px);
+  box-shadow: 1px 1px 0 var(--sk-line);
+  opacity: .9;
+}
+
+.head-more--h .hm-a {
+  transform: translateX(2px);
+}
+
+/* 导航日期：两行紧凑排版（总高约 26px，不超出胶囊区）。
+   宽度交给 flex 而非写死 max-width —— 左槽实际可用宽 = 胶囊左沿 − 20 − 右侧按钮组，
+   写死 132px 在 375pt 上会顶穿 .nb-l 的裁切线，日期被截断还压住「‹」。 */
+.tb-date {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.tb-d1 {
+  /* 顶部日期：8.5 → 11px，与 32px 按钮对齐后的字号 */
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ink3-text);
+  letter-spacing: .3px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tb-d2 {
+  /* 顶部说明：10.5 → 12px；字距归零，短日期的余量不该花在 letter-spacing 上 */
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: 0;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .days,
+  .tl-now-dot,
+  .bar,
+  .tc-fill { animation: none; transition: none; }
+}

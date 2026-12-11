@@ -1,0 +1,50 @@
+/**
+ * 作业批改页左右滑屏切换上一位 / 下一位学员（WXS 视图层）
+ * 左滑 → 下一位；右滑 → 上一位；纵向滚动自动让路
+ */
+var st = { active: false, axis: '', sx: 0, sy: 0 }
+
+function onStart(e) {
+  var t = e.touches && e.touches[0]
+  if (!t) return
+  st.active = true
+  st.axis = ''
+  st.sx = t.clientX
+  st.sy = t.clientY
+}
+
+function onMove(e) {
+  if (!st.active) return
+  var t = e.touches && e.touches[0]
+  if (!t) return
+  var dx = t.clientX - st.sx
+  var dy = t.clientY - st.sy
+  if (!st.axis) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      st.active = false
+      st.axis = 'y'
+      return
+    }
+    if (Math.abs(dx) > 14) st.axis = 'x'
+  }
+}
+
+function onEnd(e, ins) {
+  if (!st.active) return
+  st.active = false
+  if (st.axis !== 'x') return
+  var t = (e.changedTouches && e.changedTouches[0]) || null
+  if (!t) return
+  var dx = t.clientX - st.sx
+  if (dx < -58) {
+    ins.callMethod('swipeQueue', { dir: 1 })
+  } else if (dx > 58) {
+    ins.callMethod('swipeQueue', { dir: -1 })
+  }
+}
+
+module.exports = {
+  onStart: onStart,
+  onMove: onMove,
+  onEnd: onEnd
+}

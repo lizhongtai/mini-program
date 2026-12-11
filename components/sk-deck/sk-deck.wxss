@@ -1,0 +1,568 @@
+.deck {
+  position: relative;
+  height: 352px;
+  margin-top: 6px;
+  touch-action: none;
+  /* 卡片自带 z-index 1..100（飞出时 100），必须关在本组件这一层里 ——
+     否则飞出卡会盖到固定导航条（z-index 53）上面。此前是 perspective 顺手给的
+     层叠上下文，perspective 撤掉后这里用 z-index:0 补上（普通定位元素即建上下文）。 */
+  z-index: 0;
+  /* ⚠️ 横向必须裁：.dc 是 position:absolute + translateX 滑动的，
+     不裁的话被推出边界的卡片会让 webview 允许整页横滑。
+     纵向必须放：换顶卡时 spring 曲线会让 translateY 越过 0（上框线被切掉）
+     或越过栈底（下框线被切掉）。overflow-x:clip + overflow-y:visible 只裁横向；
+     老内核不认识 clip 时整对声明失效，退回上面那条 overflow:hidden，行为与改动前一致。
+     另：这里不能留 perspective —— 实测（Chromium 150）元素一旦建立 3D 渲染上下文，
+     计算值仍是 clip/visible，但实际两轴一起裁，上溢 12px 的卡片连命中测试都到不了。
+     卡片动画全是 translate/rotate/scale 这类 2D 变换，perspective 本来也是死声明。 */
+  /* 放开容器自身裁切，让左右滑动飞出的卡片无视内边距边框直达屏幕物理边缘；
+     外层 .sk-theme-root / page-meta 已封堵横向滚动条，不会引起页面横滑。 */
+  overflow: visible;
+  padding-bottom: 10px;
+}
+
+/* 卡高 186 是 measureFit()/deckH 算式的基准，动一个数字整叠卡就会错位 */
+.dc {
+  will-change: transform;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 186px;
+  overflow: hidden;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  box-shadow: 2px 3px 0 var(--sk-x-shadow-ink-14);
+  transform-origin: top center;
+  box-sizing: border-box;
+  transition: transform .52s var(--spring), box-shadow .3s, border-color .3s;
+}
+
+/* ═══ 书脊：装订沟 + 装订线 ═══
+   下层卡只露出底部 52px 书口，主区整块被上一张压住 —— 所以「这门课是谁的」
+   必须写在书口上。书脊不承担信息，只承担「这是一张从本子上撕下来的票」：
+   11px 暗沟（ink-12 在明暗两档都比卡面暗，才是「凹」）+ 3.5px 科目色装订线
+   压在沟内偏左，右侧留 3.5px 沟壁阴影。 */
+.dc-spine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 11px;
+  z-index: 3;
+  background: var(--sk-x-fill-ink-12);
+  border-right: 1px solid var(--sk-x-line-ink-16);
+  box-sizing: border-box;
+}
+
+/* 装订线（原 .dc-bar 5px 平色带）：颜色仍由 VM 的 barColor 驱动，只挪位置、改宽度 */
+.dc-bar {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 3.5px;
+  z-index: 4;
+  border-radius: 2px;
+}
+
+/* ═══ 主区 130px（内框 182 − 书口 52 = 130，一格不差）═══
+   此前主区 134 + 书口 52 > 内框 182，书口（z-index 2）盖住主区最后 2px —— 按钮下沿
+   被糊掉就是这个重叠造成的。现在 flex 纵向 + 按钮 margin-top:auto：内容矮了把余量
+   全留给按钮上方的空隙，内容高了也只会顶到 130 为止，永不越界进书口。 */
+.dc-main {
+  position: relative;
+  height: 130px;
+  padding: 9px 13px 4px 21px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  /* 稿纸横线：26px 一档，落在 y=38/64/90/116 —— 116 那条正好压在按钮底下 */
+  background-image: repeating-linear-gradient(180deg, transparent 0 25px, var(--sk-rule) 25px 26px);
+  background-position: 0 13px;
+}
+
+/* 暖晕只压顶部 34px：满高（top:0;bottom:0）时它会像一层膜糊在按钮上 */
+.dc-main::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 34px;
+  pointer-events: none;
+  background: radial-gradient(120% 80% at 100% 0%, var(--sk-x-fill-yellow-10), transparent 60%);
+}
+
+/* ── R1 台账行：教室 · 人数 ── 右端课次序号 ── */
+.dc-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dc-mt {
+  min-width: 0;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  letter-spacing: .2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.dc-no {
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  letter-spacing: .6px;
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+
+/* ── R2 主读数：相对时间（还剩 / 还有 / 已超时）── */
+.dc-big {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--sk-kai);
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-top: 5px;
+  line-height: 1.05;
+  letter-spacing: .2px;
+  color: var(--ink2);
+  flex-shrink: 0;
+}
+
+.dc-big .em {
+  font-style: normal;
+  position: relative;
+  font-size: 30px;
+  letter-spacing: -.5px;
+  color: var(--red);
+  padding: 0 3px;
+}
+
+/* 红笔圈：状态由「圈」而不是「色块」承担 —— 单字重楷体拿不到真粗，
+   但一圈手绘椭圆是把这条读数标成「老师亲自圈过」的确定动作。
+   currentColor 让它永远跟数字同色（红/绿/蓝随状态，不给已完成上红圈） */
+.dc-big .em::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -2px;
+  bottom: -3px;
+  border: 1.7px solid currentColor;
+  border-radius: 48% 52% 46% 54% / 58% 46% 54% 42%;
+  transform: rotate(-1.8deg);
+  opacity: .5;
+  pointer-events: none;
+}
+
+.dc-big .em.g { color: var(--green); }
+.dc-big .em.b { color: var(--blue); }
+.dc-big .em.y { color: var(--sk-yellow-text-2); }
+
+/* ── R3 签到：一格一人，填满只能是整格 ── */
+.dc-prog {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  flex-shrink: 0;
+}
+
+.dc-prog .pl2 {
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  letter-spacing: .3px;
+  flex-shrink: 0;
+  line-height: 1.3;
+}
+
+/* 轨道宽度 = 人数 × 12px（VM 的 progCells 给出，8 格封顶），
+   所以「2 个人」绝不会被画成「8 格里填了 2 格」——那是假刻度 */
+.dc-prog .track {
+  position: relative;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: var(--sk-x-fill-ink-12);
+}
+
+.dc-prog .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+}
+
+/* 铅笔格线盖在填充之上：每 12px 一道 1px 卡面色，读作「一笔一笔划出来的格子」 */
+.dc-prog .track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 11px, var(--card) 11px 12px);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.dc-prog .pl {
+  font-family: var(--sk-sans);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: .2px;
+  flex-shrink: 0;
+  margin-left: auto;
+  line-height: 1.3;
+}
+
+/* ── R4 动作行 ── */
+.dc-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  position: relative;
+  z-index: 1;
+}
+
+/* 不再挂全局 .sk-btn：它与 app 层同名类同特异度，谁赢取决于样式装载顺序 ——
+   按钮被书口「盖住」的观感里有一半来自这种打架。本组件自带完整按钮样式，
+   hover-class 也换成本地 .dc-btn--h。 */
+.dc-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 13px;
+  box-sizing: border-box;
+  font-family: var(--sk-sans);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .2px;
+  color: var(--ink);
+  background: var(--sk-x-fill-paper-92);
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  border-radius: 4px;
+  transition: transform .16s var(--spring), background .16s ease-out, border-color .16s;
+}
+
+/* 视觉 30px（原全局 .sk-btn 的 11px 上下内距 ≈ 40px 高，收到 30 已经是在给内容让路），
+   命中区靠伪元素补：向上吃按钮行与签到行之间那段自动余量，向下吃 main 的 4px 内距。
+   再往下 5px 归书口 —— 那里落点是「换这张卡到顶」，不是死区，所以不追求把 44px 硬凑满。 */
+.dc-btn::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: -6px;
+  bottom: -9px;
+  left: -6px;
+}
+
+/* 主操作 = 朱印：实底 + 内圈留白（盖章时纸面被挤开的那圈），微旋 -0.7deg */
+.dc-btn.solid {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--sk-white);
+  transform: rotate(-.7deg);
+}
+
+.dc-btn.solid::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 2px;
+  bottom: 2px;
+  border: 1px solid var(--sk-x-line-paper-40);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.dc-btn--h {
+  transform: translateY(1px) scale(.97);
+  background: var(--sk-warm-4);
+  border-color: var(--ink);
+}
+
+.dc-btn.solid.dc-btn--h {
+  transform: rotate(0deg) translateY(1px);
+  background: var(--red);
+  border-color: var(--red);
+}
+
+/* ═══ 书口 52px ═══
+   这是叠卡时唯一露出来的部分，所以课名/状态/学生名/时刻全写在这里，
+   主区只放「翻开这张卡才需要看」的东西。
+   齿孔：两枚 4.5px 圆孔压在书口上沿（圆心 y=0 → 只画得出下半圆），
+   背景层永远在文字之下，绝不会像伪元素那样糊到字上。 */
+.dc-strip {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px 0 18px;
+  box-sizing: border-box;
+  border-top: 1.5px dashed var(--sk-x-line-ink-28);
+  background-image:
+    radial-gradient(4.5px 4.5px at 26% 0, var(--paper) 99%, transparent 100%),
+    radial-gradient(4.5px 4.5px at 74% 0, var(--paper) 99%, transparent 100%),
+    linear-gradient(180deg, var(--sk-warm-4), var(--sk-warm-2));
+}
+
+.dc-time {
+  font-family: var(--sk-kai);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .5px;
+  flex-shrink: 0;
+}
+
+.dc-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 第一行：课程名称（加大加粗）+ 课程状态 */
+.dc-l1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dc-name .nm {
+  min-width: 0;
+  font-family: var(--sk-sans);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+  letter-spacing: .2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 第二行：学员圆章头像串 + 姓名（与课表同款手账头像） */
+.dc-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  min-width: 0;
+}
+
+.dc-avs {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dc-av {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1.2px solid var(--ink);
+  background: var(--sk-warm-4);
+  color: var(--ink);
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -4px;
+  box-sizing: border-box;
+  line-height: 1;
+}
+
+.dc-av:first-child {
+  margin-left: 0;
+}
+
+.dc-name .sm {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink2);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 状态小印：本组件私有类。不复用全局 .sk-tag —— 那是所有页面共有的标签，
+   为一张卡片去改它属于越界；这里只做一枚贴在票根上的扁印。 */
+.dc-st {
+  flex-shrink: 0;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: .3px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* 印色：一律走「face 上的字」那一族令牌（--sk-on-*-face），
+   它们在明暗两档都按各自的 face 底求解过 WCAG AA；
+   *-text 是「纸上的字」，压在有色底上会掉对比度 */
+.dc-st.r { background: var(--sk-red-face); color: var(--sk-on-red-face); }
+.dc-st.g { background: var(--sk-green-face); color: var(--sk-on-green-face); }
+.dc-st.b { background: var(--sk-blue-face); color: var(--sk-on-blue-face); }
+.dc-st.y { background: var(--sk-yellow-face); color: var(--sk-yellow-text); }
+
+.dc-arw {
+  font-size: 15px;
+  color: var(--ink3);
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.dc.top {
+  box-shadow: 4px 6px 0 var(--sk-x-shadow-ink-16);
+}
+
+.dc.lift {
+  box-shadow: 7px 10px 0 var(--sk-x-shadow-ink-18);
+}
+
+.dc.hit {
+  border-color: var(--red);
+  box-shadow: 4px 6px 0 var(--sk-x-red-32);
+}
+
+/* 已移出 .deck（独立兄弟节点）：不再随容器 absolute 定位，改为流式 + 上间距 */
+.deck-hint {
+  position: relative;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--ink2);
+  letter-spacing: .4px;
+  font-family: var(--sk-kai);
+  opacity: .95;
+  line-height: 1.4;
+}
+
+/* 两端翻页口：手势之外的确定入口 */
+.dh-nav {
+  position: relative;
+  padding: 4px 10px;
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  border-radius: 999px;
+  background: var(--sk-x-fill-paper-92);
+  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 900;
+  font-family: var(--sk-kai);
+  flex-shrink: 0;
+  transition: transform .16s var(--spring), background .16s;
+}
+
+.dh-nav::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -10px;
+  bottom: -10px;
+}
+
+.dh-nav--h {
+  transform: scale(.94);
+  background: var(--sk-warm-4);
+}
+
+.dh-mid {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.deck-empty {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 186px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  border: 2px dashed var(--sk-x-line-ink-30);
+  border-radius: 11px;
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink2);
+  box-sizing: border-box;
+}
+
+/* 空态牌上的诊断小字：cards=N pending=N attached=0/1 */
+.deck-empty .de-1 {
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink2);
+  line-height: 1.4;
+}
+
+.deck-empty .de-2 {
+  display: block;
+  margin-top: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: .3px;
+}
+
+
+/* 翻页按钮到边界时置灰（首页禁用「上一张」、末页禁用「下一张」） */
+.deck-hint .dh-nav--off {
+  opacity: .32;
+  color: var(--ink3-text);
+  border-color: var(--sk-x-line-ink-16);
+  background: var(--sk-float-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-btn,
+  .dc-btn.solid {
+    transition: none;
+    transform: none;
+  }
+}

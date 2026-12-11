@@ -1,0 +1,73 @@
+/* ═══ 首页 · 书桌一角（Ink desk corner · 539:208 比例手账和纸胶带贴画） ═══ */
+.id-wrap {
+  position: relative;
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* 顶部居中微斜半透明和纸胶带（复用全站 --sk-tape-* 令牌，零硬编码） */
+.id-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 66px;
+  height: 17px;
+  margin-left: -33px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--sk-tape-face) 0 6px,
+    var(--sk-tape-face-2) 6px 12px
+  );
+  border-left: 1px dashed var(--sk-tape-line);
+  border-right: 1px dashed var(--sk-tape-line);
+  box-shadow: 0 2px 4px var(--sk-tape-shadow);
+  transform: rotate(-2.2deg);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.id-card {
+  position: relative;
+  width: 100%;
+  /* 539 : 208 黄金宽幅比例，手机端约 134~144px 高，紧凑不占屏 */
+  aspect-ratio: 539 / 208;
+  min-height: 132px;
+  box-sizing: border-box;
+  border: 1px dashed var(--sk-line-strong);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 3px 10px var(--sk-shadow-weak);
+  overflow: hidden;
+}
+
+.id-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 台灯与拉绳热区（对应 539×208 中 x∈[75,215], y∈[30,175]） */
+.id-lamp-hit {
+  position: absolute;
+  left: 14%;
+  top: 14%;
+  width: 26%;
+  height: 74%;
+  z-index: 3;
+}
+
+.id-hint {
+  position: absolute;
+  left: 8px;
+  bottom: 5px;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: var(--sk-float-mid);
+  border: 1px dashed var(--sk-line);
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink2);
+  pointer-events: none;
+  opacity: .82;
+}

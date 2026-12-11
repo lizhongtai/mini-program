@@ -1,0 +1,180 @@
+@import "../../styles/pola.wxss";
+
+/* ═══ 在读学员 ═══
+   名单墙沿用 styles/pola.wxss 的拍立得范式，本页只补搜索条、骨架与空态。 */
+
+/* ── 搜索条：整条一根手指高，按钮不再是一枚 28px 的小圆 ── */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 5px 6px 5px 13px;
+  background: var(--sk-x-fill-paper-85);
+  border: 1.5px dashed var(--sk-veil-strong);
+  border-radius: 23px;
+  box-sizing: border-box;
+}
+
+.search-ic {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--ink2);
+  flex-shrink: 0;
+}
+
+.search-in {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  height: 34px;
+  line-height: 34px;
+}
+
+.search-cl {
+  width: 30px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ink2);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.search-cl--h {
+  color: var(--sk-red-solid);
+}
+
+.search-btn {
+  width: 46px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  /* 11px 上楷体子集撑不起笔画，小字号一律走真字重的无衬线 */
+  font-family: var(--sk-sans);
+  background: var(--sk-warm-4);
+  color: var(--ink);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.search-btn--h {
+  background: var(--ink);
+  color: var(--sk-on-ink);
+}
+
+/* 导航条右侧的「N 位」：全局 .tb-ic.wide 是 12px 楷体，子集在这个字号撑不起笔画。
+   只改本页这一枚（选择器多一层，天然压过全局），不动设计系统。 */
+.tb-acts .tb-ic.wide {
+  font-family: var(--sk-sans);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+/* ── 骨架：四张占位拍立得，跟真卡同宽同距 ── */
+@keyframes stPulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .9; }
+}
+
+.skel-pola {
+  width: calc((100% - 18px) / 2);
+  margin-bottom: 28px;
+  padding: 9px 9px 12px;
+  box-sizing: border-box;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-22);
+  border-radius: 4px;
+}
+
+.skel-photo {
+  aspect-ratio: 1;
+  min-height: 120px;
+  border-radius: 2px;
+  background: var(--sk-x-fill-10);
+  animation: stPulse 1.4s ease-in-out infinite;
+}
+
+.skel-l1 {
+  width: 62%;
+  height: 12px;
+  margin-top: 10px;
+  border-radius: 6px;
+  background: var(--sk-x-fill-12);
+  animation: stPulse 1.4s ease-in-out infinite;
+}
+
+.skel-l2 {
+  width: 40%;
+  height: 9px;
+  margin-top: 7px;
+  border-radius: 6px;
+  background: var(--sk-fill-weak);
+}
+
+/* ── 读不出来 / 搜不到：都要有一条能按的出路（与「我的」同版式）── */
+.err-card {
+  margin-top: 16px;
+  padding: 18px 16px 20px;
+  border-style: dashed;
+  text-align: center;
+}
+
+.er-t {
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.er-s {
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  line-height: 1.6;
+  margin-top: 4px;
+}
+
+.er-b {
+  margin: 12px auto 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.er-h {
+  margin-top: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+.sk-empty .s {
+  font-size: 10.5px;
+}
+
+/* 只取了前 50 位时说实话 */
+.st-cap {
+  padding: 0 2px 24px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel-photo,
+  .skel-l1 {
+    animation: none;
+  }
+}

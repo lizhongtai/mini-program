@@ -1,0 +1,113 @@
+/* 主题载体组件自身的样式。
+   刻意保持极简：只做五件事 ——
+     1) 让根节点成为 block（页面内容的共同祖先）+ 下发入场闸门 --sk-font-hold
+     2) 用载体上的 --ink 重新求值 color（page{} 上的 color 是在 page 元素上
+        求值的，手动切深色时它是浅色的墨 → 必须在本节点按自己的 --ink 重设）
+     3) 重新声明 background / min-height（纸底责任）
+     4) 定义 CSS 探针的尺寸（由 @media 决定系统深浅）
+     5) 定义楷体预热 + 就绪探测两枚隐藏节点（解码时机与放行时机）
+   ⚠️ 颜色一律来自 styles/sk-theme-carriers.wxss（app.wxss 引入），
+      本文件不写任何颜色字面量，避免与真值源脱节。 */
+
+.sk-theme-root {
+  display: block;
+  position: relative;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  box-sizing: border-box;
+  /* 入场闸门默认「按住」：.sk-in 靠这个自定义属性决定播不播（值顺 DOM 继承，
+     穿得过 sk-shell 的组件边界）。就绪探测拿到结果后换成 running。
+     ⚠️ 探测万一失效，styles/sk-theme.wxss 里 var() 的兜底是 running，
+     本文件这条是 paused —— 所以真正兜底的是 sk-theme.js 的超时放行。 */
+  --sk-font-hold: paused;
+  /* 文字色：page{} 上的 color 是在 page 元素上求值的（手动深色档下
+     page 上的 --ink 仍是浅色墨），必须在本节点按载体作用域的 --ink 重设，
+     否则深色档下会出现「浅墨写在深纸上」。 */
+  color: var(--ink);
+  /* 纸底：同理，page{} 的 background 是在 page 元素上求值的。
+     手动深色档下 page 的 --paper 仍是浅色纸 → 必须在载体节点重设，
+     否则内容是深色的、底子还是浅色的。 */
+  background: var(--paper);
+  /* 撑满一屏：保证「内容比视口短」时纸底仍铺满（.sk-paper 是 fixed 层，
+     正常已覆盖视口；这一条是兜底，防止个别页缺 .sk-paper 时露白）。 */
+  min-height: 100vh;
+}
+
+/* 探针：绝对定位、不占位、不可交互。
+   浅色 1px / 深色 3px —— 用高度差而不是宽高相等，便于读数。 */
+.sk-theme-probe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  /* 过渡是「系统主题变了」的信号源：媒体查询改高度 → 过渡 → transitionend */
+  transition: height .06s linear;
+}
+
+@media (prefers-color-scheme: dark) {
+  .sk-theme-probe {
+    height: 3px;
+  }
+}
+
+/* 楷体预热：让 'SK Kai' 在页面挂载的第一帧就开始解码。
+   为什么需要：app.wxss 内联了 229KB 的霞鹜文楷子集，字形解码是**按页面文档**算的，
+   谁先用谁付这笔时间 —— 于是「第一次进入某个页面」时，楷体文字要等解码完才画得出来。
+   预热节点把解码时刻提前到页面创建（而不是等数据到达那一刻才开始），
+   下面那两枚就绪探测则把「解码完了」这件事告诉 JS，由 JS 放行入场动画。
+   字体本身的透明/换字策略见 styles/sk-font.wxss 的 font-display 注释。
+   ⚠️ 不能用 display:none —— 不产生文本运行就不会触发字体加载。
+      必须留在布局树里，靠 opacity/尺寸把它藏起来（与上面的探针同一套路）。 */
+.sk-theme-font-warm {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  /* 走令牌，别把字体名再抄一份；var 取不到时用字面量兜底，
+     否则预热节点会退回系统字，等于白埋 */
+  font-family: var(--sk-kai, 'SK Kai');
+  /* 取一个真实字号：字体按字号+字形缓存，0 号文字不会生成字形请求 */
+  font-size: 14px;
+}
+
+/* ═══ 楷体就绪探测（两枚一组，宽度差就是「换上了」的信号）═══
+   同样不能用 display:none，也要留在布局树里；靠 opacity:0 藏。
+   必须撑满自身宽度（nowrap + 不裁剪），否则量不到字形推进。 */
+.sk-theme-fm {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  /* 两枚只有字族不同，其余必须一致，否则宽度差就不是字体造成的 */
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* 基准：与 --kai 那枚的兜底档同一个字体，量的是「纯回退」的宽度 */
+.sk-theme-fm--base {
+  font-family: monospace;
+}
+
+/* ⚠️ 这里刻意不走 --sk-kai 令牌、只写 'SK Kai' + monospace：
+   令牌里还排着 Kaiti SC / KaiTi，iOS 上内联字体还没解码就已经换成了系统楷体，
+   宽度会「提前」不等 → 误判成就绪 → 闪还在。基准档也必须和它一致才能比。
+   探测串取的是数字 + 窄拉丁字母（li）：这几档在等宽与霞鹜文楷里推进差得最明显。 */
+.sk-theme-fm--kai {
+  font-family: 'SK Kai', monospace;
+}
+
+/* 就绪后放行入场淡入（值下发给 styles/sk-theme.wxss 的 .sk-in） */
+.sk-theme-root.sk-font-ready {
+  --sk-font-hold: running;
+}

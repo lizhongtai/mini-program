@@ -1,0 +1,29 @@
+.nb {
+  position: fixed;
+  left: 20px;
+  z-index: 53;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nb-l {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  /* 这里原来是 overflow: hidden —— 它把左槽里控件的触控热区一并裁到盒高（31px），
+     首页 AI 栏「视觉 30 + 伪元素补到 44」的命中区纵向只拿到 31。
+     换成 clip-path：横向照旧按盒沿裁（负外边距的热区不会越到搜索按钮上），
+     纵向放开 12px，44px 的命中区才真的成立。用 inset 而不是 overflow 的另一个原因：
+     overflow 一轴 hidden 另一轴就只能是 auto，裁 x 必然裁 y。 */
+  clip-path: inset(-12px 0 -12px -12px);
+}
+
+.nb-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}

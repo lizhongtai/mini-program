@@ -1,0 +1,54 @@
+<view class="mood {{closeup ? 'mood--closeup' : ''}}">
+  <view class="mood__texture">
+    <view class="mood__blob mood__blob--a"></view>
+    <view class="mood__blob mood__blob--b"></view>
+    <view class="mood__blob mood__blob--c"></view>
+  </view>
+  <!-- 小揪揪：保持无接缝裁剪盒结构不变，仅在常态开心/被戳时叠加轻微 Q 弹晃动 -->
+  <view class="mood__tuft {{!closeup && tuftBounce ? 'mood__tuft--bounce' : ''}}">
+    <view class="mood__tuft-orb"></view>
+  </view>
+  <view class="mood__shake {{!closeup && shakeHead ? 'mood__face--shake' : ''}}">
+  <view class="mood__face" style="{{faceStyle}}">
+    <view class="mood__brow mood__brow--l mood__brow--{{brow}}"></view>
+    <view class="mood__brow mood__brow--r mood__brow--{{brow}}"></view>
+
+    <!-- 柔和情绪腮红（开心 / 害羞 / 偷瞄 / 被戳 / 登录成功时自然泛红） -->
+    <view class="mood__blush mood__blush--l {{!closeup && blush ? 'mood__blush--on' : ''}}"></view>
+    <view class="mood__blush mood__blush--r {{!closeup && blush ? 'mood__blush--on' : ''}}"></view>
+
+    <!-- 左眼：open / blinking / shy(严密闭合) / peek(左眼紧闭装没看) / squint / happy -->
+    <view class="mood__eye {{blinking ? 'mood__eye--blink' : ''}} {{eye === 'squint' ? 'mood__eye--squint' : ''}} {{eye === 'happy' ? 'mood__eye--happy' : ''}} {{eye === 'shy' || eye === 'peek' ? 'mood__eye--closed' : ''}}">
+      <view class="mood__pupil {{closeup ? 'mood__pupil--fast' : ''}}" style="{{pupilStyle}}">
+        <view class="mood__glint mood__glint--lg"></view>
+        <view class="mood__glint mood__glint--sm"></view>
+      </view>
+      <!-- 上眼皮带圆润睫毛弧线（顶层 z-index:3），下眼皮纯色垫底防漏白（z-index:2），绝无双线打架 -->
+      <view wx:if="{{!closeup}}" class="mood__lid mood__lid--bot"></view>
+      <view wx:if="{{!closeup}}" class="mood__lid mood__lid--top"></view>
+      <view class="mood__eye-arc mood__eye-arc--happy"></view>
+    </view>
+
+    <!-- 右眼：open / blinking / wink(右眼弯月) / shy(同步闭合) / peek(右眼悄悄掀缝斜瞄) / squint / happy -->
+    <view class="mood__eye mood__eye--r {{blinking ? 'mood__eye--blink' : ''}} {{eye === 'squint' ? 'mood__eye--squint' : ''}} {{eye === 'happy' || eye === 'wink' ? 'mood__eye--happy' : ''}} {{eye === 'shy' ? 'mood__eye--closed' : ''}} {{eye === 'peek' ? 'mood__eye--peek-open' : ''}}">
+      <view class="mood__pupil {{closeup ? 'mood__pupil--fast' : ''}}" style="{{pupilStyle}}">
+        <view class="mood__glint mood__glint--lg"></view>
+        <view class="mood__glint mood__glint--sm"></view>
+      </view>
+      <view wx:if="{{!closeup}}" class="mood__lid mood__lid--bot"></view>
+      <view wx:if="{{!closeup}}" class="mood__lid mood__lid--top"></view>
+      <view class="mood__eye-arc mood__eye-arc--happy"></view>
+    </view>
+
+    <!-- 嘴巴：7 种口型均走独立子层交叉淡入缩放，外框透明无黑块残影 -->
+    <view class="mood__mouth mood__mouth--{{mouth}}">
+      <view class="mood__arc {{mouth === 'smile' || mouth === 'grin' ? 'mood__arc--on' : ''}}"></view>
+      <view class="mood__small {{mouth === 'small' ? 'mood__small--on' : ''}}"></view>
+      <view class="mood__oh {{mouth === 'oh' ? 'mood__oh--on' : ''}}"></view>
+      <view class="mood__yj {{mouth === 'y' ? 'mood__yj--on' : ''}}"><view class="mood__yj__curve"></view></view>
+      <view class="mood__cat {{mouth === 'cat' ? 'mood__cat--on' : ''}}"></view>
+      <view class="mood__pout {{mouth === 'pout' ? 'mood__pout--on' : ''}}"></view>
+    </view>
+  </view>
+  </view>
+</view>

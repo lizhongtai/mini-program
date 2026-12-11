@@ -1,0 +1,1528 @@
+/* ═══════════ 学员档案 · 手账档案袋 ═══════════
+   设计语言：米色档案纸 + 墨线勾边 + 硬阴影 + 手写楷体；
+   阅读顺序：封头（拍立得头像 / 姓名 / 状态章 / 三格指标）→ 基本信息 → 学习计划 → 在读课程
+             → 家长联系人 → 记录（考勤 / 作业 / 反馈）
+   一屏之内要回答三件事：这孩子是谁、还剩多少课时、最近上得怎么样。
+
+   配色口径：封头走 --sk-warm-13，这是深色档里少数**保持亮**的面（深 #cfc6b6），
+             故其上所有字一律 --sk-on-warm13，状态章的圈用 --sk-red-solid（图形 ≥3:1 即可）；
+             卡片/列表走 --card（随档翻转），其上按 --ink / --ink2 / --ink3-text 正常配对。
+             课程色条、出勤概览一律走墨色：朱红/绿/蓝在本产品里只表示**状态**，
+             拿来当装饰轮转会让「红条」被误读成告警。
+   字距与字号：正文 13，次要 11/10.5，标签 9.5~10.5，数字一律楷体（--sk-kai）；
+             同一行里「数字用楷体、单位用无衬线小字」，是全站既定写法。
+   间距节奏：版块之间 20（.sk-lbl 自带），版块内 8~12，卡片内边距 16，
+             页面左右 20（.sk-body），卡片内左右 16 —— 本页只新增 .sd-wrap 做宽屏限宽。
+   动效：入场分段上浮（opacity + translateY，合成层），reduced-motion 降级
+*/
+
+/* 宽屏（iPad / 分屏）限宽：档案是「一列到底」的阅读型页面，
+   拉到 768 宽会让一行正文长到读不下去；限到 588 后左右留白自然。 */
+.sd-wrap {
+  width: 100%;
+}
+
+/* ── 入场序列 ── */
+@keyframes sdUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sd-hero,
+.sd-grid,
+.sd-notes,
+.course-list,
+.parent-list,
+.tabs,
+.sd-list,
+.fb-list {
+  animation: sdUp .42s cubic-bezier(.22, .8, .3, 1) both;
+}
+
+.sd-grid { animation-delay: .05s; }
+.sd-notes { animation-delay: .08s; }
+.course-list { animation-delay: .1s; }
+.parent-list { animation-delay: .14s; }
+.tabs { animation-delay: .18s; }
+.sd-list,
+.fb-list { animation-delay: .22s; }
+
+/* ── 加载骨架（沿用 schedule-range 的范式）── */
+@keyframes skPulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .9; }
+}
+
+.sd-skel {
+  animation: none;
+}
+
+.skel-hero {
+  height: 132px;
+  border: 1.5px solid var(--sk-x-line-ink-16);
+  border-radius: 14px;
+  background: var(--sk-x-fill-10);
+  animation: skPulse 1.4s ease-in-out infinite;
+}
+
+.skel-bar {
+  height: 12px;
+  width: 96px;
+  margin: 20px 2px 10px;
+  border-radius: 6px;
+  background: var(--sk-x-fill-12);
+  animation: skPulse 1.4s ease-in-out infinite;
+}
+
+.skel-bar.s2 {
+  width: 62px;
+}
+
+.skel-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 16px;
+  margin-bottom: 9px;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-16);
+  border-radius: 10px;
+  animation: skPulse 1.4s ease-in-out infinite;
+}
+
+.skel-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sk-x-fill-12);
+  flex-shrink: 0;
+}
+
+.skel-body {
+  flex: 1;
+}
+
+.skel-l1 {
+  width: 58%;
+  height: 11px;
+  border-radius: 6px;
+  background: var(--sk-x-fill-12);
+}
+
+.skel-l2 {
+  width: 34%;
+  height: 9px;
+  border-radius: 6px;
+  background: var(--sk-fill-weak);
+  margin-top: 7px;
+}
+
+.sd-skel.tab {
+  margin-top: 14px;
+}
+
+/* 读不出来时的出路：按钮而不是又一行字 */
+.sd-retry {
+  margin-top: 16px;
+  min-height: 44px;
+  padding: 12px 22px;
+}
+
+/* ── ① 档案封头 ── */
+.sd-hero {
+  position: relative;
+  background: var(--sk-warm-13);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 3px 4px 0 var(--sk-shadow-weak);
+  padding: 16px 16px 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* 右上折角（档案袋的标志） */
+.sd-fold {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  background: var(--sk-warm-6);
+  border-left: 1.5px solid var(--sk-on-warm13);
+  border-bottom: 1.5px solid var(--sk-on-warm13);
+  opacity: .3;
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+.sd-hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* 拍立得头像（真头像；无照片或加载失败回退姓名首字） */
+.sd-avatar {
+  position: relative;
+  width: 84px;
+  height: 92px;
+  flex-shrink: 0;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-22);
+  border-radius: 3px;
+  padding: 5px 5px 6px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  transform: rotate(-2deg);
+  box-sizing: border-box;
+}
+
+.sd-avatar-tape {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 34px;
+  height: 13px;
+  margin-left: -17px;
+  background: var(--sk-yellow-soft-2);
+  border-left: 1px dashed var(--sk-x-line-ink-20);
+  border-right: 1px dashed var(--sk-x-line-ink-20);
+  transform: rotate(2.5deg);
+  z-index: 2;
+}
+
+/* 照片按 aspectFill 裁切，1.5px 墨线保证浅色照片也压得住 */
+.sd-avatar-img {
+  display: block;
+  width: 100%;
+  height: 80px;
+  border: 1.5px solid var(--sk-x-line-ink-20);
+  border-radius: 2px;
+  background: var(--sk-warm);
+}
+
+.sd-avatar-ph {
+  height: 80px;
+  border: 1.5px solid var(--sk-x-line-ink-20);
+  border-radius: 2px;
+  background: linear-gradient(160deg, var(--sk-warm), var(--sk-warm-7));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-kai);
+  font-size: 34px;
+  color: var(--ink);
+}
+
+.sd-id {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+/* 长名允许换行（窄屏两行），不让它把状态章挤出去 */
+.sd-n {
+  font-family: var(--sk-kai);
+  font-size: 26px;
+  line-height: 1.15;
+  color: var(--sk-on-warm13);
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.sd-no {
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--sk-on-warm13);
+  opacity: .74;
+  letter-spacing: .2px;
+}
+
+.sd-tags {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.sd-tag {
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border: 1.2px solid var(--sk-on-warm13);
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--sk-on-warm13);
+  box-sizing: border-box;
+}
+
+/* 状态章：圈用红（图形件，≥3:1 即可），字必须压在米色上走 --sk-on-warm13 */
+.sd-stamp {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--sk-red-solid);
+  border-radius: 50%;
+  color: var(--sk-on-warm13);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  letter-spacing: 1px;
+  transform: rotate(-12deg);
+  box-sizing: border-box;
+  margin-top: 4px;
+  position: relative;
+}
+
+.sd-stamp::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 3px;
+  bottom: 3px;
+  border: 1px solid var(--sk-red-solid);
+  border-radius: 50%;
+  opacity: .5;
+}
+
+/* ── 三格关键指标 ── */
+.sd-kpis {
+  display: flex;
+  margin: 16px -16px 0;
+  border-top: 1.5px dashed var(--sk-on-warm13);
+  background: var(--sk-yellow-soft);
+}
+
+.kpi {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  padding: 11px 4px 10px;
+}
+
+.kpi + .kpi {
+  border-left: 1.5px dashed var(--sk-on-warm13);
+}
+
+/* 数字不换行：4 位数在 320 窄屏也只占一格，宁可整格省略也不破行 */
+.kpi-v {
+  font-family: var(--sk-kai);
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--sk-on-warm13);
+  white-space: nowrap;
+}
+
+.kpi-u {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--sk-on-warm13);
+  margin-left: 2px;
+  font-family: var(--sk-sans);
+}
+
+.kpi-k {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--sk-on-warm13);
+  opacity: .72;
+  letter-spacing: .5px;
+}
+
+/* ── ② 基本信息：两列网格 ── */
+.sd-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 6px 16px 10px;
+}
+
+.gitem {
+  width: 50%;
+  padding: 8px 8px 8px 0;
+  box-sizing: border-box;
+}
+
+.gitem:nth-child(even) {
+  padding-left: 10px;
+  border-left: 1.5px dashed var(--sk-x-line-ink-14);
+}
+
+.gk {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: .4px;
+}
+
+/* 学校名可能很长：最多两行，避免一个格子把整行撑高、另一个格子里孤零零一行 */
+.gv {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* ── ③ 学习计划 / 备注：档案里唯一成段的自由文本 ── */
+.sd-notes {
+  margin-top: 10px;
+  border-style: dashed;
+}
+
+.sn-blk.gap {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.sn-k {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  color: var(--ink3-text);
+}
+
+.sn-v {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink);
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* 收起态：截到 3 行。open 态去掉 clamp，正文完整展开 */
+.sn-v.fold3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.sn-toggle {
+  display: flex;
+  justify-content: flex-end;
+  padding: 7px 0 1px;
+}
+
+.sn-toggle-t {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--red);
+  border-bottom: 1.5px dashed var(--sk-red-line-light);
+  padding-bottom: 1px;
+  line-height: 1.3;
+}
+
+.sn-toggle--h .sn-toggle-t {
+  opacity: .62;
+}
+
+/* ── ④ 在读课程：墨条 + 课时进度条 ── */
+.course-list {
+  margin-top: 8px;
+}
+
+.course {
+  position: relative;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  border-radius: 10px;
+  padding: 11px 14px 12px 18px;
+  margin-bottom: 9px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.course:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--ink);
+  opacity: .78;
+}
+
+.ctop {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.cname {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.crem {
+  flex-shrink: 0;
+  font-family: var(--sk-kai);
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.crem-u {
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  margin-left: 2px;
+}
+
+.csub {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+/* 进度条：6px 槽 + 实心条 + 末端圆点（像铅笔画的刻度）。
+   口径 = 已用 ÷ 总课时；未开课时账户不画条（见 js 的 hasBar）。 */
+.cprog {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sk-x-fill-12);
+  margin-top: 9px;
+}
+
+.cprog-i {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+  position: relative;
+}
+
+.cprog-i:after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--ink);
+}
+
+.cmeta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+/* 课时告急（≤3）：整条转朱红 —— 这是续费信号，不是错误色滥用 */
+.course.low .crem {
+  color: var(--sk-red-text);
+}
+
+.course.low .cmeta {
+  color: var(--sk-red-text);
+}
+
+.course.low .cprog-i {
+  background: var(--sk-red-text);
+}
+
+.course.low .cprog-i:after {
+  border-color: var(--sk-red-text);
+}
+
+.course.low:before {
+  background: var(--sk-red-text);
+}
+
+/* ── ⑤ 家长联系人 ── */
+.parent-list {
+  margin-top: 8px;
+  padding: 4px 16px;
+}
+
+.prow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 0;
+  border-bottom: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.prow:last-child {
+  border-bottom: none;
+}
+
+.pav {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sk-warm);
+  border: 1.5px solid var(--sk-x-line-ink-30);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  color: var(--ink);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.pb {
+  flex: 1;
+  min-width: 0;
+}
+
+.pn {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.prel {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  border: 1.2px dashed var(--sk-x-line-ink-25);
+  border-radius: 5px;
+  padding: 1px 5px;
+  flex-shrink: 0;
+}
+
+.pmain {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--sk-yellow-text);
+  border: 1.2px solid var(--sk-yellow-line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  flex-shrink: 0;
+}
+
+/* 号码：看得见「可以点」—— 虚线框 + 电话符，按下换暖纸底。
+   不写「点击拨号」四个字：图标 + 虚线已经说明，加字反而吵。 */
+.pm {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+.pm-tap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 3px 9px 3px 7px;
+  min-height: 28px;
+  background: var(--sk-float-mid);
+  border: 1.2px dashed var(--sk-x-line-ink-25);
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+
+.pm-ic {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--ink3-text);
+}
+
+.pm-num {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  letter-spacing: .3px;
+}
+
+.pm--h {
+  background: var(--sk-warm-4);
+  border-color: var(--sk-line-strong);
+}
+
+.pn2 {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+
+/* 绑定状态：直接骑共享 .sk-tag 的配色（已绑定 = g），本页只管排布 */
+.prow .pst {
+  flex-shrink: 0;
+  font-size: 10.5px;
+}
+
+/* ── ⑥ 记录三栏 ── */
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.tab-pill {
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1.5px solid var(--sk-x-line-ink-24);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  background: var(--sk-float-mid);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+
+/* 没选中的页签按下要变色：44px 的胶囊按下去没反应，会被当成没点中 */
+.tab-pill--h {
+  background: var(--sk-warm-4);
+  border-color: var(--sk-line-strong);
+}
+
+.tab-pill.on {
+  background: var(--ink);
+  color: var(--sk-on-ink);
+  border-color: var(--ink);
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+}
+
+.tab-n {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sk-x-fill-10);
+  /* 计数点被底色提亮后，继承来的 --ink2 在深色档只剩 4.05；数字是一眼要读的东西，走强文本令牌 */
+  color: var(--ink);
+}
+
+.tab-pill.on .tab-n {
+  background: var(--sk-x-paper-25);
+  color: var(--sk-on-ink);
+}
+
+/* 考勤概览：进了考勤栏才给明细，封头上只留一个率 */
+.att-strip {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1.5px dashed var(--sk-x-line-ink-20);
+  border-radius: 10px;
+  background: var(--sk-float-mid);
+  box-sizing: border-box;
+}
+
+.att-rate {
+  font-family: var(--sk-kai);
+  font-size: 18px;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.att-pct {
+  font-size: 10px;
+  font-weight: 800;
+  margin-left: 1px;
+}
+
+.att-txt {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink3-text);
+}
+
+/* ── 记录列表（考勤 / 作业）── */
+.sd-list {
+  margin-top: 12px;
+  padding: 2px 16px;
+}
+
+.li-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: .3;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.li-b {
+  flex: 1;
+  min-width: 0;
+}
+
+.li-n {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.li-t {
+  font-size: 11px;
+  color: var(--ink3-text);
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+.sd-list .li-s {
+  flex-shrink: 0;
+  font-size: 10.5px;
+}
+
+.row--h {
+  transform: translateX(3px);
+}
+
+/* 读到底：虚线按钮，不是一句「只显示最近 20 条」就断了路 */
+.sd-more-btn {
+  margin-top: 12px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--sk-line-strong);
+  border-radius: 10px;
+  background: var(--sk-float-mid);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  letter-spacing: .3px;
+  box-sizing: border-box;
+}
+
+.sd-more-btn--h {
+  background: var(--sk-warm-4);
+  color: var(--ink);
+}
+
+.sd-more {
+  margin: 10px 2px 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  text-align: center;
+}
+
+/* ── 反馈卡：一条反馈就是几行小作文 ── */
+.fb-list {
+  margin-top: 12px;
+}
+
+.fb-card {
+  padding: 13px 15px 14px;
+  margin-bottom: 10px;
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  border-radius: 10px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  box-sizing: border-box;
+}
+
+.fb-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fb-n {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.fb-stars {
+  display: flex;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.fb-star {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--sk-line-strong);
+}
+
+.fb-star.on {
+  color: var(--red);
+}
+
+.fb-meta {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+.fb-line {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+}
+
+.fb-k {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  color: var(--ink3-text);
+  padding-top: 2px;
+}
+
+.fb-v {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink2);
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* ── 响应式 ──
+   375 是基准；≤340（iPhone SE 一代 / 分屏窄窗）收紧封头，让姓名仍有 4 字宽；
+   ≥480（iPad / 横屏）整页限宽 588 —— 档案是单列阅读页，行宽过长会读不下去。 */
+@media (max-width: 340px) {
+  .sd-hero {
+    padding: 14px 14px 0;
+  }
+
+  .sd-kpis {
+    margin-left: -14px;
+    margin-right: -14px;
+  }
+
+  .sd-hero-top {
+    gap: 12px;
+  }
+
+  .sd-avatar {
+    width: 68px;
+    height: 76px;
+  }
+
+  .sd-avatar-ph {
+    font-size: 28px;
+  }
+
+  .sd-stamp {
+    width: 44px;
+    height: 44px;
+    font-size: 12px;
+  }
+
+  .sd-n {
+    font-size: 23px;
+  }
+
+  .kpi-v {
+    font-size: 20px;
+  }
+
+  .tab-pill {
+    padding: 0 14px;
+  }
+}
+
+@media (min-width: 480px) {
+  .sd-wrap {
+    max-width: 588px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-hero,
+  .sd-grid,
+  .sd-notes,
+  .course-list,
+  .parent-list,
+  .tabs,
+  .sd-list,
+  .fb-list { animation: none; }
+
+  .skel-hero,
+  .skel-bar,
+  .skel-row { animation: none; }
+
+  .tab-pill { transition: none; }
+}
+
+/* ═══ 五项升级（v2）═══ */
+
+/* ── 纸张横格纹：fixed 层不吃点击，卡片自带不透明底色盖住纹路 ── */
+.sd-paper {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(180deg,
+    var(--sk-paper-line) 0 1px, transparent 1px 26px);
+  background-position: 0 96px;
+}
+
+/* ── 版块序号章：红底白字小方章 + 楷体标题 + 虚线延伸到右边缘 ── */
+.sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 2px 8px;
+}
+
+.sec-no {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  background: var(--sk-red-solid);
+  color: var(--sk-on-red);
+  border-radius: 4px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-4deg);
+  box-shadow: 1.5px 2px 0 var(--sk-shadow-weak);
+  letter-spacing: .3px;
+}
+
+.sec-t {
+  flex: none;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  color: var(--ink2);
+  letter-spacing: .5px;
+}
+
+.sec-sm {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: .3px;
+}
+
+.sec-rule {
+  flex: 1;
+  height: 0;
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+  margin-left: 2px;
+}
+
+/* ── 底部常驻操作条：分享档案是主操作，课表是副操作 ── */
+.sd-footbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  gap: 10px;
+  padding: 0 18px;
+  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(62px + env(safe-area-inset-bottom));
+  align-items: center;
+  background: var(--paper);
+  border-top: 1.5px dashed var(--sk-x-line-ink-16);
+  box-sizing: border-box;
+}
+
+.sd-fb {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  box-sizing: border-box;
+}
+
+.sd-fb.ghost {
+  background: var(--sk-warm-4);
+  border: 1.5px solid var(--ink);
+  box-shadow: 2px 3px 0 var(--sk-x-line-ink-16);
+  color: var(--ink);
+}
+
+.sd-fb--ai {
+  gap: 5px;
+  background: var(--sk-yellow-face);
+  border-color: var(--ink);
+  transition: transform .12s var(--ease), box-shadow .12s var(--ease);
+}
+
+.sd-fb__spark {
+  display: inline-block;
+  color: var(--red);
+  font-size: 13px;
+  line-height: 1;
+  animation: sd-spark 2.4s ease-in-out infinite;
+}
+
+@keyframes sd-spark {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: .88; }
+  50% { transform: scale(1.18) rotate(14deg); opacity: 1; }
+}
+
+.sd-fb.solid {
+  background: var(--red);
+  border: 1.5px solid var(--red);
+  box-shadow: 2px 3px 0 var(--sk-x-line-ink-16);
+  color: var(--sk-on-red);
+}
+
+.sd-fb--h {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 var(--sk-x-line-ink-16);
+}
+
+.sd-fb--h2 {
+  transform: translateY(1px);
+  opacity: .88;
+  box-shadow: 1px 1px 0 var(--sk-x-line-ink-16);
+}
+
+
+/* ═══════════ 分享抽屉 ═══════════
+   形态：从底部升起的面板（用户要的「往上抽」），卡片在里面可滚动，
+   矮屏上按钮也不会被顶出屏外。
+   画布不进抽屉见 wxml 注释 —— 抽屉里只有一个 <image>，位置跟 flex 走。 */
+
+/* 隐藏画布：留在文档流里（不是 fixed），原生层就老实待在屏外 */
+.sh-hide {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  width: 300px;
+  height: 520px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sh-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 80;
+  background: var(--sk-veil-strong);
+  animation: sh-fade .2s var(--ease) both;
+}
+
+@keyframes sh-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sh-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 81;
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  box-sizing: border-box;
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+  border-radius: 18px 18px 0 0;
+  /* 圆角要靠裁切才成立；同时挡住 scroll-view 内容画到面板外 */
+  overflow: hidden;
+  padding: 10px 20px calc(14px + env(safe-area-inset-bottom));
+  animation: sh-in .28s var(--ease) both;
+}
+
+/* 从屏幕外升到 0：0.28s 里先快后缓，像「被推上来」而不是「淡入」 */
+@keyframes sh-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sh-bar {
+  width: 46px;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--sk-x-fill-ink-22);
+  margin: 0 auto 10px;
+  flex: none;
+}
+
+.sh-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  margin-bottom: 6px;
+}
+
+.sh-t {
+  font-family: var(--sk-kai);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .4px;
+  color: var(--ink);
+}
+
+.sh-x {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 40px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink3-text);
+}
+
+.sh-x--h {
+  opacity: .5;
+}
+
+/* 卡片区自己滚：矮屏上先保证两个按钮在屏内，卡片可以往下滑 */
+.sh-body {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 0 10px;
+}
+
+.sh-card {
+  display: block;
+  margin: 0 auto;
+  border-radius: 10px;
+  box-shadow: 5px 7px 0 var(--sk-x-line-ink-16);
+}
+
+.sh-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 54px 0;
+}
+
+.sh-loading-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink3-text);
+  animation: sh-breathe 1.05s ease-in-out infinite;
+}
+
+@keyframes sh-breathe {
+  0%, 100% { opacity: .25; transform: scale(.82); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.sh-loading-t {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+.sh-error {
+  margin: 40px 20px;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink3-text);
+}
+
+.sh-acts {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.sh-a {
+  flex: 1;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: .4px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.sh-a.p {
+  background: var(--red);
+  border: 1.5px solid var(--red);
+  color: var(--sk-on-red);
+  box-shadow: 2px 3px 0 var(--sk-x-line-ink-16);
+}
+
+.sh-a.s {
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  box-shadow: 2px 3px 0 var(--sk-x-line-ink-16);
+  line-height: 1.2;
+  font-family: var(--sk-sans);
+}
+
+/* 小程序 button 自带一圈 ::after 边框，不复位就比左边那颗凸出来 */
+button.sh-a.s::after {
+  border: none;
+}
+
+.sh-a--h {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 var(--sk-x-line-ink-16);
+  opacity: .92;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-mask,
+  .sh-sheet { animation: none; }
+  .sh-loading-dot { animation: none; opacity: .7; }
+  .sd-fb__spark { animation: none; }
+}
+
+/* ═══ 学员档案丰富化 & 分享抽屉展示台（V3 升级） ═══ */
+.sd-folder-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -6px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--sk-on-warm13);
+  opacity: .78;
+}
+
+.sd-folder-tag {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--sk-on-warm13);
+}
+
+.sd-folder-no {
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--sk-on-warm13);
+}
+
+.kpi-v--warn {
+  color: var(--sk-red-text);
+}
+
+/* 课时预警便签条 */
+.sd-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--sk-red-face);
+  border: 1.5px dashed var(--sk-red-line);
+}
+
+.sd-alert-ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sk-red-solid);
+  color: var(--sk-on-red);
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sd-alert-tx {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--sk-on-red-face);
+}
+
+/* 近期学情速览卡 */
+.sd-pulse-card {
+  margin-top: 12px;
+  padding: 13px 15px 12px;
+  transition: transform .14s var(--ease), box-shadow .14s var(--ease);
+}
+
+.sd-pulse--h {
+  transform: translateY(1px);
+  opacity: .92;
+}
+
+.sd-pulse-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sd-pulse-l {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sd-pulse-t {
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.sd-pulse-vd {
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.sd-pulse-vd.ok { background: var(--sk-green-face); color: var(--sk-green-text); }
+.sd-pulse-vd.warn { background: var(--sk-yellow-face); color: var(--sk-yellow-text-2); }
+.sd-pulse-vd.bad { background: var(--sk-red-face); color: var(--sk-red-text); }
+.sd-pulse-vd.none { background: var(--sk-warm-4); color: var(--ink3-text); }
+
+.sd-pulse-go {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--red);
+  letter-spacing: .3px;
+}
+
+.sd-pulse-scale {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.sd-pulse-seg {
+  flex: 1;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--sk-x-fill-ink-10);
+}
+
+.sd-pulse-seg.on.g { background: var(--sk-green-fill); }
+.sd-pulse-seg.on.y { background: var(--sk-yellow-text); }
+.sd-pulse-seg.on.r { background: var(--sk-red-fill); }
+
+.sd-pulse-nums {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--sk-x-line-ink-14);
+}
+
+.sd-pn {
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.sd-pn.g { color: var(--sk-green-text); }
+.sd-pn.y { color: var(--sk-yellow-text-2); }
+.sd-pn.b { color: var(--sk-blue-text); }
+.sd-pn.r { color: var(--sk-red-text); }
+
+/* 分享抽屉增强 UI */
+.sh-head-l {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sh-seal {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--sk-red-solid);
+  color: var(--sk-on-red);
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-4deg);
+  box-shadow: 1.5px 2px 0 var(--sk-shadow-weak);
+}
+
+.sh-title-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.sh-sub {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+}
+
+/* 手账点阵展示台 */
+.sh-stage {
+  padding: 14px 10px 18px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--sk-x-line-ink-18);
+  background-color: var(--sk-warm-3);
+  background-image: radial-gradient(var(--sk-x-line-ink-16) 1px, transparent 1px);
+  background-size: 14px 14px;
+}

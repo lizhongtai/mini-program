@@ -1,0 +1,599 @@
+/* ═══════════ 布置作业 · 便签表单 + 票根预览 ═══════════
+   表单是一张贴在墙上的大号暖纸便签：虚线横格 + 手写体填写；
+   下面实时预览「贴上去后」的票根（同作业列表的虚线 + 左右半圆缺口）。
+   人数口径 = 课次名单（默认全选，可取消）∪ 补发学员，预览与底部按钮共用这一份计算。
+*/
+
+.page-t {
+  font-size: 27px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+/* ═══ 大号便签 ═══ */
+.k-big {
+  position: relative;
+  margin-top: 14px;
+  padding: 19px 14px 11px;
+  background: var(--sk-warm-3);
+  border: 1.5px solid var(--sk-line-strong);
+  border-radius: 4px;
+  box-shadow: 4px 5px 0 var(--sk-x-shadow-18);
+  box-sizing: border-box;
+}
+
+.k-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -31px;
+  width: 62px;
+  height: 18px;
+  transform: rotate(-1.6deg);
+}
+
+/* ═══ 手写字段 ═══ */
+.k-f {
+  margin-bottom: 10px;
+}
+
+.k-f.last {
+  margin-bottom: 0;
+}
+
+.k-fl {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--sk-sans);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  line-height: 1.4;
+  color: var(--ink3-text);
+}
+
+.k-opt {
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink3-text);
+}
+
+.k-pick {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px dotted var(--sk-line-strong);
+  box-sizing: border-box;
+}
+
+.k-fv-t {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  font-family: var(--sk-kai);
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-fv-t.ph {
+  color: var(--ink3-text);
+}
+
+.k-fv-n {
+  flex: none;
+  font-family: var(--sk-sans);
+  font-size: 8.5px;
+  font-weight: 600;
+  color: var(--ink3-text);
+}
+
+.k-arw {
+  flex: none;
+  font-size: 14px;
+  color: var(--ink3-text);
+}
+
+.k-in {
+  width: 100%;
+  height: 44px;
+  padding: 2px 0;
+  border: none;
+  border-bottom: 1px dotted var(--sk-line-strong);
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  font-family: var(--sk-kai);
+  font-size: 15.5px;
+  color: var(--ink);
+  box-sizing: border-box;
+}
+
+.k-ta {
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 0 8px;
+  border: none;
+  border-bottom: 1px dotted var(--sk-line-strong);
+  border-radius: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink2);
+  box-sizing: border-box;
+}
+
+.k-ph {
+  color: var(--ink3-text);
+}
+
+/* ── 截止：两枚日期票 + 一句还剩多久 ── */
+.k-ds-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.k-ds-pick {
+  display: block;
+}
+
+.k-ds {
+  min-width: 62px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--ink);
+  box-sizing: border-box;
+  transform: rotate(-1.4deg);
+}
+
+.k-ds-pick + .k-ds-pick .k-ds {
+  transform: rotate(1deg);
+}
+
+.k-ds .k-ds-sm {
+  margin-top: 1px;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  color: var(--ink3-text);
+}
+
+.k-tip {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sk-sans);
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink3-text);
+}
+
+.k-tip.late {
+  color: var(--sk-on-red-face);
+  font-weight: 800;
+}
+
+/* ── 发给谁：课次名单默认全选，补发的名单外学员单独一段 ── */
+.k-rcp {
+  margin-top: 6px;
+}
+
+.k-rcp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.k-rcp-n {
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+}
+
+.k-rcp-em {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.k-rcp-all {
+  flex: none;
+  min-height: 30px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px dashed var(--sk-line-strong);
+  border-radius: 999px;
+  background: var(--card);
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--ink2);
+  box-sizing: border-box;
+}
+
+.k-rcp-all--h {
+  opacity: .7;
+}
+
+.k-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--sk-line-strong);
+  font-family: var(--sk-sans);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  color: var(--ink3-text);
+}
+
+.k-sub-n {
+  margin-left: auto;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink3-text);
+}
+
+.k-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.k-name {
+  min-height: 34px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1.5px solid var(--sk-line-strong);
+  border-radius: 3px;
+  background: var(--card);
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink2);
+  box-sizing: border-box;
+  transition: opacity .12s;
+}
+
+.k-name.on {
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 1px 1.5px 0 var(--sk-x-shadow-18);
+}
+
+.k-name.off {
+  border-style: dashed;
+  color: var(--ink3-text);
+  opacity: .72;
+}
+
+.k-name-c {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--red);
+}
+
+.k-note {
+  margin-top: 5px;
+  font-family: var(--sk-sans);
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink3-text);
+}
+
+.k-note.warn {
+  margin-top: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--sk-on-red-face);
+}
+
+/* ═══ 错误提示 ═══ */
+.k-err {
+  margin-top: 12px;
+  padding: 9px 11px;
+  background: var(--sk-red-face);
+  border: 1.5px solid var(--sk-red-line-strong);
+  border-radius: 4px;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--sk-on-red-face);
+}
+
+/* ═══ 票根预览 ═══ */
+.k-pub-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 14px 1px 6px;
+  font-family: var(--sk-sans);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--ink3-text);
+}
+
+.k-pub-b {
+  font-size: 9.5px;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.k-pub-r {
+  margin-left: auto;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink3-text);
+}
+
+.k-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  /* 与作业列表同款：边框画在内侧，缺口贴住卡片外沿，避免 1.5px 被取整后露缝 */
+  border: none;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--sk-line-strong), 2px 3px 0 var(--sk-x-shadow-18);
+  box-sizing: border-box;
+}
+
+.k-top {
+  padding: 11px 12px 0;
+}
+
+.k-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 12px;
+}
+
+.k-tag {
+  max-width: 62%;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--sk-line-strong);
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.k-title {
+  margin-top: 5px;
+  font-family: var(--sk-kai);
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.k-title.ph {
+  color: var(--ink3-text);
+}
+
+.k-meta {
+  margin-top: 3px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink3-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.k-tally {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0 7px;
+}
+
+.k-dots {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.k-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border: 1px solid var(--sk-line-strong);
+  border-radius: 50%;
+  background: var(--card);
+  box-sizing: border-box;
+}
+
+.k-bar {
+  flex: 1;
+  height: 5px;
+  border: 1px solid var(--sk-line-strong);
+  border-radius: 999px;
+  background: var(--sk-warm-3);
+  overflow: hidden;
+}
+
+.k-frac {
+  margin-left: auto;
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+
+/* ── 票根撕线：虚线 + 左右两个半圆缺口 ──
+   与作业列表同款：缺口是贴着卡片边框的半圆盒，圆弧端点正好落在直边上 */
+.k-perf {
+  position: relative;
+  height: 18px;
+  margin: 0;
+  flex: none;
+}
+
+.k-perf::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8.25px;
+  border-top: 1.5px dashed var(--sk-line-strong);
+  z-index: 1;
+}
+
+.k-notch {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 18px;
+  z-index: 2;
+  box-sizing: border-box;
+  background: var(--paper);
+  border: 1.5px solid var(--sk-line-strong);
+  pointer-events: none;
+}
+
+.k-notch.l {
+  left: 0;
+  border-left: none;
+  border-radius: 0 9px 9px 0;
+}
+
+.k-notch.r {
+  right: 0;
+  border-right: none;
+  border-radius: 9px 0 0 9px;
+}
+
+.k-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 9px;
+}
+
+.k-when {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.k-when-k {
+  flex: none;
+  font-family: var(--sk-sans);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+  white-space: nowrap;
+}
+
+.k-when-v {
+  font-family: var(--sk-sans);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .1px;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.k-wait {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--sk-sans);
+  font-size: 8.5px;
+  font-weight: 800;
+  color: var(--sk-blue-text);
+  white-space: nowrap;
+}
+
+/* ═══ 底部固定条：按钮 + 一句去向 ═══ */
+.k-footbar {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.k-footbar .k-pub-btn {
+  flex: none;
+  width: 100%;
+  min-height: 46px;
+  font-size: 13px;
+}
+
+.k-pub-hint {
+  font-family: var(--sk-sans);
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink3-text);
+  text-align: center;
+}
+
+/* ═══ 窄屏（320）收紧 ═══ */
+@media (max-width: 340px) {
+  .page-t { font-size: 25px; }
+  .k-big { padding: 17px 11px 10px; }
+  .k-fv-t { font-size: 13px; }
+  .k-in { font-size: 14.5px; }
+  .k-ds-row { gap: 6px; }
+  .k-ds { min-width: 56px; padding: 4px 6px; font-size: 10px; }
+  .k-tip { font-size: 8px; }
+  .k-name { padding: 0 8px; font-size: 10px; }
+  .k-rcp-all { padding: 0 9px; }
+  .k-title { font-size: 16px; }
+  .k-meta { font-size: 9px; }
+}

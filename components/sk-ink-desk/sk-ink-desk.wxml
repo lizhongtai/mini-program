@@ -1,0 +1,22 @@
+<view class="id-wrap">
+  <!-- 顶部半透明手账和纸胶带（全站统一胶带语汇，深浅模式自适应） -->
+  <view class="id-tape" aria-hidden="true"></view>
+  <view class="id-card">
+    <canvas
+      type="2d"
+      id="inkDeskCanvas"
+      class="id-canvas"
+    ></canvas>
+    <!-- 台灯与拉绳专属交互热区：catchtouchmove 彻底拦截下拉刷新，其余画幅仍可正常下拉 -->
+    <view
+      class="id-lamp-hit"
+      aria-role="button"
+      aria-label="{{isDark ? '拉灯关灯，切换浅色模式' : '拉灯开灯，切换暗色模式'}}"
+      bindtouchstart="onTouchStart"
+      catchtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+      bindtouchcancel="onTouchCancel"
+    ></view>
+    <view class="id-hint" aria-hidden="true">{{isDark ? '拉灯关灯 · 浅色' : '拉灯开灯 · 暗色'}}</view>
+  </view>
+</view>

@@ -1,0 +1,28 @@
+# 微信开发者工具个人配置（每人本地不同）
+project.private.config.json
+
+# 依赖
+node_modules/
+miniprogram_npm/
+
+# 开发期临时产物：tools 下 _ 开头的脚本 / 截图 / 预览目录
+tools/_*
+__pycache__/
+*.pyc
+
+# 日志
+logs/
+*.log
+
+# 环境变量 / 密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

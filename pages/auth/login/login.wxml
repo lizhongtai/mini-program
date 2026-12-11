@@ -1,0 +1,97 @@
+<!--
+  登录页结构 —— 1:1 复制自 candy-cloud 编译产物 login.wxml
+  源：miniapp/candy-cloud/dist/build/mp-weixin/pages/auth/login.wxml
+  仅做三类必要替换（uni-app 编译产物 → 原生小程序）：
+    ① up-input / up-button / up-icon → 原生 input / button / 内联 SVG（保持同尺寸同配色）
+    ② 编译后的 {{a}}{{b}}… 表达式绑定 → 具名字段与方法
+    ③ data-v-xxxx scoped 类 → 移除
+-->
+<view class="page" bindtap="skipIntro" catchtouchmove="noop"
+      style="--status-bar-height:{{sbh}}px">
+
+  <!-- 顶栏：G课代表 logo（settle 阶段浮现） -->
+  <view class="topbar {{settled ? 'topbar--on' : ''}}">
+    <view class="brand-row">
+      <image class="brand-logo brand-logo--sm" src="/assets/brand/logo.png" mode="aspectFit"></image>
+      <text class="brand-name brand-name--sm">G课代表</text>
+    </view>
+  </view>
+
+  <!-- 角色身体：全宽紫色块，三个阶段只有缩放变化（top 由 CSS calc(var(--status-bar-height) + 120rpx) 定位） -->
+  <view class="buddy buddy--{{phase}}" style="{{buddyStyle}}">
+    <mood-buddy look-x="{{lookX}}" look-y="{{lookY}}" blinking="{{blinking}}"
+                 mouth="{{mouth}}" brow="{{brow}}" eye="{{eye}}"
+                 blush="{{blush}}" tuft-bounce="{{tuftBounce}}" shake-head="{{shakeHead}}"
+                 closeup="{{closeup}}"></mood-buddy>
+  </view>
+
+  <!-- 常态下小人脸部专属点击热区（不挡顶栏与下方表单，用于戳一戳互动彩蛋） -->
+  <view wx:if="{{phase === 'final'}}" class="buddy-hit" catchtap="pokeBuddy"></view>
+
+  <!-- 底部品牌：开头/过渡画面，settle 起淡出（反白版叠紫色身体） -->
+  <view class="brand {{settled ? 'brand--off' : ''}}">
+    <view class="brand-col">
+      <image class="brand-logo brand-logo--lg" src="/assets/brand/logo-cream.png" mode="aspectFit"></image>
+      <text class="brand-name brand-name--lg">G课代表</text>
+    </view>
+  </view>
+
+  <!-- 结束画面：HELLO! + 登录界面
+       性能要点：不用 wx:if（那会让输入框/按钮在动画结束的瞬间才创建 + 首次布局，
+       表现为「动画播完要等一会儿表单才出来」）。改为常驻节点 + 三段状态：
+         · 初始    —— .content 自带 opacity:0 / visibility:hidden，不可见不可点
+         · warm    —— 动画尾段（抖动结束）打开可见性做「预渲染」，把首次绘制/layout 提前
+         · reveal  —— 动画结束前开始淡入，动画真正结束时已完整呈现
+       账号密码为受控 value，隐藏期间不会闪现默认值。 -->
+  <view class="content {{warm ? 'content--warm' : ''}} {{reveal ? 'content--on' : ''}}" catchtap="noop">
+    <text class="stagger stagger--1 content__title">HELLO!</text>
+    <text class="stagger stagger--2 content__sub">How are you feeling today?</text>
+
+    <!-- 账号输入：等价原版 up-input + custom-style(15px / #23263B / 透明底)
+         注意：<input> 是「原生组件」，由客户端原生层绘制，不遵守 CSS 的
+         opacity / visibility。因此它不能参与上面的常驻预渲染，必须等
+         fieldsOn 置位后再挂载，否则账号文字会穿透开屏动画显示在最上层。
+         外层 .pill--input 常驻并锁定 88rpx 高 → 挂载前后布局不跳动。 -->
+    <view class="pill pill--input">
+      <input wx:if="{{fieldsOn}}" class="up-input" value="{{account}}" placeholder="手机号 / 昵称"
+             confirm-type="next" placeholder-class="ph" bindinput="onAccount" bindfocus="onAccountFocus" bindblur="onFieldBlur" bindconfirm="onAccountConfirm"></input>
+    </view>
+
+    <!-- 密码输入：同上（原生组件延迟挂载）+ 眼睛显隐 -->
+    <view class="pill pill--input pill--pwd">
+      <input wx:if="{{fieldsOn}}" class="pwd-input" value="{{password}}" password="{{!showPwd}}" focus="{{pwdFocus}}"
+             confirm-type="done" placeholder="请输入密码" placeholder-class="pwd-placeholder"
+             bindinput="onPassword" bindfocus="onPasswordFocus" bindblur="onFieldBlur" bindconfirm="handleAccountLogin"></input>
+      <view class="pwd-eye pwd-eye--{{showPwd ? 'on' : 'off'}}" bindtap="togglePwd"></view>
+    </view>
+
+    <!-- 记住密码：勾选后本次登录的账号密码自动保存，下次启动回填 -->
+    <view class="remember" bindtap="toggleRemember">
+      <view class="remember__box {{remember ? 'remember__box--on' : ''}}">
+        <text wx:if="{{remember}}" class="remember__tick">✓</text>
+      </view>
+      <text class="remember__text">记住账号</text>
+    </view>
+
+    <!-- 间距必须加在外层 view 上：按钮自身不能带 margin-top -->
+    <!-- hover-class="none"：关掉微信 button 的内置按压反馈（默认值 button-hover 会变暗 + 降透明度），
+         不写这一项即使删掉自定义动画，真机上仍能看到按压效果 -->
+    <view class="pill--btn">
+      <button class="up-btn lpink" hover-class="none" loading="{{submittingType === 'account'}}" disabled="{{submitting}}" bindtap="handleAccountLogin">登录</button>
+    </view>
+    <view class="pill--btn">
+      <button class="up-btn lyellow" hover-class="none" loading="{{submittingType === 'wechat'}}" disabled="{{submitting}}" bindtap="handleWechatLogin">微信一键登录</button>
+    </view>
+
+    <!-- 演示账号：绿色胶囊（仅开发/体验版展示） -->
+    <view wx:if="{{showDemo}}" class="pill pill--demo">
+      <text class="pill__demo-item" data-r="teacher" bindtap="useDemo">老师演示</text>
+      <text class="pill__demo-dot">·</text>
+      <text class="pill__demo-item" data-r="student" bindtap="useDemo">学生演示</text>
+      <text class="pill__demo-dot">·</text>
+      <text class="pill__demo-item" data-r="parent" bindtap="useDemo">家长演示</text>
+    </view>
+
+    <text wx:if="{{showDemo}}" class="stagger stagger--3 content__tip">密码统一为 TeacherHub@2026 · 管理端账号请使用管理后台</text>
+  </view>
+</view>

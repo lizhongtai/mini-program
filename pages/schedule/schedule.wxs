@@ -1,0 +1,101 @@
+/**
+ * 课表周历横向滑动切周手势与 60fps 跟手动画（WXS 视图层 · 严格 ES5）
+ * 左滑 → 下一周；右滑 → 上一周；纵向滚动自动让路
+ */
+var st = { active: false, axis: '', sx: 0, sy: 0, lastDx: 0 }
+
+function setDaysStyle(ins, style) {
+  var days = ins.selectComponent('.days')
+  if (days) days.setStyle(style)
+}
+
+function onStart(e) {
+  var t = e.touches && e.touches[0]
+  if (!t) return
+  st.active = true
+  st.axis = ''
+  st.sx = t.clientX
+  st.sy = t.clientY
+  st.lastDx = 0
+}
+
+function onMove(e, ins) {
+  if (!st.active) return
+  var t = e.touches && e.touches[0]
+  if (!t) return
+  var dx = t.clientX - st.sx
+  var dy = t.clientY - st.sy
+  if (!st.axis) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      st.active = false
+      st.axis = 'y'
+      return
+    }
+    if (Math.abs(dx) > 8) st.axis = 'x'
+    else return
+  }
+  if (st.axis !== 'x') return
+
+  st.lastDx = dx
+  // 橡皮筋阻尼：跟手滑动但不拖飞出屏
+  var eff = dx * 0.55
+  if (eff > 76) eff = 76 + (eff - 76) * 0.25
+  if (eff < -76) eff = -76 + (eff + 76) * 0.25
+  var op = Math.max(0.42, 1 - Math.abs(eff) / 170)
+
+  setDaysStyle(ins, {
+    transition: 'none',
+    transform: 'translateX(' + eff.toFixed(1) + 'px)',
+    opacity: op.toFixed(3)
+  })
+}
+
+function onEnd(e, ins) {
+  if (!st.active) return
+  st.active = false
+  if (st.axis !== 'x') return
+  var t = (e.changedTouches && e.changedTouches[0]) || null
+  var dx = t ? (t.clientX - st.sx) : st.lastDx
+
+  if (dx < -48) {
+    // 左滑切下一周：直接切周并由 CSS 弹性滑入，避免中间压暗消失再闪烁
+    setDaysStyle(ins, {
+      transition: '',
+      transform: '',
+      opacity: ''
+    })
+    ins.callMethod('nextWeek')
+  } else if (dx > 48) {
+    // 右滑切上一周
+    setDaysStyle(ins, {
+      transition: '',
+      transform: '',
+      opacity: ''
+    })
+    ins.callMethod('prevWeek')
+  } else {
+    // 未达阈值：弹性归位
+    setDaysStyle(ins, {
+      transition: 'transform .32s cubic-bezier(.22, 1.18, .36, 1), opacity .22s ease',
+      transform: 'translateX(0px)',
+      opacity: 1
+    })
+  }
+}
+
+/** 切周触发时清空内联 transform，交由 CSS 弹性滑入关键帧接管 */
+function onWeekReset(newVal, oldVal, ins) {
+  if (!newVal) return
+  setDaysStyle(ins, {
+    transition: '',
+    transform: '',
+    opacity: ''
+  })
+}
+
+module.exports = {
+  onStart: onStart,
+  onMove: onMove,
+  onEnd: onEnd,
+  onWeekReset: onWeekReset
+}

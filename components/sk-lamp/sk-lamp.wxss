@@ -1,0 +1,525 @@
+/* ═══ 收官台灯 · 分层渐变绘制的写实台灯（零位图） ═══
+   尺寸沿用项目约定：直接用 px（392 设计宽），不转 rpx */
+
+.lp {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: lp-in 0.28s ease-out both;
+}
+
+@keyframes lp-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 遮罩：灯灭后压暗，中心稍亮留余晖 */
+.lp__veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 50% 40%, var(--sk-lp-veil-1) 0%, var(--sk-lp-veil-2) 46%, var(--sk-lp-veil-3) 100%);
+  opacity: 0;
+  transition: opacity 0.7s ease-out;
+}
+.is-rise .lp__veil,
+.is-light .lp__veil,
+.is-pull .lp__veil {
+  opacity: 0.42;
+}
+.is-out .lp__veil,
+.is-copy .lp__veil {
+  opacity: 1;
+}
+
+.lp__stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ═══ 台灯本体 ═══ */
+.lamp {
+  position: relative;
+  width: 240px;
+  height: 300px;
+  transform: translateY(34px) scale(0.94);
+  opacity: 0;
+  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease-out;
+}
+.is-rise .lamp,
+.is-light .lamp,
+.is-pull .lamp,
+.is-out .lamp,
+.is-copy .lamp {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* 光锥 */
+.lamp__beam {
+  position: absolute;
+  left: 50%;
+  top: 126px;
+  width: 300px;
+  height: 190px;
+  margin-left: -150px;
+  background: linear-gradient(to bottom, var(--sk-lp-beam-1) 0%, var(--sk-lp-beam-2) 38%, var(--sk-lp-beam-3) 70%, var(--sk-lp-beam-4) 100%);
+  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  transform: scaleY(0.55);
+  transform-origin: 50% 0;
+  transition: opacity 0.5s ease-out, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.is-rise .lamp__beam,
+.is-light .lamp__beam,
+.is-pull .lamp__beam {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.is-out .lamp__beam,
+.is-copy .lamp__beam {
+  opacity: 0;
+  transform: scaleY(0.62);
+  transition: opacity 0.42s ease-in, transform 0.5s ease-in;
+}
+
+/* 灯泡外溢光晕 */
+.lamp__glow {
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--sk-lp-glow-1) 0%, var(--sk-lp-glow-2) 26%, var(--sk-lp-glow-3) 55%, var(--sk-lp-glow-4) 72%);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.42s ease-out, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.is-rise .lamp__glow,
+.is-light .lamp__glow,
+.is-pull .lamp__glow {
+  opacity: 1;
+  transform: scale(1);
+}
+.is-out .lamp__glow,
+.is-copy .lamp__glow {
+  opacity: 0;
+  transform: scale(0.78);
+  transition: opacity 0.4s ease-in, transform 0.46s ease-in;
+}
+
+/* 灯罩顶珠：灯罩最上端的小金属球 */
+.lamp__finial {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, var(--sk-lp-metal-33) 0%, var(--sk-lp-metal-34) 30%, var(--sk-lp-metal-35) 68%, var(--sk-lp-metal-36) 100%);
+  box-shadow: 0 3px 5px var(--sk-lp-shadow-4), inset 0 -2px 3px var(--sk-lp-shadow-11);
+}
+
+/* 灯罩：钟形 + 金属反射条 + 拉丝细纹 */
+.lamp__shade {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  width: 190px;
+  height: 104px;
+  margin-left: -95px;
+  clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(180deg, var(--sk-lp-veil-4) 0%, var(--sk-lp-veil-5) 17%),
+    radial-gradient(130% 210% at 28% 0%, var(--sk-lp-spec-1) 0%, var(--sk-lp-spec-2) 42%),
+    linear-gradient(90deg,
+      var(--sk-lp-spec-3) 0%, var(--sk-lp-shadow-14) 50%, var(--sk-lp-spec-3) 100%),
+    linear-gradient(90deg,
+      var(--sk-lp-metal-1) 0%, var(--sk-lp-metal-2) 6%, var(--sk-lp-metal-3) 14%, var(--sk-lp-metal-4) 22%,
+      var(--sk-lp-metal-5) 30%, var(--sk-lp-metal-6) 40%, var(--sk-lp-metal-7) 50%, var(--sk-lp-metal-8) 58%,
+      var(--sk-lp-metal-9) 66%, var(--sk-lp-metal-10) 74%, var(--sk-lp-metal-11) 84%, var(--sk-lp-metal-12) 92%,
+      var(--sk-lp-metal-13) 100%);
+  border-radius: 6px 6px 3px 3px;
+  box-shadow: inset 0 2px 2px var(--sk-lp-spec-4), inset 0 -2px 4px var(--sk-lp-shadow-4), 0 18px 26px -14px var(--sk-lp-shadow-6);
+}
+
+/* 灯罩顶部开口：暗色椭圆「筒口」 */
+.lamp__shade-top {
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  width: 96px;
+  height: 20px;
+  margin-left: -48px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, var(--sk-lp-metal-41) 0%, var(--sk-lp-metal-40) 48%, var(--sk-lp-spec-16) 76%, var(--sk-lp-spec-17) 100%);
+}
+
+/* 灯罩内壁 */
+.lamp__inner {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 0;
+  height: 20px;
+  background: radial-gradient(ellipse at 50% 100%, var(--sk-lp-light-5) 0%, var(--sk-lp-light-6) 55%, var(--sk-lp-light-7) 100%);
+  opacity: 0.18;
+  transition: opacity 0.45s ease-out;
+}
+.is-rise .lamp__inner,
+.is-light .lamp__inner,
+.is-pull .lamp__inner {
+  opacity: 1;
+}
+.is-out .lamp__inner,
+.is-copy .lamp__inner {
+  opacity: 0.1;
+  transition: opacity 0.4s ease-in;
+}
+
+/* 罩沿高光 */
+.lamp__rim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, var(--sk-lp-spec-8) 30%, var(--sk-lp-spec-9) 50%, var(--sk-lp-spec-10) 70%, transparent 100%);
+  opacity: 0.3;
+  transition: opacity 0.45s ease-out;
+}
+.is-rise .lamp__rim,
+.is-light .lamp__rim,
+.is-pull .lamp__rim {
+  opacity: 1;
+}
+.is-out .lamp__rim,
+.is-copy .lamp__rim {
+  opacity: 0.22;
+}
+
+/* 罩身纵向拼缝 */
+.lamp__seam {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  bottom: 2px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: linear-gradient(to bottom, var(--sk-lp-spec-11), var(--sk-lp-spec-12));
+  opacity: 0.5;
+}
+
+/* 灯泡 */
+.lamp__bulb {
+  position: absolute;
+  left: 50%;
+  top: 118px;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, var(--sk-lp-light-core) 0%, var(--sk-lp-light-1) 38%, var(--sk-lp-light-2) 62%, var(--sk-lp-light-3) 84%, var(--sk-lp-light-4) 100%);
+  box-shadow: 0 0 24px 9px var(--sk-lp-bulb-halo-1), 0 0 64px 28px var(--sk-lp-bulb-halo-2), inset 0 -3px 5px var(--sk-lp-bulb-inset);
+  opacity: 0.12;
+  transition: opacity 0.4s ease-out, box-shadow 0.45s ease-out;
+}
+.is-rise .lamp__bulb,
+.is-light .lamp__bulb,
+.is-pull .lamp__bulb {
+  opacity: 1;
+  box-shadow: 0 0 28px 11px var(--sk-lp-bulb-halo-3), 0 0 82px 38px var(--sk-lp-bulb-halo-4), inset 0 -3px 5px var(--sk-lp-bulb-inset);
+}
+.is-out .lamp__bulb,
+.is-copy .lamp__bulb {
+  opacity: 0.1;
+  box-shadow: 0 0 10px 3px var(--sk-lp-bulb-halo-5);
+  transition: opacity 0.36s ease-in, box-shadow 0.4s ease-in;
+}
+
+/* 玻璃高光点 */
+.lamp__bulb-glint {
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  width: 9px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, var(--sk-lp-spec-14) 0%, var(--sk-lp-spec-15) 100%);
+  transform: rotate(-28deg);
+  opacity: 0.9;
+}
+
+/* 灯丝 */
+.lamp__filament {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 9px;
+  margin: -4px 0 0 -6px;
+  border-radius: 50% 50% 40% 40%;
+  border-top: 1.5px solid var(--sk-lp-spec-13);
+  opacity: 0;
+  transition: opacity 0.35s ease-out 0.1s;
+}
+.is-rise .lamp__filament,
+.is-light .lamp__filament,
+.is-pull .lamp__filament {
+  opacity: 0.95;
+}
+.is-out .lamp__filament,
+.is-copy .lamp__filament {
+  opacity: 0;
+  transition: opacity 0.2s ease-in;
+}
+
+/* 灯泡金属螺口 */
+.lamp__bulb-socket {
+  position: absolute;
+  left: 50%;
+  top: 133px;
+  width: 18px;
+  height: 13px;
+  margin-left: -9px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(180deg,
+    var(--sk-ink-warm) 0%, var(--sk-ink-warm-2) 20%, var(--sk-ink-warm-3) 45%, var(--sk-ink-warm-4) 68%, var(--sk-ink-warm-5) 100%);
+  box-shadow: inset 0 -2px 3px var(--sk-lp-shadow-8);
+}
+
+/* 灯臂关节 */
+.lamp__joint {
+  position: absolute;
+  left: 50%;
+  top: 120px;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, var(--sk-lp-metal-37) 0%, var(--sk-lp-metal-38) 30%, var(--sk-lp-metal-39) 72%, var(--sk-lp-metal-40) 100%);
+  box-shadow: 0 2px 4px var(--sk-lp-shadow-10), inset 0 -2px 3px var(--sk-lp-shadow-9);
+}
+
+/* 灯杆 */
+.lamp__pole {
+  position: absolute;
+  left: 50%;
+  top: 126px;
+  width: 7px;
+  height: 132px;
+  margin-left: -3.5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg,
+    var(--sk-lp-metal-14) 0%, var(--sk-lp-metal-15) 16%, var(--sk-lp-metal-16) 28%, var(--sk-lp-metal-17) 42%, var(--sk-lp-metal-18) 50%,
+    var(--sk-lp-metal-19) 58%, var(--sk-lp-metal-20) 74%, var(--sk-lp-metal-13) 100%);
+  box-shadow: inset 0 0 1px var(--sk-lp-spec-5), inset -1px 0 0 var(--sk-lp-spec-6);
+}
+
+/* 底座：3D 圆柱（侧面筒壁） */
+.lamp__base {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: 132px;
+  height: 30px;
+  margin-left: -66px;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(90deg,
+    var(--sk-lp-metal-21) 0%, var(--sk-lp-metal-22) 12%, var(--sk-lp-metal-23) 26%, var(--ink2) 42%,
+    var(--sk-lp-metal-24) 50%, var(--sk-lp-metal-25) 58%, var(--sk-lp-metal-26) 78%, var(--sk-lp-metal-27) 100%);
+  box-shadow: inset 0 -6px 10px var(--sk-lp-shadow-7), inset 0 2px 2px var(--sk-lp-spec-7);
+}
+
+/* 底座顶面：金属圆盘 + 车削同心纹 */
+.lamp__base-top {
+  position: absolute;
+  left: 0;
+  top: -13px;
+  width: 132px;
+  height: 26px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 46%, transparent 0%, transparent 50%, var(--sk-lp-shadow-12) 52%, transparent 55%),
+    radial-gradient(ellipse at 50% 46%, transparent 0%, transparent 66%, var(--sk-lp-shadow-13) 68%, transparent 71%),
+    radial-gradient(ellipse at 50% 42%, var(--sk-lp-metal-28) 0%, var(--sk-lp-metal-29) 24%, var(--sk-lp-metal-30) 50%, var(--sk-lp-metal-31) 76%, var(--sk-lp-metal-32) 100%);
+  box-shadow: inset 0 1px 1px var(--sk-lp-spec-18), inset 0 -3px 6px var(--sk-lp-shadow-4), 0 1px 2px var(--sk-lp-shadow-8);
+}
+
+/* 桌面暖光池 */
+.lamp__pool {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 260px;
+  height: 46px;
+  margin-left: -130px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, var(--sk-lp-pool-1) 0%, var(--sk-lp-pool-2) 40%, var(--sk-lp-pool-3) 72%);
+  opacity: 0;
+  transform: scale(0.6);
+  transform-origin: 50% 50%;
+  transition: opacity 0.5s ease-out, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.is-rise .lamp__pool,
+.is-light .lamp__pool,
+.is-pull .lamp__pool {
+  opacity: 1;
+  transform: scale(1);
+}
+.is-out .lamp__pool,
+.is-copy .lamp__pool {
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.42s ease-in, transform 0.5s ease-in;
+}
+
+/* 底座防滑垫 */
+.lamp__pad {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: 116px;
+  height: 10px;
+  margin-left: -58px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--sk-lp-shadow-4) 0%, var(--sk-lp-shadow-5) 55%, var(--sk-lp-shadow-3) 75%);
+}
+.lamp__shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 190px;
+  height: 26px;
+  margin-left: -95px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--sk-lp-shadow-1) 0%, var(--sk-lp-shadow-2) 48%, var(--sk-lp-shadow-3) 72%);
+}
+
+/* 拉绳 */
+.lamp__cord {
+  position: absolute;
+  left: 50%;
+  top: 128px;
+  width: 2px;
+  height: 58px;
+  margin-left: 26px;
+  background: linear-gradient(to bottom, var(--sk-lp-cord-1), var(--sk-lp-cord-2));
+  border-radius: 1px;
+  transform-origin: 50% 0;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.is-pull .lamp__cord,
+.is-out .lamp__cord,
+.is-copy .lamp__cord {
+  opacity: 1;
+}
+.is-pull .lamp__cord {
+  animation: cord-pull 0.56s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes cord-pull {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  38% {
+    transform: translateY(14px) scaleY(1.16);
+  }
+  62% {
+    transform: translateY(16px) scaleY(1.18);
+  }
+  100% {
+    transform: translateY(2px) scaleY(1.02);
+  }
+}
+.lamp__ring {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--sk-lp-ring);
+  box-sizing: border-box;
+}
+
+/* ═══ 文字 ═══ */
+.lp__copy {
+  margin-top: 26px;
+  /* 与底部「继续」提示拉开距离，避免拥挤 */
+  margin-bottom: 46px;
+  text-align: center;
+  padding: 0 24px;
+}
+.lp__main {
+  font-family: var(--sk-kai, serif);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: var(--sk-lp-copy-1);
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.62s ease-out, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lp__sub {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.9;
+  letter-spacing: 0.1em;
+  color: var(--sk-lp-copy-2);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.7s ease-out 0.16s, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.16s;
+}
+.is-copy .lp__main,
+.is-copy .lp__sub {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lp__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  color: var(--sk-lp-copy-3);
+  opacity: 0;
+  transition: opacity 0.6s ease-out;
+}
+.is-copy .lp__hint {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp,
+  .lp__veil,
+  .lamp,
+  .lamp__beam,
+  .lamp__glow,
+  .lamp__bulb,
+  .lp__main,
+  .lp__sub,
+  .lp__hint {
+    animation: none !important;
+    transition-duration: 0.08s !important;
+  }
+}

@@ -1,0 +1,29 @@
+/* ═══ 挂绳识别证：占位 156×188 + 全宽透明悬浮画布（彻底无边框截断） ═══ */
+.ly-slot {
+  position: relative;
+  width: 156px;
+  height: 188px;
+  flex: 0 0 156px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.ly-canvas {
+  position: absolute;
+  left: -18px;
+  top: -12px;
+  width: 100vw;
+  height: calc(100vh - 144px - env(safe-area-inset-bottom));
+  display: block;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.ly-grab {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 156px;
+  height: 188px;
+  z-index: 31;
+}

@@ -1,0 +1,191 @@
+<page-meta page-style="{{(qrToken || rsShow || cxShow) ? 'overflow:hidden;' : ''}}"></page-meta>
+<sk-theme>
+<sk-shell title="课次详情" back="{{true}}" corner="bell">
+  <view wx:if="{{loading}}" class="sk-skel-wrap">
+    <view class="sk-skel-card">
+      <view class="sk-skel-line lg"></view>
+      <view class="sk-skel-line md"></view>
+      <view class="sk-skel-line sm"></view>
+    </view>
+    <view class="sk-skel-card">
+      <view class="sk-skel-line lg"></view>
+      <view class="sk-skel-line md"></view>
+    </view>
+  </view>
+  <view wx:elif="{{error}}" class="sk-empty">
+    <text class="t">加载失败</text>
+    <text class="s">{{error}}</text>
+    <view class="sk-btn" hover-class="sk-btn--h" bindtap="load" style="margin-top:16px">再试一次</view>
+  </view>
+
+  <block wx:elif="{{lesson}}">
+    <view class="ld-head">
+      <text class="sk-tag {{lesson.cls}}">{{lesson.lb}}</text>
+      <view class="ld-title">{{lesson.n}}</view>
+      <view class="ld-meta">{{lesson.date}} · {{lesson.s}} — {{lesson.e}}</view>
+      <view class="ld-meta">{{lesson.r}} · {{lesson.cnt}} 名学生</view>
+    </view>
+
+    <!-- 操作区：主操作通栏实心 → 次操作描边方章 → 低频芯片，层层退后 -->
+    <view class="ld-ops">
+      <!-- ① 主操作：推进课次状态机的动作（按课次状态切换，全屏唯一实心红） -->
+      <view wx:if="{{role === 'teacher' && lesson.st === 1}}" class="ld-btn ld-btn--primary" hover-class="ld-btn--press" bindtap="startLesson">
+        <text class="ld-btn__tx">{{starting ? '开始中…' : '开始上课'}}</text>
+      </view>
+      <view wx:elif="{{role === 'teacher' && lesson.st === 2}}" class="ld-btn ld-btn--primary" hover-class="ld-btn--press" bindtap="completeLesson">
+        <text class="ld-btn__tx">{{completing ? '结束中…' : '结束上课'}}</text>
+      </view>
+      <view wx:elif="{{role === 'teacher' && lesson.st === 3}}" class="ld-btn ld-btn--primary" hover-class="ld-btn--press" bindtap="goNote">
+        <text class="ld-btn__tx">写反馈</text>
+      </view>
+      <view wx:elif="{{role !== 'teacher' && (lesson.st === 1 || lesson.st === 2)}}" class="ld-btn ld-btn--primary" hover-class="ld-btn--press" bindtap="goLeave">
+        <text class="ld-btn__tx">请假申请</text>
+      </view>
+
+      <!-- ② 次操作：描边方章（老师专属，等宽两列）
+           签到码只在「待上课 / 进行中」出现：已完成的课次考勤已归档，
+           再发签到码没有接收对象（学生无法再签），只会误导操作。 -->
+      <view wx:if="{{role === 'teacher' && (lesson.st === 1 || lesson.st === 2)}}" class="ld-ops__row">
+        <view class="ld-btn ld-btn--ghost" hover-class="ld-btn--press" bindtap="makeQr">
+          <text class="ld-btn__tx">签到码</text>
+        </view>
+        <view class="ld-btn ld-btn--ghost" hover-class="ld-btn--press" bindtap="goNote">
+          <text class="ld-btn__tx">写反馈</text>
+        </view>
+      </view>
+
+      <!-- ③ 低频操作：无阴影芯片，破坏性操作靠右 -->
+      <view wx:if="{{role === 'teacher' && lesson.st === 1}}" class="ld-ops__row ld-ops__row--chip">
+        <view class="ld-btn ld-btn--chip" hover-class="ld-btn--press" bindtap="goReschedule">
+          <text class="ld-btn__tx">挪课</text>
+        </view>
+        <view class="ld-btn ld-btn--chip ld-btn--danger" hover-class="ld-btn--press" bindtap="cancelLesson">
+          <text class="ld-btn__tx">取消排课</text>
+        </view>
+      </view>
+
+      <!-- 引导行：讲清此刻能做什么、为什么某些操作此刻不在 -->
+      <view wx:if="{{opsNote}}" class="ld-ops__note">{{opsNote}}</view>
+    </view>
+
+    <view class="sk-lbl">这节课的人 <text class="sm">点照片看档案</text></view>
+    <view class="wall">
+      <view
+        wx:for="{{roster}}"
+        wx:key="id"
+        class="pola"
+        style="transform:rotate({{item.tilt}}deg);z-index:{{item.z}}"
+        data-id="{{item.id}}"
+        bindtap="goStudent"
+        hover-class="pola--h"
+      >
+        <view class="pola-tape" style="left:{{item.tapeL}}%;width:{{item.tapeW}}px;top:{{item.tapeY}}px;transform:rotate({{item.tapeR}}deg)"></view>
+        <view class="pola-photo" style="background:linear-gradient(160deg, hsl({{item.hue}}, 62%, 84%), hsl({{item.hue}}, 55%, 68%))">
+          <text class="pola-av">{{item.ini}}</text>
+          <text class="pola-att {{item.attStatus === 1 || item.attStatus === 2 ? 'on' : (item.attStatus === 3 ? 'leave' : (item.attStatus === 4 ? 'miss' : ''))}}">{{item.att}}</text>
+        </view>
+        <view class="pola-foot">
+          <view class="pola-name">{{item.name}}</view>
+          <!-- 手动签到：教师专属且仅待上课/进行中可签（学生/家长只看照片右上角的状态徽标） -->
+          <view
+            wx:if="{{role === 'teacher' && (lesson.st === 1 || lesson.st === 2)}}"
+            class="pola-sign {{item.attStatus === 1 || item.attStatus === 2 ? 'on' : ''}}"
+            hover-class="pola-sign--h"
+            data-id="{{item.id}}"
+            data-name="{{item.name}}"
+            catchtap="signStudent"
+          >{{item.attStatus === 1 || item.attStatus === 2 ? '已签' : (item.attStatus === 3 ? '请假' : (item.attStatus === 4 ? '缺勤' : '签到'))}}</view>
+        </view>
+        <view class="pola-sub">{{lesson.r}}</view>
+      </view>
+      <view wx:if="{{!roster.length}}" class="sk-empty"><text class="t">这节课还没有学员</text></view>
+    </view>
+
+    <view wx:if="{{lesson.note}}" class="sk-card note-card">
+      <view class="nc-t">课次备注</view>
+      <view class="nc-b">{{lesson.note}}</view>
+    </view>
+  </block>
+</sk-shell>
+
+<view wx:if="{{qrToken}}" class="qr-mask" bindtap="closeQr">
+  <view class="qr-sheet" catchtap="noop">
+    <!-- 弹窗 = 纸面桌面；里面贴一张 scan 同款白卡（墨线 + 硬阴影 + 胶带探出卡顶） -->
+    <view class="qr-card2">
+      <view class="sk-tape qr-tape"></view>
+      <view class="qr-hd2">
+        <text class="qr-course2">{{qrCourse}}</text>
+        <text class="sk-tag r">有效期 5 分钟</text>
+      </view>
+      <view class="qr-time2">{{lesson.s}} — {{lesson.e}}</view>
+
+      <view class="qr-box2">
+        <canvas wx:if="{{!qrImage}}" canvas-id="qrcanvas" class="qr-stage-cv" style="width:{{qrSize}}px;height:{{qrSize}}px"></canvas>
+        <image wx:if="{{qrImage}}" class="qr-stage-img" src="{{qrImage}}" mode="aspectFit" style="width:{{qrSize}}px;height:{{qrSize}}px"></image>
+        <view wx:if="{{!qrImage}}" class="qr-stage-tip">二维码生成中…</view>
+        <view wx:if="{{qrLeft <= 0}}" class="qr-mask2">
+          <text class="qr-mask-t">签到码已失效</text>
+          <text class="qr-mask-s">点下方「刷新」重新生成</text>
+        </view>
+      </view>
+
+      <view class="qr-left2">{{qrLeft > 0 ? '剩 ' + qrLeftMin + ' 分 ' + qrLeftSec + ' 秒' : '已失效'}}</view>
+      <view class="qr-hint2">让学生打开「扫码签到」扫这个码</view>
+      <view class="qr-acts2">
+        <view class="sk-btn" hover-class="sk-btn--h" bindtap="refreshQr">{{qrRefreshing ? '刷新中…' : '刷新'}}</view>
+        <view class="sk-btn solid" hover-class="sk-btn--h" bindtap="disableQr">停用</view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view wx:if='{{rsShow}}' class='qr-mask' bindtap='closeRs'>
+  <view class='qr-sheet rs-sheet' catchtap='noop'>
+
+    <view class='qr-t'>挪课 · {{rsCourse}}</view>
+    <view class='rs-row'>
+      <text class='rs-lb'>新日期</text>
+      <picker mode='date' value='{{rsDate}}' bindchange='onRsDate'>
+        <view class='rs-val'>{{rsDate}}</view>
+      </picker>
+    </view>
+    <view class='rs-row'>
+      <text class='rs-lb'>开始时间</text>
+      <picker mode='time' value='{{rsStart}}' bindchange='onRsStart'>
+        <view class='rs-val'>{{rsStart}}</view>
+      </picker>
+    </view>
+    <view class='rs-row'>
+      <text class='rs-lb'>结束时间</text>
+      <picker mode='time' value='{{rsEnd}}' bindchange='onRsEnd'>
+        <view class='rs-val'>{{rsEnd}}</view>
+      </picker>
+    </view>
+    <textarea class='rs-reason' value='{{rsReason}}' placeholder='请填写调课原因（必填）'
+              placeholder-class='sk-ph' bindinput='onRsReason' maxlength='60' fixed='{{true}}' cursor-spacing='120'></textarea>
+    <view class='qr-acts'>
+      <view class='sk-btn' hover-class='sk-btn--h' bindtap='closeRs'>取消</view>
+      <view class='sk-btn solid' hover-class='sk-btn--h' bindtap='submitRs'>{{rsSaving ? '提交中…' : '确认挪课'}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- 取消排课：纸面弹层。先讲清后果，再要求填原因（必填，后端会同步通知家长） -->
+<view wx:if="{{cxShow}}" class="qr-mask" bindtap="closeCx">
+  <view class="qr-sheet cx-sheet" catchtap="noop">
+    <view class="cx-t">取消这节课？</view>
+    <view class="cx-course">{{cxCourse}} · {{cxWhen}}</view>
+    <view class="cx-note">取消后该课次会从排课表中移除，{{cxCnt}} 名学员与家长会收到取消通知；填写的原因会一并同步给家长。</view>
+    <textarea class="rs-reason cx-reason" value="{{cxReason}}" placeholder="请填写取消原因（必填）"
+              placeholder-class="sk-ph" bindinput="onCxReason" maxlength="60" fixed="{{true}}" cursor-spacing="120"></textarea>
+    <view class="qr-acts">
+      <view class="sk-btn" hover-class="sk-btn--h" bindtap="closeCx">再想想</view>
+      <view class="sk-btn solid" hover-class="sk-btn--h" bindtap="submitCx">{{cxSaving ? '取消中…' : '确认取消'}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- 当天最后一节课结束后的收工动画（一天一次） -->
+<sk-lamp show="{{lampShow}}" bind:close="onLampClose" />
+</sk-theme>
+

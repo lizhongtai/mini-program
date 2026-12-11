@@ -1,0 +1,536 @@
+/* ═══ 全站右上角手账微动效挂件（零硬编码颜色，深浅双档自动跟随） ═══ */
+.ca {
+  position: relative;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: visible;
+  pointer-events: auto;
+}
+
+.ca--sm {
+  width: 40px;
+  height: 40px;
+  transform: scale(.86);
+  transform-origin: center right;
+}
+
+.ca.is-pop {
+  animation: caPop .48s var(--spring);
+}
+
+@keyframes caPop {
+  0% { transform: scale(1) rotate(0deg); }
+  32% { transform: scale(1.24) rotate(-11deg); }
+  68% { transform: scale(.92) rotate(7deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.ca--sm.is-pop {
+  animation: caPopSm .48s var(--spring);
+}
+
+@keyframes caPopSm {
+  0% { transform: scale(.86) rotate(0deg); }
+  32% { transform: scale(1.06) rotate(-11deg); }
+  68% { transform: scale(.80) rotate(7deg); }
+  100% { transform: scale(.86) rotate(0deg); }
+}
+
+/* ── ① 课表：翻页日历夹 + 旋转星芒 ── */
+.ca-cal {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  animation: caFloat 3.4s ease-in-out infinite;
+}
+
+.cal-ring {
+  position: absolute;
+  top: 2px;
+  width: 5px;
+  height: 9px;
+  border: 1.8px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper);
+  z-index: 2;
+}
+
+.cal-ring--l { left: 9px; }
+.cal-ring--r { right: 9px; }
+
+.cal-body {
+  position: absolute;
+  left: 2px;
+  top: 6px;
+  width: 38px;
+  height: 34px;
+  box-sizing: border-box;
+  background: var(--card);
+  border: 1.8px solid var(--ink);
+  border-radius: 5px;
+  box-shadow: 2.5px 3px 0 var(--sk-shadow-weak);
+  overflow: hidden;
+}
+
+.cal-bar {
+  height: 9px;
+  background: var(--sk-red-face);
+  border-bottom: 1.8px solid var(--ink);
+}
+
+.cal-lines {
+  padding: 6px 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4.5px;
+}
+
+.cal-ln {
+  height: 2.4px;
+  border-radius: 2px;
+  background: var(--sk-line-strong);
+}
+
+.cal-ln.short {
+  width: 64%;
+  background: var(--red);
+}
+
+.cal-curl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  background: var(--sk-warm-4);
+  border-top: 1.8px solid var(--ink);
+  border-left: 1.8px solid var(--ink);
+  border-top-left-radius: 4px;
+  transform-origin: bottom right;
+  animation: calCurl 2.6s ease-in-out infinite;
+}
+
+.cal-star {
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--red);
+  animation: caStarSpin 5.5s linear infinite;
+}
+
+@keyframes calCurl {
+  0%, 100% { transform: scale(.95); }
+  50% { transform: scale(1.36) translate(-1.5px, -1.5px); }
+}
+
+@keyframes caStarSpin {
+  0% { transform: rotate(0deg) scale(.88); opacity: .8; }
+  50% { transform: rotate(180deg) scale(1.22); opacity: 1; }
+  100% { transform: rotate(360deg) scale(.88); opacity: .8; }
+}
+
+/* ── ② 作业：书写中的手绘铅笔 + 呼吸虚线 ── */
+.ca-pen {
+  position: relative;
+  width: 44px;
+  height: 42px;
+}
+
+.pen-body {
+  position: absolute;
+  right: 6px;
+  top: 2px;
+  width: 11px;
+  height: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: bottom center;
+  transform: rotate(32deg);
+  animation: penWrite 2.2s ease-in-out infinite;
+}
+
+.pen-eraser {
+  width: 10px;
+  height: 6px;
+  box-sizing: border-box;
+  background: var(--sk-red-face);
+  border: 1.8px solid var(--ink);
+  border-bottom: none;
+  border-top-left-radius: 3px;
+  border-top-right-radius: 3px;
+}
+
+.pen-shaft {
+  width: 10px;
+  height: 16px;
+  box-sizing: border-box;
+  background: var(--sk-yellow-face);
+  border: 1.8px solid var(--ink);
+}
+
+.pen-tip {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 8px solid var(--ink);
+}
+
+.pen-trail {
+  position: absolute;
+  left: 3px;
+  bottom: 5px;
+  width: 24px;
+  height: 0;
+  border-bottom: 2px dashed var(--red);
+  transform-origin: left center;
+  animation: penTrail 2.2s ease-in-out infinite;
+}
+
+.pen-spark {
+  position: absolute;
+  left: 3px;
+  top: 4px;
+  font-size: 12px;
+  color: var(--red);
+  animation: caTwinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes penWrite {
+  0%, 100% { transform: translate(0px, 0px) rotate(32deg); }
+  25% { transform: translate(-4px, 2px) rotate(20deg); }
+  50% { transform: translate(1.5px, -2px) rotate(38deg); }
+  75% { transform: translate(-2.5px, 1.5px) rotate(24deg); }
+}
+
+@keyframes penTrail {
+  0%, 100% { transform: scaleX(.35); opacity: .45; }
+  50% { transform: scaleX(1.05); opacity: 1; }
+}
+
+/* ── ③ 通知：火漆信封（未读轻晃 + 呼吸环 / 已读安静漂浮） ── */
+.ca-mail {
+  position: relative;
+  width: 44px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: caFloat 3.6s ease-in-out infinite;
+}
+
+.ca-mail.is-unread {
+  animation: mailSway 2.0s ease-in-out infinite;
+}
+
+.mail-pulse {
+  position: absolute;
+  width: 38px;
+  height: 28px;
+  border: 2px solid var(--sk-red-line);
+  border-radius: 6px;
+  animation: mailPulse 2.0s ease-out infinite;
+}
+
+.mail-env {
+  position: relative;
+  width: 36px;
+  height: 25px;
+  box-sizing: border-box;
+  background: var(--sk-warm-3);
+  border: 1.8px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 2.5px 3px 0 var(--sk-shadow-weak);
+  overflow: hidden;
+}
+
+.mail-flap {
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 34px;
+  height: 14px;
+  box-sizing: border-box;
+  border-bottom: 1.8px solid var(--ink);
+  border-radius: 0 0 16px 16px;
+  background: var(--card);
+}
+
+.mail-wax {
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+@keyframes mailSway {
+  0%, 100% { transform: rotate(-6deg) translateY(0px); }
+  25% { transform: rotate(7deg) translateY(-2.5px); }
+  50% { transform: rotate(-4deg) translateY(0px); }
+  75% { transform: rotate(5deg) translateY(-1.5px); }
+}
+
+@keyframes mailPulse {
+  0% { transform: scale(.9); opacity: .85; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+/* ── ④ 我的：星环在册印章 ── */
+.ca-stamp {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-ring {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  left: 1px;
+  border-radius: 50%;
+  border: 1.6px dashed var(--sk-red-line-strong);
+  animation: caSlowSpin 14s linear infinite;
+}
+
+.st-core {
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 1.8px solid var(--red);
+  border-radius: 50%;
+  background: var(--sk-red-soft);
+  color: var(--red);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-8deg);
+  animation: stampBreath 2.8s ease-in-out infinite;
+}
+
+.st-ch {
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.st-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--red);
+  animation: caTwinkle 2.2s ease-in-out infinite;
+}
+
+.st-dot--1 { right: 1px; top: 4px; }
+.st-dot--2 { left: 2px; bottom: 5px; background: var(--yellow); animation-delay: 1s; }
+
+@keyframes caSlowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes stampBreath {
+  0%, 100% { transform: rotate(-9deg) scale(1); }
+  50% { transform: rotate(-3deg) scale(1.08); }
+}
+
+/* ── ⑤ 课次详情：课堂小摇铃 ── */
+.ca-bell {
+  position: relative;
+  width: 42px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bell-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: top center;
+  animation: bellSwing 2.6s ease-in-out infinite;
+}
+
+.bell-top {
+  width: 7px;
+  height: 5px;
+  border: 1.8px solid var(--ink);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+
+.bell-dome {
+  width: 22px;
+  height: 19px;
+  box-sizing: border-box;
+  background: var(--sk-yellow-face);
+  border: 1.8px solid var(--ink);
+  border-radius: 11px 11px 4px 4px;
+  box-shadow: 2px 2px 0 var(--sk-shadow-weak);
+}
+
+.bell-clapper {
+  width: 6px;
+  height: 5px;
+  margin-top: -1px;
+  border-radius: 0 0 4px 4px;
+  background: var(--red);
+}
+
+.bell-wave {
+  position: absolute;
+  top: 10px;
+  width: 6px;
+  height: 12px;
+  border: 1.6px solid var(--sk-red-line-strong);
+  border-radius: 50%;
+  animation: caTwinkle 2.6s ease-in-out infinite;
+}
+
+.bell-wave--l {
+  left: 2px;
+  border-right-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+
+.bell-wave--r {
+  right: 2px;
+  border-left-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+
+@keyframes bellSwing {
+  0%, 100% { transform: rotate(0deg); }
+  14% { transform: rotate(15deg); }
+  28% { transform: rotate(-14deg); }
+  42% { transform: rotate(8deg); }
+  56% { transform: rotate(0deg); }
+}
+
+/* ── ⑥ 便签 / 请假 / 通用内页：胶带折角便签 ── */
+.ca-note {
+  position: relative;
+  width: 38px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: caFloat 3.2s ease-in-out infinite;
+}
+
+.note-tape {
+  position: absolute;
+  top: 1px;
+  left: 50%;
+  margin-left: -9px;
+  width: 18px;
+  height: 7px;
+  background: var(--tape);
+  border: 1.2px solid var(--sk-line-strong);
+  transform: rotate(-5deg);
+  z-index: 2;
+}
+
+.note-sheet {
+  position: relative;
+  width: 28px;
+  height: 29px;
+  box-sizing: border-box;
+  margin-top: 5px;
+  padding: 7px 5px 0;
+  background: var(--sk-warm-10);
+  border: 1.8px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 2px 2.5px 0 var(--sk-shadow-weak);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.note-ln {
+  height: 2px;
+  background: var(--sk-line-strong);
+  border-radius: 2px;
+}
+
+.note-ln.short {
+  width: 65%;
+  background: var(--blue);
+}
+
+.note-fold {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  background: var(--sk-warm-5);
+  border-top: 1.8px solid var(--ink);
+  border-left: 1.8px solid var(--ink);
+}
+
+/* ── 公共轻量动画关键帧 ── */
+@keyframes caFloat {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(2.5deg); }
+}
+
+@keyframes caTwinkle {
+  0%, 100% { opacity: .35; transform: scale(.82); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ca,
+  .ca-cal,
+  .cal-curl,
+  .cal-star,
+  .pen-body,
+  .pen-trail,
+  .pen-spark,
+  .ca-mail,
+  .mail-pulse,
+  .st-ring,
+  .st-core,
+  .st-dot,
+  .bell-wrap,
+  .bell-wave,
+  .ca-note {
+    animation: none;
+  }
+}
+
+.ca--sm::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.ca.is-paused,
+.ca.is-paused * {
+  animation-play-state: paused !important;
+}

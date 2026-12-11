@@ -1,0 +1,279 @@
+<sk-theme>
+<sk-shell title="档案分析" back="{{true}}" corner="note">
+  <view class="an-wrap">
+    <!-- ══════ 扫描态：暖色手账多维扫描罗盘 ══════
+         与结果页统一采用暖纸手账语言，避免扫描切结果时的黑→白视觉硬闪。 -->
+    <view wx:if="{{loading}}" class="an-scan-card">
+      <view class="an-scan-beam"></view>
+
+      <view class="an-head">
+        <text class="an-dot work"></text>
+        <text class="an-head-t">AI 正在分析档案</text>
+        <text class="an-head-r">{{scanPct}}%</text>
+      </view>
+
+      <view class="an-compass">
+        <view class="an-ring r1"></view>
+        <view class="an-ring r2"></view>
+        <view class="an-ring r3"></view>
+        <view class="an-sweep"></view>
+        <text class="an-axis n">出勤</text>
+        <text class="an-axis e">作业</text>
+        <text class="an-axis s">课时</text>
+        <text class="an-axis w">反馈</text>
+        <view class="an-compass-core">
+          <sk-ai-bot size="lg" mood="thinking" />
+        </view>
+      </view>
+
+      <view class="an-steps">
+        <view class="an-step {{item.state}}" wx:for="{{scanSteps}}" wx:key="k">
+          <view class="an-step-dot"></view>
+          <text class="an-step-t">{{item.t}}</text>
+          <text class="an-step-v">{{item.v}}</text>
+        </view>
+      </view>
+
+      <view class="an-prog">
+        <view class="an-prog-i" style="width:{{scanPct}}%"></view>
+      </view>
+      <view class="an-scan-label">{{scanLabel}}</view>
+    </view>
+
+    <!-- ══════ 错误态 ══════ -->
+    <view wx:elif="{{error}}" class="sk-empty an-err">
+      <view class="an-err-bot">
+        <sk-ai-bot size="lg" mood="error" />
+      </view>
+      <text class="t">分析没跑起来</text>
+      <text class="s">{{error}}</text>
+      <view class="sk-btn an-retry" hover-class="sk-btn--h" bindtap="reload">再试一次</view>
+    </view>
+
+    <!-- ══════ 结果态 ══════ -->
+    <block wx:else>
+      <!-- 1. 学员档案条 -->
+      <view class="an-stu an-in an-in-1">
+        <view class="an-ava">
+          <view class="an-ava-tape"></view>
+          <image wx:if="{{s.avatar && !avatarBad}}" class="an-ava-img" src="{{s.avatar}}" mode="aspectFill" binderror="onAvatarError" />
+          <view wx:else class="an-ava-ph">{{s.initials}}</view>
+        </view>
+        <view class="an-stu-l">
+          <view class="an-name">{{s.name}}</view>
+          <view class="an-meta">
+            <text wx:if="{{s.grade}}" class="an-tag">{{s.grade}}</text>
+            <text wx:if="{{s.school}}" class="an-tag">{{s.school}}</text>
+          </view>
+          <view class="an-no">NO. {{s.no || '未编'}}</view>
+        </view>
+        <view class="an-stamp">{{s.active ? '在读' : '已停用'}}</view>
+      </view>
+
+      <!-- 2. 体检报告卡 -->
+      <view class="an-report an-in an-in-2">
+        <view class="rp-head">
+          <view class="rp-seal">报</view>
+          <text class="rp-head-t">分析完成</text>
+          <text class="rp-head-r">{{ai.available ? 'AI 已解读' : '仅统计指标'}}{{aiSec ? ' · ' + aiSec + 's' : ''}}</text>
+        </view>
+
+        <view class="rp-hero">
+          <view class="rp-hero-l">
+            <text class="rp-k">出勤率</text>
+            <view class="rp-num">{{m.attendanceRate == null ? '—' : animAtt}}<text wx:if="{{m.attendanceRate != null}}" class="rp-unit">%</text></view>
+          </view>
+          <view class="rp-hero-r">
+            <view class="rp-verdict {{verdictCls}}">{{verdict}}</view>
+            <text class="rp-sub">{{m.attendanceTotal ? '近 ' + m.attendanceTotal + ' 次课' : '暂无考勤记录'}}</text>
+          </view>
+        </view>
+
+        <!-- 十格尺：逐格递进亮起 -->
+        <view class="rp-scale">
+          <view
+            class="rp-scale-i {{barsReady && index < scaleOn ? 'on ' + scaleCls : ''}}"
+            style="transition-delay:{{index * 45}}ms"
+            wx:for="{{[0,1,2,3,4,5,6,7,8,9]}}"
+            wx:key="*this"
+          ></view>
+        </view>
+        <view class="rp-scale-x"><text>0</text><text>50</text><text>100</text></view>
+
+        <!-- 四态统计格 -->
+        <view class="rp-cells">
+          <view class="rp-cell">
+            <view class="rp-cell-v g">{{m.attendanceOnTime}}</view>
+            <view class="rp-cell-k">出勤</view>
+          </view>
+          <view class="rp-cell">
+            <view class="rp-cell-v y">{{m.attendanceLate}}</view>
+            <view class="rp-cell-k">迟到</view>
+          </view>
+          <view class="rp-cell">
+            <view class="rp-cell-v r">{{m.attendanceAbsent}}</view>
+            <view class="rp-cell-k">缺勤</view>
+          </view>
+          <view class="rp-cell">
+            <view class="rp-cell-v n">{{m.attendanceLeave}}</view>
+            <view class="rp-cell-k">请假</view>
+          </view>
+        </view>
+
+        <!-- 副指标两列 -->
+        <view class="rp-row2">
+          <view class="rp-cell2">
+            <text class="rp-k">作业完成率</text>
+            <view class="rp-num sm">{{m.homeworkRate == null ? '—' : animHw}}<text wx:if="{{m.homeworkRate != null}}" class="rp-unit">%</text></view>
+            <view class="rp-bar">
+              <view class="rp-bar-i amber" style="width:{{barsReady ? (m.homeworkRate || 0) : 0}}%"></view>
+            </view>
+            <view class="rp-sub">近 {{m.homeworkTotal}} 次 · 完成 {{m.homeworkDone}}</view>
+          </view>
+          <view class="rp-cell2">
+            <text class="rp-k">课时进度</text>
+            <view class="rp-num sm">{{m.courseHoursRate == null ? '—' : animHours}}<text wx:if="{{m.courseHoursRate != null}}" class="rp-unit">%</text></view>
+            <view class="rp-bar">
+              <view class="rp-bar-i ink" style="width:{{barsReady ? (m.courseHoursRate || 0) : 0}}%"></view>
+            </view>
+            <view class="rp-sub">已用 {{m.courseHoursUsed}} / 共 {{m.courseHoursTotal}} 课时</view>
+          </view>
+        </view>
+
+        <!-- 当前状态 + 近期出勤脉络可视化 -->
+        <view wx:if="{{trend.length}}" class="rp-trend">
+          <view class="rp-trend-h">
+            <text class="rp-trend-t">当前状态</text>
+            <text class="rp-trend-m">在读 {{m.courseCount}} 门 · 反馈 {{m.feedbackCount}} 条</text>
+          </view>
+          <view class="rp-stats">
+            <view class="rp-stat">
+              <view class="rp-stat-v">{{lastDate || '—'}}</view>
+              <view class="rp-stat-k">最近上课</view>
+            </view>
+            <view class="rp-stat">
+              <view class="rp-stat-v">{{streak}}<text class="rp-stat-u">次</text></view>
+              <view class="rp-stat-k">连续到课</view>
+            </view>
+            <view class="rp-stat">
+              <view class="rp-stat-v">{{s.remainingHours}}<text class="rp-stat-u">课时</text></view>
+              <view class="rp-stat-k">剩余课时</view>
+            </view>
+          </view>
+
+          <!-- 近期出勤脉络柱状图 -->
+          <view class="rp-pulse">
+            <view class="rp-pulse-h">
+              <text class="rp-pulse-t">近期出勤脉络（近 {{trend.length}} 次）</text>
+              <view class="rp-legend">
+                <text class="rp-lg g">出</text>
+                <text class="rp-lg y">迟</text>
+                <text class="rp-lg b">假</text>
+                <text class="rp-lg r">缺</text>
+              </view>
+            </view>
+            <view class="rp-bars">
+              <view class="rp-bar-col" wx:for="{{trend}}" wx:key="index">
+                <view class="rp-bar-track">
+                  <view
+                    class="rp-bar-v {{item.cls}}"
+                    style="height:{{barsReady ? item.h : 10}}%;transition-delay:{{index * 35}}ms"
+                  ></view>
+                </view>
+              </view>
+            </view>
+            <view class="rp-bars-x">
+              <text>{{trendStartDate}}</text>
+              <text>{{trendEndDate}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="rp-note">出勤率 =（出勤 + 迟到）÷（总课次 − 请假），请假不计入分母</view>
+      </view>
+
+      <!-- 3. AI 教学解读卡 -->
+      <view class="an-card an-in an-in-3">
+        <view class="an-card-h">
+          <view class="an-card-bot">
+            <sk-ai-bot size="sm" mood="{{ai.available ? 'happy' : 'error'}}" />
+          </view>
+          <text class="an-card-t">AI 教学解读</text>
+          <view class="an-card-rule"></view>
+        </view>
+
+        <block wx:if="{{ai.available}}">
+          <view class="an-sum">{{ai.summary}}</view>
+
+          <view wx:if="{{ai.risks.length}}" class="an-li-box risk">
+            <view class="an-li-h risk">主要风险</view>
+            <view wx:for="{{ai.risks}}" wx:key="*this" class="an-li">
+              <text class="an-li-n">{{index + 1}}</text>
+              <text class="an-li-t">{{item}}</text>
+            </view>
+          </view>
+
+          <view wx:if="{{ai.actions.length}}" class="an-li-box act">
+            <view class="an-li-h act">下一步建议</view>
+            <view wx:for="{{ai.actions}}" wx:key="*this" class="an-li act">
+              <text class="an-li-n">{{index + 1}}</text>
+              <text class="an-li-t">{{item}}</text>
+            </view>
+          </view>
+        </block>
+
+        <view wx:else class="an-fallback">
+          本次没有生成解读（模型未响应或超时）。上面的指标是真实统计，可直接用于判断；
+          稍后可以点「重新分析」再试一次。
+        </view>
+
+        <view class="an-acts">
+          <view class="an-act copy" hover-class="an-act--h" bindtap="copyReport">{{ai.available ? '复制解读' : '复制指标'}}</view>
+          <view class="an-act again" hover-class="an-act--h" bindtap="reload">重新分析</view>
+        </view>
+      </view>
+
+      <!-- 4. 课程与课时 -->
+      <view wx:if="{{courses.length}}" class="an-in an-in-4">
+        <view class="an-sec">
+          <text class="an-sec-t">课程与课时</text>
+          <view class="an-sec-r"></view>
+        </view>
+        <view class="an-course" wx:for="{{courses}}" wx:key="courseId">
+          <view class="an-course-l">
+            <view class="an-course-n">{{item.name}}</view>
+            <view class="an-course-s">{{item.subject || '未分科目'}}｜已用 {{item.used}} / 共 {{item.total}} 课时</view>
+            <view class="an-course-bar">
+              <view class="an-course-bar-i {{item.low ? 'low' : ''}}" style="width:{{barsReady ? item.percent : 0}}%"></view>
+            </view>
+          </view>
+          <view class="an-course-r {{item.low ? 'low' : ''}}">{{item.remaining}}<text class="an-course-u">课时</text></view>
+        </view>
+      </view>
+
+      <!-- 5. 最近课堂反馈 -->
+      <view wx:if="{{feedbacks.length}}" class="an-in an-in-5">
+        <view class="an-sec">
+          <text class="an-sec-t">最近课堂反馈</text>
+          <view class="an-sec-r"></view>
+        </view>
+        <view class="an-fb" wx:for="{{feedbacks}}" wx:key="index">
+          <view class="an-fb-h">
+            <view class="an-fb-t">{{item.time}}{{item.teacher ? '｜' + item.teacher : ''}}</view>
+            <view wx:if="{{item.rating}}" class="an-fb-stars">
+              <text
+                wx:for="{{[1,2,3,4,5]}}"
+                wx:for-item="s"
+                wx:for-index="si"
+                wx:key="*this"
+                class="an-fb-star {{si < item.rating ? 'on' : ''}}"
+              >★</text>
+            </view>
+          </view>
+          <view class="an-fb-c">{{item.summary || '这次只记了出勤，没写文字反馈'}}</view>
+        </view>
+      </view>
+    </block>
+  </view>
+</sk-shell>
+</sk-theme>

@@ -1,0 +1,317 @@
+.page-t {
+  font-size: 28px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+/* ═══ 签到码卡片 ═══ */
+.qr-card {
+  margin-top: 18px;
+  padding: 22px 16px 16px;
+  transform: rotate(-.3deg);
+}
+
+.qr-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -31px;
+  width: 62px;
+  height: 20px;
+}
+
+.qr-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qr-course {
+  font-family: var(--sk-kai);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.qr-time {
+  font-size: 10px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 5px;
+}
+
+/* ═══ 真二维码 ═══ */
+.qr-box {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 16px auto 0;
+  border: 1.5px solid var(--sk-x-line-ink-30);
+  border-radius: 8px;
+  background: var(--card);
+  box-sizing: border-box;
+}
+
+.qr-left {
+  margin-top: 9px;
+  text-align: center;
+  font-family: var(--sk-kai);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.qr-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--sk-x-fill-warm-90);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.qr-mask-t {
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--red);
+}
+
+.qr-mask-s {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.qr-hint {
+  font-size: 9.5px;
+  color: var(--ink2);
+  font-weight: 700;
+  line-height: 1.55;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.qr-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.qr-acts .sk-btn {
+  flex: 1;
+}
+
+.qr-loading {
+  text-align: center;
+  font-size: 10px;
+  color: var(--ink2);
+  font-weight: 800;
+  padding: 10px 0 4px;
+}
+
+/* ═══ 今日课次 ═══ */
+.lesson-card {
+  padding: 2px 16px;
+}
+
+.lc-time {
+  width: 46px;
+  flex-shrink: 0;
+  font-family: var(--sk-kai);
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--red);
+}
+
+.lc-b {
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-n {
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lc-s {
+  font-size: 9.5px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.row--h {
+  transform: translateX(3px);
+}
+
+/* ═══ 扫码取景框 ═══ */
+.scan-frame {
+  position: relative;
+  width: 236px;
+  height: 236px;
+  margin: 34px auto 0;
+  border: 1.5px dashed var(--sk-x-line-ink-28);
+  border-radius: 10px;
+  background: repeating-linear-gradient(0deg, var(--sk-x-fill-ink-5) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, var(--sk-x-fill-ink-5) 0 1px, transparent 1px 22px);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--ink);
+  z-index: 2;
+}
+
+.corner.tl { left: -1px; top: -1px; border-right: none; border-bottom: none; border-radius: 10px 0 0 0; }
+.corner.tr { right: -1px; top: -1px; border-left: none; border-bottom: none; border-radius: 0 10px 0 0; }
+.corner.bl { left: -1px; bottom: -1px; border-right: none; border-top: none; border-radius: 0 0 0 10px; }
+.corner.br { right: -1px; bottom: -1px; border-left: none; border-top: none; border-radius: 0 0 10px 0; }
+
+.beam {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 28px;
+  height: 2px;
+  background: var(--red);
+  box-shadow: 0 0 12px var(--sk-red-line-strong);
+  animation: scanline 2.4s ease-in-out infinite;
+}
+
+@keyframes scanline {
+  0%, 100% { transform: translateY(0); opacity: .35; }
+  50% { transform: translateY(170px); opacity: 1; }
+}
+
+.scan-tip {
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink3-text);
+  letter-spacing: 1px;
+}
+
+.scan-btn {
+  margin-top: 30px;
+}
+
+.scan-note {
+  text-align: center;
+  font-size: 9.5px;
+  color: var(--ink3-text);
+  font-weight: 700;
+  margin-top: 12px;
+  font-family: var(--sk-kai);
+}
+
+/* ═══ 底部结果卡 ═══ */
+.sheet-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--sk-veil-strong);
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+}
+
+.sheet {
+  width: 100%;
+  background: var(--paper);
+  border-radius: 18px 18px 0 0;
+  padding: 14px 20px calc(24px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  animation: sheetin .28s var(--ease);
+}
+
+@keyframes sheetin {
+  from { transform: translateY(24px); opacity: .4; }
+  to { transform: none; opacity: 1; }
+}
+
+.sheet-bar {
+  width: 46px;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--sk-x-fill-ink-22);
+  margin: 0 auto 14px;
+}
+
+.sheet-t {
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.sheet-course {
+  font-family: var(--sk-kai);
+  font-size: 24px;
+  font-weight: 900;
+  margin-top: 6px;
+  line-height: 1.3;
+}
+
+.sheet-meta {
+  font-size: 11px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 5px;
+}
+
+.sheet-warn {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--sk-yellow-face);
+  border: 1.5px solid var(--sk-yellow-line);
+  border-radius: 6px;
+  font-size: 10.5px;
+  color: var(--sk-yellow-text);
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.sheet-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.sheet-acts .sk-btn {
+  flex: 1;
+}
+
+.sk-btn.off {
+  opacity: .45;
+}
+
+/* 画布尺寸随模块数变化（见 utils/qrfit.js），用 flex 居中而非固定偏移 */
+.qr-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam,
+  .sheet { animation: none; }
+}

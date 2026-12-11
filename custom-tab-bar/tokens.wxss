@@ -1,0 +1,103 @@
+/* ═══════════════════════════════════════════════════════════════════
+ * 手账手绘主题 · 底部导航栏自持变量表
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * 【为什么需要它】
+ *   custom-tab-bar 是**独立于 page 节点**的组件实例。
+ *   app.wxss 里 `page { --xxx }` 声明的令牌只往下传给 page 自己的后代，
+ *   而底栏不在 page 的后代里 → 底栏里的 var(--ink) 之类会解析失败。
+ *   所以底栏必须自带一份变量。
+ *
+ * 【内容】
+ *   只含 custom-tab-bar/index.wxss 实际用到的那些令牌（脚本自动扫描得出），
+ *   取值与 styles/sk-theme.wxss 的真值逐值一致。
+ *
+ * 【三段规则对应三档主题】
+ *   .tabs              → 浅色基线
+ *   @media dark        → 跟随系统（深色）
+ *   .tabs.sk-tb-light  → 手动浅色（特异性 0,2,0，压过 @media）
+ *   .tabs.sk-tb-dark   → 手动深色（同上）
+ *
+ * 【维护】
+ *   本文件由 tools/_gen-theme-carriers.py 生成，勿手改。
+ *   改 styles/sk-theme.wxss 的真值后，重跑该脚本。
+ * ═══════════════════════════════════════════════════════════════════ */
+
+/* ═══ 底栏自持变量（custom-tab-bar 在 page 节点之外）═══
+   app.wxss 的 `page { --xxx }` 到不了底栏（它不是 page 的后代），
+   所以底栏自带一份。三段规则对应三档主题：
+     .tabs              → 浅色基线
+     @media dark        → 跟随系统时的深色
+     .tabs.sk-tb-light  → 手动浅色（特异性压过 @media）
+     .tabs.sk-tb-dark   → 手动深色
+   本文件由 tools/_gen-theme-carriers.py 从 styles/sk-theme.wxss 的
+   page{} 真值派生，**勿手改**；改真值后重跑该脚本即可。
+
+   ⚠️ 这里刻意**不**复用 .sk-theme-dark / .sk-theme-light：
+      那两个载体块在 app.wxss（全局），会与底栏自己的规则撞特异性，
+      且底栏并不需要那 330 个令牌。
+   ══════════════════════════════════════════════════════ */
+
+.tabs {
+  --ink: #3a342c;
+  --ink2: #70675b;
+  --ink3-text: #796d58;
+  --red: #c7452a;
+  --sk-brand-red: #d9634a;
+  --sk-kai: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-on-red: #fffdf8;
+  --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-tab-bg: rgba(251, 246, 234, .82);
+  --sk-warm-4: #fdf1d6;
+  --sk-warm-13: #fdf8ee;
+  --sk-x-line-ink-30: rgba(58, 52, 44, 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+  .tabs {
+    --ink: #e8e0d2;
+    --ink2: #9a8d7e;
+    --ink3-text: #8e8577;
+    --red: #e07a5f;
+    --sk-brand-red: #e07a5f;
+    --sk-kai: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+    --sk-on-red: #2a211c;
+    --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+    --sk-tab-bg: rgba(30, 27, 22, .82);
+    --sk-warm-4: #2e2820;
+    --sk-warm-13: #cfc6b6;
+    --sk-x-line-ink-30: rgba(232, 224, 210, 0.405);
+  }
+}
+
+/* 手动浅色：0,2,0 压过 @media 的 0,1,0 */
+.tabs.sk-tb-light {
+  --ink: #3a342c;
+  --ink2: #70675b;
+  --ink3-text: #796d58;
+  --red: #c7452a;
+  --sk-brand-red: #d9634a;
+  --sk-kai: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-on-red: #fffdf8;
+  --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-tab-bg: rgba(251, 246, 234, .82);
+  --sk-warm-4: #fdf1d6;
+  --sk-warm-13: #fdf8ee;
+  --sk-x-line-ink-30: rgba(58, 52, 44, 0.3);
+}
+
+/* 手动深色：0,2,0 压过 @media 的 0,1,0 */
+.tabs.sk-tb-dark {
+  --ink: #e8e0d2;
+  --ink2: #9a8d7e;
+  --ink3-text: #8e8577;
+  --red: #e07a5f;
+  --sk-brand-red: #e07a5f;
+  --sk-kai: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-on-red: #2a211c;
+  --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+  --sk-tab-bg: rgba(30, 27, 22, .82);
+  --sk-warm-4: #2e2820;
+  --sk-warm-13: #cfc6b6;
+  --sk-x-line-ink-30: rgba(232, 224, 210, 0.405);
+}

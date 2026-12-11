@@ -1,0 +1,53 @@
+<!-- 收官台灯：纯分层渐变绘制的写实台灯，无任何位图素材 -->
+<view wx:if="{{show}}" class="lp is-{{phase}}" bindtap="onTap" catchtouchmove="noop">
+  <!-- 遮罩：灯灭后由中心向外压暗，中心留一点余晖 -->
+  <view class="lp__veil"></view>
+
+  <view class="lp__stage">
+    <view class="lamp">
+      <view class="lamp__beam"></view>
+      <view class="lamp__glow"></view>
+
+      <!-- 灯罩顶珠 -->
+      <view class="lamp__finial"></view>
+
+      <view class="lamp__shade">
+        <view class="lamp__shade-top"></view>
+        <view class="lamp__inner"></view>
+        <view class="lamp__rim"></view>
+        <view class="lamp__seam"></view>
+      </view>
+
+      <view class="lamp__bulb">
+        <view class="lamp__filament"></view>
+        <view class="lamp__bulb-glint"></view>
+      </view>
+
+      <!-- 灯泡金属螺口 -->
+      <view class="lamp__bulb-socket"></view>
+
+      <view class="lamp__joint"></view>
+      <view class="lamp__pole"></view>
+
+      <view class="lamp__base">
+        <view class="lamp__base-top"></view>
+      </view>
+
+      <!-- 桌面暖光池 -->
+      <view class="lamp__pool"></view>
+      <view class="lamp__pad"></view>
+      <view class="lamp__shadow"></view>
+
+      <view class="lamp__cord">
+        <view class="lamp__ring"></view>
+      </view>
+    </view>
+
+    <view class="lp__copy">
+      <view class="lp__main">{{mainLine}}</view>
+      <view class="lp__sub">{{subLine}}</view>
+    </view>
+
+    <view class="lp__hint">轻触任意处继续</view>
+  </view>
+</view>

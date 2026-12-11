@@ -1,0 +1,278 @@
+<wxs module="hwSwipe" src="./hw-detail.wxs"></wxs>
+<sk-theme>
+<sk-shell title="{{role === 'teacher' ? '批改作业' : '作业详情'}}" back="{{true}}" footbar="{{true}}" corner="pencil">
+  <view slot="actions" wx:if="{{role === 'teacher' && queue.length}}" class="tb-ic wide k-navq">队列 {{curPos}} / {{queue.length}}</view>
+
+  <view wx:if="{{loading}}" class="sk-skel-wrap">
+    <view class="sk-skel-card">
+      <view class="sk-skel-line lg"></view>
+      <view class="sk-skel-line md"></view>
+      <view class="sk-skel-line sm"></view>
+    </view>
+    <view class="sk-skel-card">
+      <view class="sk-skel-line lg"></view>
+      <view class="sk-skel-line md"></view>
+      <view class="sk-skel-line md"></view>
+    </view>
+  </view>
+  <view wx:elif="{{error}}" class="sk-empty"><text class="t">加载失败</text><text class="s">{{error}}</text><view class="sk-btn" style="margin-top:12px" hover-class="sk-btn--h" bindtap="load">再试一次</view></view>
+
+  <block wx:elif="{{hw}}">
+    <!-- ═══════════ 老师：队列 + 单份批改 ═══════════ -->
+    <block wx:if="{{role === 'teacher'}}">
+      <view class="k-dhead">
+        <view class="k-kicker">{{hw.course}} · {{hw.n}}</view>
+        <view class="k-dtitle">{{cur ? cur.name + '的提交' : (total ? '还没有人交' : '名单里还没有学员')}}</view>
+        <view wx:if="{{cur}}" class="k-dmeta">
+          <text>{{cur.time}} 交</text>
+          <text class="k-dot"></text>
+          <text>{{cur.fileLabel}}</text>
+          <text wx:if="{{cur.late}}" class="k-late">迟交</text>
+        </view>
+        <view wx:else class="k-dmeta">
+          <text>{{total}} 人名单</text>
+          <text class="k-dot"></text>
+          <text>{{missWhen}}</text>
+        </view>
+        <view class="k-dstamp {{pendingCount ? '' : (queue.length ? 'ok' : 'wait')}} {{stampHit ? 'sk-stamp-hit' : ''}}">
+          <text class="k-dstamp-n">{{pendingCount ? '待批 ' + pendingCount : (queue.length ? '已批完' : '等交')}}</text>
+          <text class="k-dstamp-s">本份作业</text>
+        </view>
+      </view>
+
+      <!-- 队列：按提交时间排，已批的打勾 -->
+      <scroll-view wx:if="{{queue.length}}" class="k-queue" scroll-x="{{true}}" enable-flex="{{true}}" scroll-with-animation="{{true}}" scroll-into-view="kq-{{curIdx}}">
+        <view
+          id="kq-{{index}}"
+          class="k-q {{index === curIdx ? 'on' : ''}} {{item.reviewed ? 'done' : ''}}"
+          hover-class="k-q--h"
+          wx:for="{{queue}}"
+          wx:key="submissionId"
+          data-i="{{index}}"
+          bindtap="pickQueue"
+        >
+          <text class="k-q-no">{{item.no}}</text>
+          <text class="k-q-nm">{{item.name}}</text>
+          <text wx:if="{{item.reviewed}}" class="k-q-ok">✓</text>
+        </view>
+      </scroll-view>
+
+      <block wx:if="{{queue.length}}">
+        <view wx:if="{{missing.length}}" class="k-miss">
+          <view class="k-miss-t"><text class="k-miss-n">{{missingText}}</text> 还没交<text wx:if="{{missWhen}}"> · {{missWhen}}</text></view>
+        </view>
+        <view wx:else class="k-miss ok">
+          <text class="k-miss-n">{{queue.length}} 人</text> 已交齐
+        </view>
+
+        <!-- 这一份提交（支持 WXS 左右滑屏切换上一位 / 下一位学员） -->
+        <view
+          wx:if="{{cur}}"
+          class="k-sheet {{sheetFlip ? 'is-flip' : ''}}"
+          bindtouchstart="{{hwSwipe.onStart}}"
+          bindtouchmove="{{hwSwipe.onMove}}"
+          bindtouchend="{{hwSwipe.onEnd}}"
+          bindtouchcancel="{{hwSwipe.onEnd}}"
+        >
+          <view class="sk-tape k-tape"></view>
+
+          <view wx:if="{{cur.imgs.length}}" class="k-shots">
+            <view
+              class="k-shot {{cur.imgs.length === 1 ? 'one' : ''}}"
+              hover-class="k-shot--h"
+              wx:for="{{cur.imgs}}"
+              wx:for-item="im"
+              wx:key="id"
+              data-url="{{im.url}}"
+              data-type="image"
+              data-name="{{im.name}}"
+              data-fid="{{im.id}}"
+              catchtap="previewOne"
+            >
+              <image class="k-shot-img" src="{{im.url}}" mode="aspectFill" lazy-load></image>
+              <text class="k-shot-no">第 {{index + 1}} 张</text>
+            </view>
+          </view>
+
+          <view wx:if="{{cur.others.length}}" class="file-list k-files">
+            <view
+              class="file-chip {{f.type}} {{playingId === f.id ? 'playing' : ''}}"
+              wx:for="{{cur.others}}"
+              wx:for-item="f"
+              wx:key="id"
+              data-url="{{f.url}}"
+              data-type="{{f.type}}"
+              data-name="{{f.name}}"
+              data-fid="{{f.id}}"
+              bindtap="previewOne"
+            >
+              <text class="fc-kind">{{f.type === 'video' ? '影' : (f.type === 'audio' ? '音' : '件')}}</text>
+              <view class="fc-main">
+                <text class="fc-name">{{f.name}}</text>
+                <text class="fc-size">{{f.size}}</text>
+              </view>
+              <text wx:if="{{f.type === 'audio'}}" class="fc-play">{{playingId === f.id ? '❚❚' : '▶'}}</text>
+              <text wx:else class="fc-open">{{f.type === 'video' ? '播放' : '查看'}}</text>
+            </view>
+          </view>
+
+          <view wx:if="{{cur.content}}" class="k-quote">{{cur.content}}</view>
+          <view wx:if="{{!cur.files.length && !cur.content}}" class="k-noattach">这次没有留下文字或附件</view>
+        </view>
+
+        <!-- 评价 + 评语：五星点亮，评语整行铺满 -->
+        <view wx:if="{{cur}}" class="k-grade {{scoreOn ? '' : 'no-score'}}">
+          <view wx:if="{{scoreOn}}" class="k-rate">
+            <view class="k-rate-head">
+              <view class="k-rate-l">评价<text class="k-rate-s">点星星给 1–5 星，再点一次可撤销</text></view>
+              <text class="k-rate-word {{rating ? 'on' : ''}}">{{rateWord}}</text>
+            </view>
+            <view class="k-stars">
+              <view
+                class="k-star {{s.on ? 'on' : ''}}"
+                wx:for="{{rateList}}"
+                wx:for-item="s"
+                wx:key="v"
+                data-n="{{s.v}}"
+                hover-class="k-star--h"
+                bindtap="pickStar"
+              >{{s.on ? '★' : '☆'}}</view>
+            </view>
+          </view>
+
+          <view class="k-comment">
+            <view class="k-clabel">评语<text class="k-clabel-s">学生与家长可见</text><text class="k-clabel-n">{{comment.length}} / 300</text></view>
+            <textarea
+              class="k-cline"
+              value="{{comment}}"
+              placeholder="写两句具体的建议，学生和家长都会看到…"
+              placeholder-class="k-cline-ph"
+              maxlength="300"
+              cursor-spacing="96"
+              show-confirm-bar="{{false}}"
+              bindinput="onComment"
+            ></textarea>
+          </view>
+        </view>
+
+        <view wx:if="{{cur}}" class="k-quick">
+          <view class="k-clabel">常用评语<text class="k-clabel-s">点一下写进去</text></view>
+          <view class="k-qchips">
+            <view
+              class="k-chip {{q.on ? 'on' : ''}}"
+              wx:for="{{quickList}}"
+              wx:for-item="q"
+              wx:key="t"
+              data-t="{{q.t}}"
+              hover-class="k-chip--h"
+              bindtap="useQuick"
+            >{{q.t}}</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 一份都没交 -->
+      <view wx:else class="k-none">
+        <view class="k-none-t">{{total ? '等第一份提交' : '名单里还没有学员'}}</view>
+        <view class="k-none-s">{{total ? (missing.length ? missingText + ' 还没交' : '作业已经发下去了') : '先去课次里加人，再布置作业'}}</view>
+      </view>
+    </block>
+
+    <!-- ═══════════ 学生 / 家长 ═══════════ -->
+    <block wx:else>
+      <view class="hd-head">
+        <text class="sk-tag {{hw.cls}}">{{hw.lb}}</text>
+        <view class="hd-title">{{hw.n}}</view>
+        <view class="hd-sub">{{hw.course}} · 截止 {{hw.dl}}<text wx:if="{{hw.countdown}}" class="hd-cd">（{{hw.countdown}}）</text></view>
+      </view>
+
+      <view wx:if="{{req}}" class="sk-card req-card">
+        <view class="sk-tape req-tape"></view>
+        <view class="req-t">老师的要求</view>
+        <view class="req-b">{{req}}</view>
+      </view>
+
+      <block wx:if="{{mySubmission}}">
+        <view class="sk-lbl">我的提交 <text class="sm">{{mySubmission.time}}</text></view>
+        <view class="sk-card sub-card">
+          <view class="sub-t">已提交</view>
+          <view wx:if="{{mySubmission.content}}" class="sub-b">{{mySubmission.content}}</view>
+          <view class="sub-files" wx:if="{{mySubmission.files.length}}">
+            <view
+              class="file-chip {{f.type}} {{playingId === f.id ? 'playing' : ''}}"
+              wx:for="{{mySubmission.files}}"
+              wx:for-item="f"
+              wx:key="id"
+              data-url="{{f.url}}"
+              data-type="{{f.type}}"
+              data-name="{{f.name}}"
+              data-fid="{{f.id}}"
+              bindtap="previewOne"
+            >
+              <text class="fc-kind">{{f.type === 'image' ? '图' : (f.type === 'video' ? '影' : (f.type === 'audio' ? '音' : '件'))}}</text>
+              <view class="fc-main">
+                <text class="fc-name">{{f.name}}</text>
+                <text class="fc-size">{{f.size}}</text>
+              </view>
+              <text wx:if="{{f.type === 'audio'}}" class="fc-play">{{playingId === f.id ? '❚❚' : '▶'}}</text>
+            </view>
+          </view>
+          <view wx:if="{{mySubmission.hasReview}}" class="sub-score">
+            <view class="ss-head">
+              <text class="ss-k">老师评价</text>
+              <view wx:if="{{mySubmission.rating}}" class="ss-stars">
+                <text
+                  wx:for="{{mySubmission.stars}}"
+                  wx:for-item="s"
+                  wx:key="v"
+                  class="ss-star {{s.on ? 'on' : ''}}"
+                >{{s.on ? '★' : '☆'}}</text>
+              </view>
+              <text wx:if="{{mySubmission.rating}}" class="ss-word">{{mySubmission.rateWord}}</text>
+            </view>
+            <text wx:if="{{mySubmission.comment}}" class="ss-c">{{mySubmission.comment}}</text>
+          </view>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="sk-lbl">写作业 <text class="sm">可附图片 / 视频 / 录音</text></view>
+        <view class="sk-card sub-form">
+          <textarea class="sk-textarea" value="{{content}}" placeholder="写下你的答案或思路…"
+                    placeholder-class="sk-ph" bindinput="onContent" maxlength="1000" cursor-spacing="96" auto-height ></textarea>
+
+          <view class="file-list" wx:if="{{files.length}}">
+            <view class="file-chip {{item.type}}" wx:for="{{files}}" wx:key="url">
+              <text class="fc-kind">{{item.type === 'image' ? '图' : (item.type === 'video' ? '影' : (item.type === 'audio' ? '音' : '件'))}}</text>
+              <view class="fc-main">
+                <text class="fc-name">{{item.name}}</text>
+                <text class="fc-size">{{item.size}}</text>
+              </view>
+              <text class="fc-del" data-i="{{index}}" catchtap="removeFile">✕</text>
+            </view>
+          </view>
+
+          <view class="add-row">
+            <view class="sk-btn mini" hover-class="sk-btn--h" bindtap="addMedia">＋ 图片 / 视频</view>
+            <view
+              class="sk-btn mini {{recording ? 'rec' : ''}}"
+              hover-class="sk-btn--h"
+              bindtap="toggleRecord"
+            >{{recording ? '■ 停止录音' : '● 录音'}}</view>
+          </view>
+        </view>
+      </block>
+    </block>
+  </block>
+
+</sk-shell>
+
+<view wx:if="{{role === 'teacher' && queue.length}}" class="sk-footbar k-gfoot">
+  <view class="sk-btn solid block" hover-class="sk-btn--h" bindtap="saveReview">{{saving ? '保存中…' : ctaText}}</view>
+  <view class="k-gfoot-hint">{{scoreOn ? '评价与评语' : '评语'}} <text class="k-gfoot-b">学生端、家长端同步可见</text></view>
+</view>
+
+<view wx:if="{{role !== 'teacher' && !mySubmission}}" class="sk-footbar">
+  <view class="sk-btn solid" hover-class="sk-btn--h" bindtap="submit">{{submitting ? '提交中…' : '提交这份作业'}}</view>
+</view>
+</sk-theme>

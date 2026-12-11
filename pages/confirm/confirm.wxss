@@ -1,0 +1,35 @@
+.page-t { font-size: 27px; display: flex; align-items: baseline; flex-wrap: wrap; }
+.denied { padding-top: 80px; }
+.denied .s { max-width: 260px; margin-left: auto; margin-right: auto; line-height: 1.7; }
+.denied-btn { margin-top: 22px; width: 180px; }
+.tabs { display: flex; gap: 8px; margin-top: 16px; }
+.tab-pill {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 18px; border: 1.5px solid var(--sk-x-line-ink-22); border-radius: 999px;
+  font-size: 11.5px; font-weight: 900; color: var(--ink2); background: var(--sk-float-mid);
+  box-sizing: border-box; transition: transform .12s var(--ease), opacity .12s;
+}
+.tab-pill--h { transform: scale(.96); opacity: .85; }
+.tab-pill.on { background: var(--ink); color: var(--sk-on-ink); border-color: var(--ink); }
+.cf-card { margin-top: 14px; padding: 18px 16px 14px; transform: rotate(-.4deg); }
+.cf-card:nth-child(2n) { transform: rotate(.4deg); }
+.cf-tape { top: -10px; left: 50%; margin-left: -29px; width: 58px; height: 18px; }
+.cf-hd { display: flex; align-items: center; gap: 11px; }
+.cf-av {
+  width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--ink);
+  background: var(--sk-warm); display: flex; align-items: center; justify-content: center;
+  font-family: var(--sk-kai); font-size: 14px; font-weight: 400; flex-shrink: 0; box-sizing: border-box;
+}
+.cf-av.small { width: 30px; height: 30px; font-size: 12px; }
+.cf-b { flex: 1; min-width: 0; }
+.cf-n { font-size: 12.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-s { font-size: 10.5px; color: var(--ink3-text); font-weight: 700; margin-top: 3px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-sum {
+  margin-top: 11px; padding: 10px 12px; background: var(--sk-warm-13); color: var(--sk-on-warm13);
+  border: 1.5px dashed var(--sk-on-warm13); border-radius: 6px;
+  font-size: 12px; line-height: 1.65;
+  word-break: break-word; overflow-wrap: break-word;
+}
+.cf-acts { display: flex; gap: 10px; margin-top: 13px; }
+.cf-acts .sk-btn { flex: 1; }
+.cf-list { margin-top: 14px; padding: 2px 16px; }

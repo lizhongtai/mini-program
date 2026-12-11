@@ -1,0 +1,12 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#fbf6ea",
+  "usingComponents": {
+    "sk-navbar": "/components/sk-navbar/sk-navbar",
+    "sk-ink-desk": "/components/sk-ink-desk/sk-ink-desk",
+    "sk-deck": "/components/sk-deck/sk-deck",
+    "sk-theme": "/components/sk-theme/sk-theme"
+  },
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

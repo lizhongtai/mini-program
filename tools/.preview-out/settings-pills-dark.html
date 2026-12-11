@@ -1,0 +1,150 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+
+:root {
+  --paper: #16130f; --card: #221f1a; --ink: #e8e0d2; --ink2: #9a8d7e;
+  --ink3-text: #8e8577; --red: #e07a5f; --sk-line: rgba(232,224,210,.24);
+  --sk-yellow-soft: rgba(232,224,210,.08); --sk-kai: 'Kaiti SC','KaiTi',serif;
+}
+.st-mask{
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 200;
+  background: var(--sk-veil);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  box-sizing: border-box;
+}
+.st-card{
+  position: relative;
+  width: 100%;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 6px 8px 0 rgba(58, 52, 44, .2);
+  padding: 26px 18px 14px;
+  box-sizing: border-box;
+  animation: st-in .22s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.st-tape{
+  top: -10px;
+  left: 50%;
+  margin-left: -30px;
+  width: 60px;
+  height: 18px;
+}
+.st-t{
+  font-family: var(--sk-kai);
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.st-s{
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  margin-top: 5px;
+  line-height: 1.5;
+}
+.st-row{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 2px;
+  border-bottom: 1.5px dashed rgba(58, 52, 44, .18);
+}
+.st-row:last-child{
+  border-bottom: none;
+}
+.st-row--h{
+  background: var(--sk-yellow-soft);
+}
+.st-ic{
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(58, 52, 44, .3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  font-family: var(--sk-kai);
+  flex-shrink: 0;
+  box-sizing: border-box;
+  line-height: 1;
+}
+.st-b{
+  flex: 1;
+  min-width: 0;
+}
+.st-rt{
+  font-size: 12.5px;
+  font-weight: 900;
+}
+.st-rt.st-out{
+  color: var(--red);
+}
+.st-rs{
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  margin-top: 2px;
+}
+.st-a{
+  font-size: 14px;
+  color: var(--ink3-text);
+  flex-shrink: 0;
+}
+.st-row--theme{
+  border-bottom: none;
+  padding-bottom: 8px;
+}
+.st-pills{
+  display: flex;
+  gap: 8px;
+  padding: 0 2px 14px;
+  border-bottom: 1.5px dashed rgba(58, 52, 44, .18);
+}
+.st-pill{
+  flex: 1;
+  text-align: center;
+  padding: 9px 0;
+  border: 1.5px solid var(--sk-line);
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: var(--sk-kai);
+  color: var(--ink2);
+  line-height: 1;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.st-pill.on{
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--card);
+}
+.st-pill--h{
+  background: var(--sk-yellow-soft);
+}
+body{margin:0;background:var(--paper);display:flex;justify-content:center;padding:30px}
+.st-card{width:320px}
+</style></head><body>
+<div class="st-card">
+  <div class="st-t">设置</div>
+  <div class="st-s">资料、提醒与账号，都在这一张纸上</div>
+  <div class="st-row"><div class="st-ic">✎</div><div class="st-b"><div class="st-rt">编辑资料</div><div class="st-rs">昵称和头像</div></div><div class="st-a">›</div></div>
+  <div class="st-row"><div class="st-ic">铃</div><div class="st-b"><div class="st-rt">订阅提醒</div><div class="st-rs">作业 / 审批 / 课次通知开关</div></div><div class="st-a">›</div></div>
+  <div class="st-row st-row--theme"><div class="st-ic">色</div><div class="st-b"><div class="st-rt">外观</div><div class="st-rs">深色 · 夜间护眼，一直保持</div></div></div>
+  <div class="st-pills">
+    <div class="st-pill">跟随系统</div>
+    <div class="st-pill on">深色</div>
+    <div class="st-pill">浅色</div>
+  </div>
+  <div class="st-row"><div class="st-ic">出</div><div class="st-b"><div class="st-rt st-out">退出登录</div><div class="st-rs">清掉本机的登录状态</div></div><div class="st-a">›</div></div>
+</div>
+</body></html>

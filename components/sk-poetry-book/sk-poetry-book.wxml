@@ -1,0 +1,281 @@
+<view class="gp-root">
+  <!-- ═══ 入口：经典圆球复古扭蛋机迷你图标（个人信息右侧） ═══ -->
+  <view class="gp-mini" aria-role="button" aria-label="打开每日一句扭蛋机" bindtap="openMachine" hover-class="gp-mini--h">
+    <view class="gp-mini-machine">
+      <!-- 顶部黄铜圆珠 + 贴合球面的复古红弧盖 -->
+      <view class="gp-mini-finial"></view>
+      <view class="gp-mini-lid"></view>
+
+      <!-- 饱满圆球透明玻璃罩 + 6 颗双色胶囊扭蛋 -->
+      <view class="gp-mini-globe">
+        <view class="gp-mini-glare-l"></view>
+        <view class="gp-mini-glare-r"></view>
+        <view class="gp-mini-cap c1"></view>
+        <view class="gp-mini-cap c2"></view>
+        <view class="gp-mini-cap c3"></view>
+        <view class="gp-mini-cap c4"></view>
+        <view class="gp-mini-cap c5"></view>
+        <view class="gp-mini-cap c6"></view>
+      </view>
+
+      <!-- 收腰镀铬金属颈环 -->
+      <view class="gp-mini-collar"></view>
+
+      <!-- 经典复古红机身（上居中圆旋钮 + 下拱形出蛋口） -->
+      <view class="gp-mini-torso">
+        <view class="gp-mini-knob">
+          <view class="gp-mini-knob-bar"></view>
+        </view>
+        <view class="gp-mini-door">
+          <view class="gp-mini-door-glint"></view>
+        </view>
+      </view>
+
+      <!-- 外扩圆润底座 -->
+      <view class="gp-mini-base"></view>
+    </view>
+    <text class="gp-mini-lbl">扭一颗</text>
+  </view>
+
+  <!-- ═══ 展开态：经典圆球复古手账物理扭蛋机舞台 ═══ -->
+  <view
+    wx:if="{{visible}}"
+    class="gp-mask {{open ? 'is-open' : ''}}"
+    bindtap="closeMachine"
+    catchtouchmove="noop"
+  >
+    <view class="gp-stage {{open ? 'is-open' : ''}}" catchtap="noop">
+
+      <!-- ── 经典圆球复古大扭蛋机本体（纯 GPU transform+opacity 退后淡出，零 blur 卡顿） ── -->
+      <view class="gp-machine {{phase === 'dropping' || phase === 'ready' || phase === 'cracking' || phase === 'cracked' ? 'is-dim' : ''}} {{shaking ? 'is-shake' : ''}}">
+        <!-- 顶部黄铜圆珠 + 贴合圆球弧面的曲面顶盖 -->
+        <view class="gp-finial">
+          <view class="gp-finial-hi"></view>
+        </view>
+        <view class="gp-lid">
+          <view class="gp-lid-hi"></view>
+          <view class="gp-lid-rim"></view>
+        </view>
+
+        <!-- 饱满正圆透明玻璃球罩（内嵌 14 颗真实圆壁碰撞双色胶囊） -->
+        <view class="gp-globe-wrap" bindtap="shakeDome">
+          <canvas type="2d" id="gachaDomeCanvas" class="gp-dome-canvas"></canvas>
+          <view class="gp-globe-glare-l"></view>
+          <view class="gp-globe-glare-r"></view>
+          <view class="gp-globe-rim-glow"></view>
+          <view class="gp-globe-funnel"></view>
+          <view wx:if="{{phase === 'idle'}}" class="gp-dome-pill">拍玻璃晃一晃 · 拧旋钮出蛋</view>
+        </view>
+
+        <!-- 收腰镀铬金属颈环 -->
+        <view class="gp-collar">
+          <view class="gp-collar-hi"></view>
+          <view class="gp-collar-dot d-l"></view>
+          <view class="gp-collar-dot d-r"></view>
+        </view>
+
+        <!-- 经典复古机身 -->
+        <view class="gp-body">
+          <view class="gp-body-sheen-l"></view>
+          <view class="gp-body-sheen-r"></view>
+
+          <!-- 顶部复古铭牌 -->
+          <view class="gp-badge">
+            <text class="gp-badge-t">GACHAPON · 每日一句</text>
+          </view>
+
+          <!-- 奶油白嵌入式机械中控面板 -->
+          <view class="gp-panel">
+            <!-- 左侧仿真投币口 -->
+            <view class="gp-side-mod">
+              <view class="gp-coin-plate">
+                <view class="gp-coin-slit"></view>
+              </view>
+              <text class="gp-side-txt">FREE</text>
+            </view>
+
+            <!-- 中央镀铬机械大旋钮 -->
+            <view
+              class="gp-dial-shell"
+              aria-role="button"
+              aria-label="拧动扭蛋机旋钮出蛋"
+              bindtouchstart="onKnobStart"
+              catchtouchmove="onKnobMove"
+              bindtouchend="onKnobEnd"
+              bindtouchcancel="onKnobEnd"
+            >
+              <view class="gp-dial-ticks {{phase === 'idle' ? 'is-pulse' : ''}}"></view>
+              <view class="gp-dial-well">
+                <view class="gp-dial-handle {{knobSmooth ? 'is-smooth' : ''}}" style="transform: rotate({{knobDeg}}deg);">
+                  <view class="gp-dial-grip">
+                    <view class="gp-dial-grip-hi"></view>
+                  </view>
+                  <view class="gp-dial-cap"></view>
+                </view>
+              </view>
+            </view>
+
+            <!-- 右侧机械计数器 -->
+            <view class="gp-side-mod">
+              <view class="gp-odometer">
+                <text class="gp-odo-num">{{drawStr}}</text>
+              </view>
+              <text class="gp-side-txt">已扭</text>
+            </view>
+          </view>
+
+          <!-- 拱形立体出蛋仓 -->
+          <view class="gp-chute-wrap">
+            <view class="gp-chute-arch">
+              <view class="gp-chute-cavity"></view>
+              <view class="gp-chute-flap {{phase === 'dispensing' ? 'is-push' : ''}}">
+                <view class="gp-chute-flap-line"></view>
+                <text class="gp-chute-flap-txt">PUSH</text>
+              </view>
+            </view>
+            <view class="gp-chute-lip"></view>
+          </view>
+        </view>
+
+        <!-- 外扩复古厚实底座 + 软阴影 -->
+        <view class="gp-base">
+          <view class="gp-base-hi"></view>
+        </view>
+        <view class="gp-base-shadow"></view>
+      </view>
+
+      <!-- ── 一镜到底丝滑出蛋 → 华丽手账盲盒揭晓舞台 → 冲击波炸裂 ── -->
+      <view
+        wx:if="{{phase === 'dispensing' || phase === 'dropping' || phase === 'ready' || phase === 'cracking'}}"
+        class="gp-egg-stage gp-egg-stage--{{phase}} {{impactPressing ? 'is-charging' : ''}}"
+      >
+        <!-- 顶部盲盒幸运徽章标头 -->
+        <view class="gp-egg-header gp-egg-header--{{eggColor}}">
+          <text class="gp-egg-htitle">✦ {{luckTag}} ✦</text>
+          <text class="gp-egg-hsub">CAPSULE #{{drawStr}}</text>
+        </view>
+
+        <!-- 旋转放射柔光 + 聚光底盘 + 双层同心手账轨道环 -->
+        <view class="gp-egg-rays gp-egg-rays--{{eggColor}}"></view>
+        <view class="gp-egg-spot"></view>
+        <view class="gp-egg-aura gp-egg-aura--{{eggColor}}"></view>
+        <view class="gp-egg-aura-in gp-egg-aura--{{eggColor}}"></view>
+        <view class="gp-egg-flash"></view>
+
+        <!-- 6 颗环绕漂浮闪烁的手账星芒贴纸 -->
+        <view class="gp-spark s1">✦</view>
+        <view class="gp-spark s2">★</view>
+        <view class="gp-spark s3">✧</view>
+        <view class="gp-spark s4">✦</view>
+        <view class="gp-spark s5"></view>
+        <view class="gp-spark s6"></view>
+
+        <view class="gp-egg-float" bindtap="onEggTap">
+          <view class="gp-egg gp-egg--{{eggColor}}">
+            <!-- 上半彩壳：3D 球面明暗 + 真实扭蛋顶部双透气孔 + 双镜面高光 + 迷你星徽贴纸 -->
+            <view class="gp-egg-top">
+              <view class="gp-egg-top-3d"></view>
+              <view class="gp-egg-vents">
+                <view class="gp-egg-vent"></view>
+                <view class="gp-egg-vent"></view>
+              </view>
+              <view class="gp-egg-spec"></view>
+              <view class="gp-egg-spec2"></view>
+              <view class="gp-egg-sticker">★</view>
+            </view>
+
+            <!-- 中缝精密咬合腰带 + 左右按压卡扣耳 + 中央锁扣 -->
+            <view class="gp-egg-band">
+              <view class="gp-egg-ear e-l"></view>
+              <view class="gp-egg-clasp">
+                <view class="gp-egg-clasp-dot"></view>
+              </view>
+              <view class="gp-egg-ear e-r"></view>
+            </view>
+
+            <!-- 下半半透明磨砂壳：斜靠卷轴签条 + 束腰丝带 + 亮晶晶填充星屑 + 厚壳弧形反光 -->
+            <view class="gp-egg-bot">
+              <view class="gp-egg-bot-glow"></view>
+              <view class="gp-egg-scroll">
+                <view class="gp-egg-scroll-end"></view>
+                <view class="gp-egg-ribbon"></view>
+                <view class="gp-egg-scroll-line"></view>
+              </view>
+              <view class="gp-egg-conf c1"></view>
+              <view class="gp-egg-conf c2"></view>
+              <view class="gp-egg-conf c3"></view>
+              <view class="gp-egg-rim-hi"></view>
+              <view class="gp-egg-shade"></view>
+            </view>
+          </view>
+          <view class="gp-egg-shadow"></view>
+        </view>
+      </view>
+
+      <!-- ── Motion Prompt #1-266 冲击按钮（Impact button）Canvas 舞台层 ── -->
+      <view
+        wx:if="{{impactMounted}}"
+        class="gp-impact-layer {{phase === 'ready' ? 'is-enter' : ''}} {{phase === 'cracked' ? 'is-overlay' : ''}}"
+      >
+        <canvas type="2d" id="gachaImpactCanvas" class="gp-impact-canvas"></canvas>
+        <!-- 仅在待拆阶段开放透明热区，居中对齐 Canvas 内按钮 (170, 146) -->
+        <view
+          wx:if="{{phase === 'ready'}}"
+          class="gp-impact-hit"
+          bindtouchstart="onImpactStart"
+          bindtouchend="onImpactEnd"
+          bindtouchcancel="onImpactCancel"
+        ></view>
+      </view>
+
+      <!-- ── 收藏级复古手账盲盒签卡（从爆炸光芒中丝滑弹涌） ── -->
+      <view wx:if="{{phase === 'cracked'}}" class="gp-card-wrap">
+        <view class="gp-card gp-card--{{eggColor}}">
+          <view class="gp-card-banner">
+            <view class="gp-card-punch"></view>
+            <view class="gp-card-bmeta">
+              <text class="gp-card-luck">{{luckTag}}</text>
+              <text class="gp-card-no">CAPSULE #{{drawStr}}</text>
+            </view>
+          </view>
+
+          <view class="gp-card-inner">
+            <view class="gp-card-frame">
+              <view class="gp-corner c-tl"></view>
+              <view class="gp-corner c-tr"></view>
+              <view class="gp-corner c-bl"></view>
+              <view class="gp-corner c-br"></view>
+              <view class="gp-watermark">{{luckStamp}}</view>
+
+              <view class="gp-card-toprow">
+                <text class="gp-card-date">{{todayStr}} · {{todayWeek}}</text>
+                <text class="gp-card-subtag">每日一句</text>
+              </view>
+
+              <view class="gp-card-body {{loading ? 'is-dim' : ''}}">
+                <text class="gp-card-qmark">“</text>
+                <text class="gp-card-text" user-select="{{true}}">{{quote.text}}</text>
+                <view class="gp-card-from" wx:if="{{quote.source}}">
+                  <text class="gp-card-src">{{quote.source}}</text>
+                  <view class="gp-card-seal">{{luckStamp}}</view>
+                </view>
+              </view>
+            </view>
+
+            <view class="gp-card-actions">
+              <view class="gp-act-again" aria-role="button" aria-label="再扭一颗" hover-class="gp-act-again--h" bindtap="resetToMachine">
+                <text class="gp-act-again-t">再扭一颗 ↻</text>
+              </view>
+              <view class="gp-act-keep" aria-role="button" aria-label="收起签卡" hover-class="gp-act-keep--h" bindtap="closeMachine">
+                <text class="gp-act-keep-t">收起</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 底部关闭圆钮 -->
+      <view wx:if="{{phase !== 'cracked'}}" class="gp-close" aria-role="button" aria-label="关闭扭蛋机" hover-class="gp-close--h" bindtap="closeMachine">×</view>
+    </view>
+  </view>
+</view>

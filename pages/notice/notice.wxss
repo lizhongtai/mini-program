@@ -1,0 +1,656 @@
+.nt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nt-head-l {
+  flex: 1;
+  min-width: 0;
+}
+
+.nt-page-t {
+  font-size: 28px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+/* ═══ 副标题行（说明文案 + 右端「全部已读」）═══
+   「全部已读」是这一页唯一的批量动作，纯铅笔虚线太弱、用户找不到；
+   但也不能回到 .sk-btn（描边 + 硬阴影，落在这排 11px 小字里是另一个量级，曾被判突兀）。
+   取中间态：**芯片级**——尺寸/描边/不等圆角全部对齐状态芯片 .duty-st，
+   只把配色换成本站强调色朱红（浅朱底 + 朱红字 + 浅朱描边），
+   既有分量又不越级；三态见下。 */
+.nt-subline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 7px;
+}
+
+/* 行距交给 .nt-subline，压掉全局 .greet-sub 的 margin-top，免得两段叠成双倍 */
+.nt-sub-lft {
+  margin-top: 0;
+  min-width: 0;
+}
+
+/* 三态：可用（淡朱标签）→ 按压（朱色加深 + 下沉）→ 不可用（灰虚线弱化，仍可见）
+   体量仍是"标签块"而非按钮：无阴影、1.2px 描边、不等圆角（同 .duty-st 芯片）。 */
+.nt-sub-a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--sk-sans);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: .02em;
+  color: var(--sk-red-text);
+  /* 默认取极淡朱（.08）+ 中线（.5）：比浅朱面更轻，压得住又不抢眼 */
+  background: var(--sk-red-soft);
+  border: 1.2px solid var(--sk-red-line);
+  border-radius: 7px 5px 8px 4px;
+  padding: 4px 10px;
+  /* 芯片实测 26px（12×1.3 + 4×2 + 1.2×2），-6px 把占位压到 14px，
+     小于左侧说明文字行（~15.4px）→ 行高仍由文字决定，下方页签不动 */
+  margin: -6px 0 -6px 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background .16s, border-color .16s, transform .12s, opacity .2s, color .2s;
+}
+
+/* 热区外扩 8px：本体 ~26px 高，靠伪元素撑到 ~42px，不占布局、不影响相邻元素 */
+.nt-sub-a::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -8px;
+  bottom: -8px;
+}
+
+/* 按压/悬停：底色抬到浅朱面、描边加深、下沉 1px 内缩 —— "按下去"而非"变亮" */
+.nt-sub-a--h {
+  background: var(--sk-red-face);
+  border-color: var(--sk-red-line-strong);
+  transform: translateY(1px) scale(.98);
+}
+
+/* 不可用：读完了 / 无未读。不隐藏，只降级为「灰铅笔虚线」——
+   与页面里"铅笔虚线即可点提示"的既有语言同源，弱化但不消失。 */
+.nt-sub-a.is-off {
+  color: var(--ink3-text);
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--sk-line-weak);
+  /* 透明度只降到 .85：.72 时弱墨叠在纸上只剩 2.8:1，读不清了；
+     变淡靠灰虚线 + 去朱色承担，透明度只做辅助 */
+  opacity: .85;
+  transform: none;
+}
+
+/* ═══ 分类页签 ═══
+   横滚带把「系统 / 审批」藏到屏幕外（看上去就是按钮被裁一半），
+   五个页签一行放不下两行放得下，所以换成换行排布。类名保持 .nt-tabs / .nt-tab。 */
+.nt-tabs {
+  margin-top: 14px;
+}
+
+.nt-tabs-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 2px 0 4px;
+  box-sizing: border-box;
+}
+
+.nt-tab {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 7px 13px;
+  border: 1.5px solid var(--sk-x-line-20);
+  border-radius: 999px;
+  /* 10.5px 的汉字用不了楷体子集（单字重会假粗），交给无衬线真字重 */
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--sk-float-mid);
+  transition: background .16s, color .16s, border-color .16s;
+  line-height: 1.5;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.nt-tab.on {
+  background: var(--ink);
+  color: var(--sk-on-ink);
+  border-color: var(--ink);
+}
+
+/* 「未读」页签只挂红点：页头那句「N 条未读」已经报过数了 */
+.nt-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  margin-right: 5px;
+  flex-shrink: 0;
+}
+
+/* ═══ 撕页分组 ═══ */
+.nt-grp {
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--ink3-text);
+  margin: 10px 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.nt-grp::after {
+  content: '';
+  flex: 1;
+  height: 0;
+  border-top: 1px dashed var(--sk-line-weak);
+}
+
+/* ═══ 通知流 ═══ */
+.nt-list {
+  margin-top: 2px;
+}
+
+.nt {
+  display: flex;
+  gap: 11px;
+  padding: 14px 0;
+  border-bottom: 1.5px dashed var(--sk-line-weak);
+  align-items: flex-start;
+}
+
+.nt:last-child {
+  border-bottom: none;
+}
+
+.nt-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1.5px solid var(--ink);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-kai);
+  font-size: 14px;
+  /* 楷体子集只有一个字重，900 是无效操作，只会让笔画多的字糊成一团 */
+  font-weight: 400;
+  box-shadow: 1.5px 2px 0 var(--sk-shadow-weak);
+  box-sizing: border-box;
+  line-height: 1;
+  transition: transform .2s var(--spring);
+}
+
+/* 盖章微旋：相邻两条反方向，整列像手手上盖出来的 */
+.nt-ic.tilt-l {
+  transform: rotate(-2.4deg);
+}
+
+.nt-ic.tilt-r {
+  transform: rotate(2.4deg);
+}
+
+.nt-b {
+  flex: 1;
+  min-width: 0;
+}
+
+.nt-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nt-title {
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  min-width: 0;
+  flex: 1;
+  /* 标题最多两行：真实消息标题偶尔带课程名+学员名，单行放不下 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.nt-pin {
+  flex-shrink: 0;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 1px 6px;
+  border: 1px solid var(--sk-red-line-strong);
+  border-radius: 3px;
+  background: var(--sk-red-face);
+  color: var(--sk-red-text);
+  transform: rotate(-2.4deg);
+}
+
+.nt-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--red);
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: nt-bt 2.2s ease-in-out infinite;
+}
+
+@keyframes nt-bt {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 var(--sk-x-red-45); }
+  50% { transform: scale(1.12); box-shadow: 0 0 0 5px var(--sk-x-red-0); }
+}
+
+.nt.read .nt-title {
+  color: var(--ink2);
+}
+
+.nt-m {
+  font-size: 10.5px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-top: 4px;
+  line-height: 1.55;
+  /* 正文最多两行，避免长公告把单条通知撑到半屏 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.nt-a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.nt-link {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--red);
+  line-height: 1.4;
+}
+
+/* 消息行的出处（后端 sourceText：系统自动 · 课表 / 作业 / 请假单…） */
+.nt-src {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  line-height: 1.4;
+}
+
+.nt-hint {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  line-height: 1.4;
+}
+
+.nt-t {
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  color: var(--ink3-text);
+  font-weight: 800;
+  flex-shrink: 0;
+  padding-top: 3px;
+  line-height: 1.4;
+}
+
+/* 下滑续取 */
+.nt-more {
+  text-align: center;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  padding: 14px 0 4px;
+}
+
+.nt-empty {
+  padding: 30px 0 20px;
+  text-align: center;
+}
+
+.nt-empty-t {
+  display: block;
+  font-family: var(--sk-kai);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink2);
+}
+
+.nt-empty-s {
+  display: block;
+  font-size: 10px;
+  color: var(--ink3-text);
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.nt-foot {
+  text-align: center;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  margin-top: 12px;
+}
+
+/* ═══ 整理模式 ═══ */
+.nt--h {
+  background: var(--sk-x-fill-yellow-10);
+}
+
+.nt--tidy {
+  padding-left: 2px;
+}
+
+.nt-ck {
+  width: 20px;
+  height: 20px;
+  margin-top: 9px;
+  border: 2px solid var(--sk-line-strong);
+  border-radius: 5px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  background: var(--card);
+  box-sizing: border-box;
+  line-height: 1;
+  transition: background .16s, border-color .16s;
+}
+
+.nt-ck.on {
+  background: var(--red);
+  border-color: var(--ink);
+  /* 勾号只在选中态出现 → 前景绑定红底角色（基态无字，不需要前景色） */
+  color: var(--sk-on-red);
+}
+
+.tidy-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  /* 必须抬到自定义 tabBar（59px + 安全区）之上，否则整条被盖住看不见 */
+  bottom: calc(59px + env(safe-area-inset-bottom));
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+  box-shadow: 0 -4px 14px var(--sk-shadow-weak);
+  box-sizing: border-box;
+}
+
+.tb-l {
+  font-family: var(--sk-sans);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+/* 文字按钮视觉高度只有 14px，用等量负 margin 把命中区补到 38px，位置不变 */
+.tb-a {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink2);
+  flex-shrink: 0;
+  padding: 12px 4px;
+  margin: -12px -4px;
+}
+
+.tb-ok {
+  flex: 1;
+  padding: 8px 6px;
+  font-size: 11.5px;
+}
+
+/* ═══ 详情弹层 ═══ */
+.po-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 200;
+  background: var(--sk-veil);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  box-sizing: border-box;
+}
+
+.po-card {
+  position: relative;
+  width: 100%;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 6px 8px 0 var(--sk-shadow);
+  padding: 24px 18px 16px;
+  box-sizing: border-box;
+  /* 倾斜是设计，不是入场动画的残值：常态就写在这里，keyframes 落到同一个值 */
+  transform: rotate(-.6deg);
+  animation: po-in .22s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+
+@keyframes po-in {
+  from { transform: translateY(12px) rotate(-.6deg) scale(.97); opacity: 0; }
+  to { transform: translateY(0) rotate(-.6deg) scale(1); opacity: 1; }
+}
+
+.po-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -30px;
+  width: 60px;
+  height: 18px;
+}
+
+.po-t {
+  font-family: var(--sk-kai);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.po-pin {
+  margin-left: 6px;
+  vertical-align: 2px;
+}
+
+.po-meta {
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  margin-top: 6px;
+}
+
+.po-b {
+  flex: 1;
+  min-height: 0;
+  max-height: 42vh;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--sk-x-line-22);
+}
+
+.po-txt {
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 公告正文：富文本按内联样式渲染，页面样式管不到 rich-text 内部 */
+.po-rt {
+  display: block;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.po-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.po-acts .sk-btn {
+  flex: 1;
+  font-size: 11.5px;
+}
+
+/* 未读脉冲是无条件动画，降级路径要显式给（其余转场由全局 prefers-reduced-motion 兜） */
+@media (prefers-reduced-motion: reduce) {
+  .nt-dot {
+    animation: none;
+  }
+
+  .po-card {
+    animation: none;
+  }
+}
+
+/* ═══ 返回顶部 ═══
+   滚过一屏才出现。
+   · **保留节点切 class**，不用 wx:if —— 节点一被移除就播不出淡出动画。
+   · 可点性交给 visibility：它的过渡会在淡出**结束后**才真正隐藏，
+     所以淡出的这 200ms 里按钮还看得见、但已经点不动，正好。
+   · 位置压在自定义 tabBar（52 + 安全区）之上 14px。内容区 padding-bottom 是 110，
+     正好等于「按钮底 66 + 按钮高 44」，滚到底时最后一条不会被它压住。
+   · 整理模式下底部多一条操作条，整体再抬 67px 让开。 */
+.to-top {
+  position: fixed;
+  right: 14px;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 卡片底 + 墨边 + 硬影 + 微旋，和 .tb-ic / .sk-btn 同一套手感。
+     不用 --sk-warm-13 做底：那是「深底上的高亮面」，深色档是浅米，
+     配 --ink（浅字）会浅字压浅底。--card 两档都跟着主题走。 */
+  background: var(--card);
+  border: 1.5px solid var(--sk-x-line-ink-28);
+  border-radius: 12px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-soft);
+  transform: translateY(8px) rotate(-2deg);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s var(--ease), transform .2s var(--ease), visibility .2s;
+  box-sizing: border-box;
+}
+
+.to-top.on {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) rotate(-2deg);
+}
+
+.to-top.up {
+  bottom: calc(133px + env(safe-area-inset-bottom));
+}
+
+/* 楷体的 ↑ 笔画更挺，和站内的「‹ 返回」同一支笔 */
+.to-top-ic {
+  font-family: var(--sk-kai);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+/* 按下：真位移 + 阴影收掉（和 .tb-ic--h / .sk-btn--h 同一套反馈）。
+   选择器写成两段是为了压过 .to-top.on 的特异性，否则按下时纹丝不动。 */
+.to-top.to-top--h {
+  transform: translateY(2px) rotate(0);
+  box-shadow: 1px 1px 0 var(--sk-shadow-soft);
+  background: var(--sk-x-fill-ink-10);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .to-top {
+    transition: opacity .2s, visibility .2s;
+    transform: rotate(-2deg);
+  }
+  .to-top.on { transform: rotate(-2deg); }
+  .to-top.to-top--h { transform: rotate(0); }
+}
+
+/* ═══ AIV2 通知页分类弹性与弹层进退场过渡 ═══ */
+.nt-tab {
+  transition: background .16s, color .16s, border-color .16s, transform .16s var(--spring);
+}
+
+.nt-tab.on {
+  transform: scale(1.03);
+}
+
+.nt-title {
+  font-family: var(--sk-sans);
+  font-weight: 700;
+}
+
+.po-mask {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease-out;
+}
+
+.po-mask.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.po-card {
+  animation: none;
+  transform: translateY(14px) rotate(-.6deg) scale(.97);
+  opacity: 0;
+  transition: transform .24s var(--spring), opacity .2s ease-out;
+}
+
+.po-mask.is-open .po-card {
+  transform: translateY(0) rotate(-.6deg) scale(1);
+  opacity: 1;
+}

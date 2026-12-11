@@ -1,0 +1,1897 @@
+/* ═══ 每日一句 · 经典圆球复古扭蛋机 + Motion Prompt #1-266 冲击按钮（零硬编码色） ═══ */
+.gp-root {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ══ 1. 入口：经典圆球复古扭蛋机迷你图标 ══ */
+.gp-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 4px 2px;
+  transition: transform .18s var(--spring);
+}
+
+.gp-mini--h {
+  transform: scale(.91) translateY(1.5px);
+}
+
+.gp-mini-machine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: gpMiniFloat 3.6s ease-in-out infinite;
+}
+
+/* 顶珠 */
+.gp-mini-finial {
+  width: 8px;
+  height: 5px;
+  background: var(--yellow);
+  border: 1.5px solid var(--ink);
+  border-bottom: none;
+  border-radius: 5px 5px 1px 1px;
+  z-index: 4;
+}
+
+/* 贴合圆球的复古红圆盖 */
+.gp-mini-lid {
+  width: 26px;
+  height: 7px;
+  margin-bottom: -4px;
+  background: var(--red);
+  border: 1.5px solid var(--ink);
+  border-radius: 13px 13px 3px 3px;
+  box-shadow: inset 0 1.5px 0 var(--sk-float-soft);
+  z-index: 3;
+}
+
+/* 饱满圆形透明玻璃球 */
+.gp-mini-globe {
+  position: relative;
+  width: 44px;
+  height: 40px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 34% 26%, var(--card) 0%, var(--paper) 70%, var(--sk-warm-3) 100%);
+  border: 1.8px solid var(--ink);
+  border-radius: 50% 50% 44% 44%;
+  box-shadow: inset 0 -5px 7px var(--sk-shadow-weak);
+  overflow: hidden;
+  z-index: 2;
+}
+
+.gp-mini-glare-l {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 10px;
+  height: 17px;
+  border-radius: 50%;
+  border-left: 2.4px solid var(--sk-float);
+  transform: rotate(24deg);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.gp-mini-glare-r {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  width: 4px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sk-float);
+  transform: rotate(-20deg);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* 6 颗真实双色胶囊扭蛋 */
+.gp-mini-cap {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.2px solid var(--ink);
+  box-sizing: border-box;
+  background: linear-gradient(180deg, var(--red) 0 46%, var(--ink) 46% 56%, var(--card) 56% 100%);
+}
+
+.gp-mini-cap.c1 {
+  left: 4px;
+  bottom: 2px;
+  transform: rotate(-22deg);
+  background: linear-gradient(180deg, var(--red) 0 46%, var(--ink) 46% 56%, var(--card) 56% 100%);
+}
+
+.gp-mini-cap.c2 {
+  left: 15px;
+  bottom: 1px;
+  transform: rotate(16deg);
+  background: linear-gradient(180deg, var(--yellow) 0 46%, var(--ink) 46% 56%, var(--card) 56% 100%);
+}
+
+.gp-mini-cap.c3 {
+  right: 4px;
+  bottom: 2px;
+  transform: rotate(32deg);
+  background: linear-gradient(180deg, var(--blue) 0 46%, var(--ink) 46% 56%, var(--card) 56% 100%);
+}
+
+.gp-mini-cap.c4 {
+  left: 9px;
+  bottom: 11px;
+  transform: rotate(24deg);
+  background: linear-gradient(180deg, var(--green) 0 46%, var(--ink) 46% 56%, var(--card) 56% 100%);
+}
+
+.gp-mini-cap.c5 {
+  right: 9px;
+  bottom: 11px;
+  transform: rotate(-28deg);
+  background: linear-gradient(180deg, var(--sk-red-line-light) 0 46%, var(--ink) 46% 56%, var(--card) 56% 100%);
+}
+
+.gp-mini-cap.c6 {
+  left: 16px;
+  bottom: 18px;
+  transform: rotate(-10deg);
+  background: linear-gradient(180deg, var(--sk-blue-line-light) 0 46%, var(--ink) 46% 56%, var(--card) 56% 100%);
+}
+
+/* 收腰镀铬金属颈环 */
+.gp-mini-collar {
+  width: 30px;
+  height: 5px;
+  margin-top: -3px;
+  background: var(--sk-warm-4);
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: inset 0 1.5px 0 var(--card);
+  z-index: 4;
+}
+
+/* 经典复古红机身（居中圆旋钮 + 下拱形出蛋口） */
+.gp-mini-torso {
+  position: relative;
+  width: 36px;
+  height: 25px;
+  margin-top: -1px;
+  box-sizing: border-box;
+  background: linear-gradient(90deg, var(--red) 0%, var(--red) 72%, var(--sk-red-text) 100%);
+  border: 1.7px solid var(--ink);
+  border-radius: 5px 5px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2.5px 0 0;
+  z-index: 2;
+}
+
+.gp-mini-knob {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1.3px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gp-mini-knob-bar {
+  width: 8px;
+  height: 2.4px;
+  border-radius: 2px;
+  background: var(--yellow);
+  border: 0.8px solid var(--ink);
+}
+
+.gp-mini-door {
+  position: relative;
+  width: 14px;
+  height: 8px;
+  background: var(--ink);
+  border: 1.2px solid var(--ink);
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+  overflow: hidden;
+}
+
+.gp-mini-door-glint {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--sk-warm-4);
+  opacity: .55;
+}
+
+/* 外扩圆润金属底座 */
+.gp-mini-base {
+  width: 44px;
+  height: 6px;
+  margin-top: -1px;
+  background: var(--sk-warm-4);
+  border: 1.6px solid var(--ink);
+  border-radius: 3px 3px 6px 6px;
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  z-index: 3;
+}
+
+.gp-mini-lbl {
+  margin-top: 5px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  letter-spacing: .4px;
+}
+
+@keyframes gpMiniFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+
+/* ══ 2. 全屏舞台 ══ */
+.gp-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 260;
+  background: var(--sk-veil);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity .26s ease;
+}
+
+.gp-mask.is-open {
+  opacity: 1;
+}
+
+.gp-stage {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  min-height: 490px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: translate3d(0, 26px, 0) scale(.88);
+  opacity: 0;
+  transition: transform .38s cubic-bezier(.22, 1.18, .36, 1), opacity .24s ease;
+}
+
+.gp-stage.is-open {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+}
+
+/* ══ 3. 经典圆球复古大扭蛋机本体 ══ */
+.gp-machine {
+  width: 264px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: transform, opacity;
+  transition: transform .48s cubic-bezier(.22, 1, .36, 1), opacity .38s ease;
+}
+
+/* 纯 GPU transform + opacity 退后，彻底告别 filter: blur 掉帧 */
+.gp-machine.is-dim {
+  transform: translate3d(0, -14px, 0) scale(.84);
+  opacity: .16;
+  pointer-events: none;
+}
+
+.gp-machine.is-shake {
+  animation: gpMachineShake .34s ease-in-out;
+}
+
+@keyframes gpMachineShake {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  20% { transform: translate3d(-5px, 0, 0) rotate(-2deg); }
+  48% { transform: translate3d(5px, 0, 0) rotate(2deg); }
+  74% { transform: translate3d(-2.5px, 0, 0) rotate(-1deg); }
+}
+
+/* 顶部黄铜立体圆珠 */
+.gp-finial {
+  position: relative;
+  width: 20px;
+  height: 12px;
+  margin-bottom: -3px;
+  background: var(--yellow);
+  border: 2.2px solid var(--ink);
+  border-bottom: none;
+  border-radius: 12px 12px 4px 4px;
+  z-index: 5;
+}
+
+.gp-finial-hi {
+  position: absolute;
+  left: 4px;
+  top: 2.5px;
+  width: 6px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--card);
+  opacity: .85;
+}
+
+/* 贴合圆球弧面的曲面复古红顶盖（下沿微弧向下包裹玻璃球顶，严丝合缝） */
+.gp-lid {
+  position: relative;
+  width: 112px;
+  height: 26px;
+  margin-bottom: -17px;
+  background: linear-gradient(180deg, var(--red) 0%, var(--red) 68%, var(--sk-red-text) 100%);
+  border: 2.4px solid var(--ink);
+  border-radius: 50% 50% 42% 42% / 76% 76% 24% 24%;
+  box-shadow: inset 0 3px 0 var(--sk-float-soft), 0 3px 0 var(--sk-shadow-weak);
+  z-index: 4;
+  overflow: hidden;
+}
+
+.gp-lid-hi {
+  position: absolute;
+  left: 18px;
+  top: 4px;
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--sk-float-soft);
+  transform: rotate(-8deg);
+}
+
+.gp-lid-rim {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -1px;
+  height: 7px;
+  background: linear-gradient(180deg, var(--sk-warm-3) 0%, var(--sk-warm-5) 100%);
+  border-top: 1.8px solid var(--ink);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+
+/* 饱满正圆透明玻璃球罩 */
+.gp-globe-wrap {
+  position: relative;
+  width: 230px;
+  height: 218px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 34% 24%, var(--card) 0%, var(--paper) 64%, var(--sk-warm-2) 100%);
+  border: 2.6px solid var(--ink);
+  border-radius: 50% 50% 45% 45%;
+  overflow: hidden;
+  box-shadow: inset 0 -16px 26px var(--sk-shadow-weak), 3px 6px 0 var(--sk-shadow);
+  z-index: 2;
+}
+
+.gp-dome-canvas {
+  width: 230px;
+  height: 218px;
+  display: block;
+}
+
+/* 双道立体弧形玻璃高光 */
+.gp-globe-glare-l {
+  position: absolute;
+  left: 15px;
+  top: 22px;
+  width: 40px;
+  height: 86px;
+  border-radius: 50%;
+  border-left: 6px solid var(--sk-float);
+  transform: rotate(22deg);
+  pointer-events: none;
+}
+
+.gp-globe-glare-r {
+  position: absolute;
+  right: 20px;
+  top: 34px;
+  width: 14px;
+  height: 28px;
+  border-radius: 50%;
+  border-right: 3.5px solid var(--sk-float-soft);
+  transform: rotate(-20deg);
+  pointer-events: none;
+}
+
+.gp-globe-rim-glow {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 10px;
+  height: 18px;
+  border-radius: 50%;
+  border-bottom: 2.5px solid var(--sk-float-soft);
+  pointer-events: none;
+}
+
+/* 球底金属导蛋漏斗 */
+.gp-globe-funnel {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 76px;
+  height: 11px;
+  margin-left: -38px;
+  background: var(--sk-warm-4);
+  border: 1.8px solid var(--ink);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  pointer-events: none;
+}
+
+.gp-dome-pill {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  transform: translateX(-50%);
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  background: var(--sk-float);
+  border: 1px dashed var(--sk-line-strong);
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 收腰镀铬金属颈环（窄于玻璃球，塑造经典扭蛋机轮廓） */
+.gp-collar {
+  position: relative;
+  width: 158px;
+  height: 15px;
+  margin-top: -10px;
+  background: linear-gradient(180deg, var(--sk-warm-3) 0%, var(--sk-warm-5) 100%);
+  border: 2.3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: inset 0 2px 0 var(--card), 0 3px 0 var(--sk-shadow-weak);
+  z-index: 4;
+  overflow: hidden;
+}
+
+.gp-collar-hi {
+  position: absolute;
+  left: 16px;
+  top: 2.5px;
+  width: 58px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--card);
+  opacity: .8;
+}
+
+.gp-collar-dot {
+  position: absolute;
+  top: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  margin-top: -2.25px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.gp-collar-dot.d-l { left: 8px; }
+.gp-collar-dot.d-r { right: 8px; }
+
+/* 经典复古机身 */
+.gp-body {
+  position: relative;
+  width: 214px;
+  margin-top: -4px;
+  padding: 10px 12px 12px;
+  box-sizing: border-box;
+  background: linear-gradient(115deg, var(--red) 0%, var(--red) 66%, var(--sk-red-text) 100%);
+  border: 2.5px solid var(--ink);
+  border-radius: 24px 24px 16px 16px;
+  box-shadow: inset 3px 3px 0 var(--sk-float-faint), 4px 6px 0 var(--sk-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+}
+
+.gp-body-sheen-l {
+  position: absolute;
+  left: 7px;
+  top: 18px;
+  bottom: 18px;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--sk-float-faint);
+  pointer-events: none;
+}
+
+.gp-body-sheen-r {
+  position: absolute;
+  right: 7px;
+  top: 22px;
+  bottom: 22px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--sk-shadow-weak);
+  pointer-events: none;
+}
+
+/* 顶部复古压纹铭牌 */
+.gp-badge {
+  padding: 2px 10px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: var(--sk-warm-3);
+  border: 1.5px solid var(--ink);
+  box-shadow: inset 0 1px 0 var(--card);
+}
+
+.gp-badge-t {
+  font-family: var(--sk-sans);
+  font-size: 8.5px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: 1px;
+}
+
+/* 奶油白嵌入式机械中控面板 */
+.gp-panel {
+  width: 100%;
+  padding: 9px 8px;
+  box-sizing: border-box;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 5px var(--sk-shadow-weak);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.gp-side-mod {
+  width: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.gp-coin-plate {
+  width: 20px;
+  height: 26px;
+  border-radius: 4px;
+  background: var(--sk-warm-4);
+  border: 1.5px solid var(--ink);
+  box-shadow: inset 0 1.5px 0 var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gp-coin-slit {
+  width: 3.5px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.gp-odometer {
+  width: 32px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--ink);
+  border: 1.4px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gp-odo-num {
+  font-family: var(--sk-sans);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--sk-warm-13);
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
+.gp-side-txt {
+  font-family: var(--sk-sans);
+  font-size: 8px;
+  font-weight: 800;
+  color: var(--ink2);
+  letter-spacing: .4px;
+}
+
+/* 中央镀铬机械大旋钮 */
+.gp-dial-shell {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--sk-warm-3) 0%, var(--sk-warm-5) 100%);
+  border: 2.3px solid var(--ink);
+  box-shadow: inset 0 3px 5px var(--card), 2px 3.5px 0 var(--sk-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gp-dial-ticks {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2.2px dashed var(--sk-line-strong);
+  pointer-events: none;
+}
+
+.gp-dial-ticks.is-pulse {
+  animation: gpDialSpin 12s linear infinite;
+}
+
+@keyframes gpDialSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.gp-dial-well {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 -3px 5px var(--sk-shadow-weak);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gp-dial-handle {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+
+.gp-dial-handle.is-smooth {
+  transition: transform .58s cubic-bezier(.32, .05, .2, 1);
+}
+
+.gp-dial-grip {
+  position: relative;
+  width: 48px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2.5px 0 var(--sk-shadow);
+  overflow: hidden;
+}
+
+.gp-dial-grip-hi {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--card);
+  opacity: .85;
+}
+
+.gp-dial-cap {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--red);
+  border: 1.8px solid var(--ink);
+  box-shadow: inset 2px 2px 0 var(--sk-float-soft);
+}
+
+/* 拱形立体出蛋仓 */
+.gp-chute-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gp-chute-arch {
+  position: relative;
+  width: 90px;
+  height: 40px;
+  box-sizing: border-box;
+  background: var(--ink);
+  border: 2.2px solid var(--ink);
+  border-radius: 45px 45px 8px 8px;
+  overflow: hidden;
+  box-shadow: inset 0 6px 10px var(--sk-shadow-strong);
+}
+
+.gp-chute-cavity {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 9px;
+  background: var(--sk-warm-5);
+  border-radius: 8px 8px 0 0;
+  opacity: .24;
+}
+
+.gp-chute-flap {
+  position: relative;
+  width: 100%;
+  height: 29px;
+  background: linear-gradient(180deg, var(--sk-warm-3) 0%, var(--sk-warm-4) 100%);
+  border-bottom: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 3px;
+  gap: 2px;
+  box-sizing: border-box;
+  transform-origin: top center;
+  transition: transform .24s cubic-bezier(.22, 1.15, .36, 1);
+}
+
+.gp-chute-flap.is-push {
+  transform: scaleY(.2);
+}
+
+.gp-chute-flap-line {
+  width: 28px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--sk-line-strong);
+}
+
+.gp-chute-flap-txt {
+  font-family: var(--sk-sans);
+  font-size: 7.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  letter-spacing: 1px;
+}
+
+.gp-chute-lip {
+  width: 102px;
+  height: 6px;
+  margin-top: -1px;
+  background: var(--sk-warm-4);
+  border: 1.8px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: inset 0 1.5px 0 var(--card);
+}
+
+/* 外扩复古厚实底座 + 软投影 */
+.gp-base {
+  position: relative;
+  width: 244px;
+  height: 16px;
+  margin-top: -4px;
+  background: linear-gradient(180deg, var(--sk-warm-3) 0%, var(--sk-warm-5) 100%);
+  border: 2.4px solid var(--ink);
+  border-radius: 8px 8px 14px 14px;
+  box-shadow: 3px 5px 0 var(--sk-shadow);
+  z-index: 2;
+  overflow: hidden;
+}
+
+.gp-base-hi {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 2.5px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--card);
+  opacity: .75;
+}
+
+.gp-base-shadow {
+  width: 210px;
+  height: 12px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--sk-shadow-weak);
+}
+
+/* ══ 4. 一镜到底丝滑出蛋 → 华丽手账盲盒揭晓舞台 → 冲击波炸裂 ══ */
+.gp-egg-stage {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate3d(-50%, -50%, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 20;
+  will-change: transform, opacity;
+}
+
+/* 顶部盲盒幸运徽章标头 */
+.gp-egg-header {
+  position: absolute;
+  top: -78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  box-shadow: 2.5px 3.5px 0 var(--sk-shadow);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(.86);
+  transition: opacity .34s ease, transform .42s cubic-bezier(.22, 1.18, .36, 1);
+  pointer-events: none;
+}
+
+.gp-egg-stage--ready .gp-egg-header {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.gp-egg-stage--cracking .gp-egg-header {
+  opacity: 0;
+  transform: translate3d(0, -18px, 0) scale(.92);
+  transition: opacity .2s ease, transform .24s ease;
+}
+
+.gp-egg-htitle {
+  font-family: var(--sk-sans);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--red);
+  letter-spacing: .8px;
+  line-height: 1.2;
+}
+
+.gp-egg-header--blue .gp-egg-htitle { color: var(--blue); }
+.gp-egg-header--green .gp-egg-htitle { color: var(--green); }
+.gp-egg-header--yellow .gp-egg-htitle { color: var(--sk-yellow-text); }
+.gp-egg-header--peach .gp-egg-htitle { color: var(--sk-red-text); }
+.gp-egg-header--sky .gp-egg-htitle { color: var(--sk-blue-text); }
+.gp-egg-header--mint .gp-egg-htitle { color: var(--sk-green-text); }
+
+.gp-egg-hsub {
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: 1.2px;
+  line-height: 1;
+}
+
+/* 第 1 拍：从拱形出蛋口探头滚出 */
+.gp-egg-stage--dispensing {
+  animation: gpEggPeek .28s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+
+@keyframes gpEggPeek {
+  0% {
+    transform: translate3d(-50%, 168px, 0) scale(.22) rotate(-140deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-50%, 146px, 0) scale(.35) rotate(-42deg);
+    opacity: 1;
+  }
+}
+
+/* 第 2 拍：从出蛋口无缝接力，一镜到底抛物线跃起放大到屏幕正中上方 */
+.gp-egg-stage--dropping {
+  animation: gpEggArcUp .56s cubic-bezier(.22, 1.16, .36, 1) forwards;
+}
+
+@keyframes gpEggArcUp {
+  0% {
+    transform: translate3d(-50%, 146px, 0) scale(.35) rotate(-42deg);
+    opacity: 1;
+  }
+  58% {
+    transform: translate3d(-50%, -60%, 0) scale(1.08) rotate(8deg);
+    opacity: 1;
+  }
+  82% {
+    transform: translate3d(-50%, -47%, 0) scale(.97) rotate(-2.5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+/* 旋转放射幸运柔光（12 道柔和锥形射线 + 边缘径向渐隐） */
+.gp-egg-rays {
+  position: absolute;
+  top: -78px;
+  width: 270px;
+  height: 270px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--sk-red-soft) 0deg 14deg,
+    transparent 14deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 0%, #000 44%, transparent 72%);
+  mask-image: radial-gradient(circle, #000 0%, #000 44%, transparent 72%);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.5);
+  transition: opacity .42s ease, transform .48s cubic-bezier(.22, 1.15, .36, 1);
+}
+
+.gp-egg-rays--blue {
+  background: repeating-conic-gradient(from 0deg, var(--sk-blue-face) 0deg 14deg, transparent 14deg 30deg);
+}
+
+.gp-egg-rays--green {
+  background: repeating-conic-gradient(from 0deg, var(--sk-green-face) 0deg 14deg, transparent 14deg 30deg);
+}
+
+.gp-egg-rays--yellow {
+  background: repeating-conic-gradient(from 0deg, var(--sk-yellow-soft-2) 0deg 14deg, transparent 14deg 30deg);
+}
+
+.gp-egg-rays--peach {
+  background: repeating-conic-gradient(from 0deg, var(--sk-red-face) 0deg 14deg, transparent 14deg 30deg);
+}
+
+.gp-egg-rays--sky {
+  background: repeating-conic-gradient(from 0deg, var(--sk-blue-face) 0deg 14deg, transparent 14deg 30deg);
+}
+
+.gp-egg-rays--mint {
+  background: repeating-conic-gradient(from 0deg, var(--sk-green-face) 0deg 14deg, transparent 14deg 30deg);
+}
+
+.gp-egg-stage--dropping .gp-egg-rays,
+.gp-egg-stage--ready .gp-egg-rays {
+  opacity: .95;
+  transform: scale(1);
+  animation: gpDialSpin 18s linear infinite;
+}
+
+/* 聚光底盘与双层同心手账轨道环 */
+.gp-egg-spot {
+  position: absolute;
+  top: -40px;
+  width: 194px;
+  height: 194px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--card) 0%, var(--sk-float-soft) 52%, transparent 72%);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.6);
+  transition: opacity .36s ease, transform .42s cubic-bezier(.22, 1.15, .36, 1);
+}
+
+.gp-egg-aura {
+  position: absolute;
+  top: -28px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 2px dashed var(--sk-red-line-strong);
+  background: var(--sk-red-soft);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.65);
+  transition: opacity .36s ease, transform .42s cubic-bezier(.22, 1.15, .36, 1);
+}
+
+.gp-egg-aura-in {
+  position: absolute;
+  top: -15px;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  border: 1.5px dotted var(--sk-red-line);
+  background: transparent;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.7);
+  transition: opacity .38s ease, transform .44s cubic-bezier(.22, 1.15, .36, 1);
+}
+
+.gp-egg-stage--dropping .gp-egg-spot,
+.gp-egg-stage--ready .gp-egg-spot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.gp-egg-stage--dropping .gp-egg-aura,
+.gp-egg-stage--ready .gp-egg-aura {
+  opacity: 1;
+  transform: scale(1);
+  animation: gpDialSpin 14s linear infinite;
+}
+
+.gp-egg-stage--dropping .gp-egg-aura-in,
+.gp-egg-stage--ready .gp-egg-aura-in {
+  opacity: .85;
+  transform: scale(1);
+  animation: gpDialSpinRev 10s linear infinite;
+}
+
+@keyframes gpDialSpinRev {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+.gp-egg-aura--blue { border-color: var(--sk-blue-line); background: var(--sk-blue-face); }
+.gp-egg-aura--green { border-color: var(--sk-green-line); background: var(--sk-green-face); }
+.gp-egg-aura--yellow { border-color: var(--sk-yellow-line); background: var(--sk-yellow-soft-2); }
+.gp-egg-aura--peach { border-color: var(--sk-red-line-light); background: var(--sk-red-face); }
+.gp-egg-aura--sky { border-color: var(--sk-blue-line-light); background: var(--sk-blue-face); }
+.gp-egg-aura--mint { border-color: var(--sk-green-line-light); background: var(--sk-green-face); }
+
+.gp-egg-aura-in.gp-egg-aura--blue,
+.gp-egg-aura-in.gp-egg-aura--green,
+.gp-egg-aura-in.gp-egg-aura--yellow,
+.gp-egg-aura-in.gp-egg-aura--peach,
+.gp-egg-aura-in.gp-egg-aura--sky,
+.gp-egg-aura-in.gp-egg-aura--mint {
+  background: transparent;
+}
+
+/* 6 颗环绕漂浮闪烁的手账星芒贴纸 */
+.gp-spark {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  font-size: 16px;
+  font-weight: 800;
+  transition: opacity .32s ease, transform .32s ease;
+}
+
+.gp-egg-stage--ready .gp-spark {
+  animation: gpSparkTwinkle 2.2s ease-in-out infinite;
+}
+
+.gp-spark.s1 { left: -74px; top: -18px; color: var(--red); animation-delay: 0s; }
+.gp-spark.s2 { right: -72px; top: -12px; color: var(--yellow); font-size: 14px; animation-delay: .45s; }
+.gp-spark.s3 { left: -66px; top: 76px; color: var(--blue); font-size: 15px; animation-delay: .9s; }
+.gp-spark.s4 { right: -64px; top: 72px; color: var(--green); font-size: 15px; animation-delay: 1.35s; }
+.gp-spark.s5 {
+  left: -46px;
+  top: -42px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 1.4px solid var(--ink);
+  animation-delay: .65s;
+}
+.gp-spark.s6 {
+  right: -44px;
+  top: -38px;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--red);
+  border: 1.4px solid var(--ink);
+  transform: rotate(30deg);
+  animation-delay: 1.1s;
+}
+
+@keyframes gpSparkTwinkle {
+  0%, 100% { opacity: .38; transform: translate3d(0, 0, 0) scale(.86); }
+  50% { opacity: 1; transform: translate3d(0, -5px, 0) scale(1.16); }
+}
+
+.gp-egg-stage--cracking .gp-spark {
+  animation: none;
+  opacity: 0;
+  transform: scale(1.6);
+  transition: opacity .22s ease, transform .26s ease;
+}
+
+/* 拆蛋瞬间暖白能量波闪光 */
+.gp-egg-flash {
+  position: absolute;
+  top: 4px;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--card);
+  opacity: 0;
+  transform: scale(.3);
+  pointer-events: none;
+}
+
+.gp-egg-stage--cracking .gp-egg-flash {
+  animation: gpEggFlash .42s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+
+@keyframes gpEggFlash {
+  0% { opacity: .95; transform: scale(.45); }
+  100% { opacity: 0; transform: scale(2.9); }
+}
+
+.gp-egg-stage--cracking .gp-egg-rays,
+.gp-egg-stage--cracking .gp-egg-aura,
+.gp-egg-stage--cracking .gp-egg-aura-in,
+.gp-egg-stage--cracking .gp-egg-spot {
+  transform: scale(1.75);
+  opacity: 0;
+  transition: transform .34s ease-out, opacity .26s ease-out;
+}
+
+/* 内层悬浮容器（与外层入场定位分离，过渡丝滑无跳帧） */
+.gp-egg-float {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform .14s cubic-bezier(.22, 1.2, .36, 1);
+}
+
+.gp-egg-stage--ready .gp-egg-float {
+  animation: gpEggFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes gpEggFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(-1.5deg); }
+}
+
+/* 按住冲击按钮时彩蛋同步压扁蓄力微颤 */
+.gp-egg-stage.is-charging .gp-egg-float {
+  animation: gpEggCharge .18s ease-in-out infinite;
+}
+
+@keyframes gpEggCharge {
+  0%, 100% { transform: translate3d(-1.5px, 4px, 0) scale(1.07, .9) rotate(-2deg); }
+  50% { transform: translate3d(1.5px, 4px, 0) scale(1.07, .9) rotate(2deg); }
+}
+
+.gp-egg-shadow {
+  margin-top: 12px;
+  width: 96px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--sk-shadow-strong);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.gp-egg-stage--ready .gp-egg-shadow {
+  animation: gpShadowPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes gpShadowPulse {
+  0%, 100% { transform: scale(1); opacity: .95; }
+  50% { transform: scale(.86); opacity: .65; }
+}
+
+.gp-egg-stage--dispensing .gp-egg-shadow {
+  opacity: 0;
+}
+
+.gp-egg {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+}
+
+.gp-egg-top,
+.gp-egg-bot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  will-change: transform, opacity;
+  transition: transform .4s cubic-bezier(.22, 1.18, .36, 1), opacity .32s ease;
+}
+
+.gp-egg-top {
+  top: 0;
+  border-bottom: none;
+  border-radius: 124px 124px 0 0;
+  background: var(--red);
+  box-shadow: inset 0 8px 14px var(--sk-float-soft), inset -10px -6px 16px var(--sk-shadow-weak);
+}
+
+.gp-egg--blue .gp-egg-top { background: var(--blue); }
+.gp-egg--green .gp-egg-top { background: var(--green); }
+.gp-egg--yellow .gp-egg-top { background: var(--yellow); }
+.gp-egg--peach .gp-egg-top { background: var(--sk-red-line-light); }
+.gp-egg--sky .gp-egg-top { background: var(--sk-blue-line-light); }
+.gp-egg--mint .gp-egg-top { background: var(--sk-green-line-light); }
+
+/* 上半壳 3D 球面受光与暗部体积层次 */
+.gp-egg-top-3d {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 24%, var(--sk-float-soft) 0%, transparent 48%, var(--sk-shadow-weak) 100%);
+  pointer-events: none;
+}
+
+/* 真实扭蛋壳标志性的顶部双透气圆孔 */
+.gp-egg-vents {
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 2;
+}
+
+.gp-egg-vent {
+  width: 7px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: .34;
+  box-shadow: 0 1px 0 var(--sk-float-soft);
+}
+
+.gp-egg-spec {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  width: 34px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--sk-float);
+  transform: rotate(-30deg);
+  z-index: 2;
+}
+
+.gp-egg-spec2 {
+  position: absolute;
+  left: 54px;
+  top: 12px;
+  width: 9px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sk-float-soft);
+  transform: rotate(-14deg);
+  z-index: 2;
+}
+
+/* 彩壳右上角可爱手账小星徽贴纸 */
+.gp-egg-sticker {
+  position: absolute;
+  right: 17px;
+  top: 22px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  box-shadow: 1px 1.5px 0 var(--sk-shadow-weak);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--yellow);
+  transform: rotate(14deg);
+  z-index: 3;
+}
+
+/* 下半半透明磨砂亚克力壳 */
+.gp-egg-bot {
+  bottom: 0;
+  border-top: none;
+  border-radius: 0 0 124px 124px;
+  background: radial-gradient(circle at 36% 24%, var(--card) 0%, var(--paper) 68%, var(--sk-warm-3) 100%);
+  box-shadow: inset 0 -10px 16px var(--sk-shadow-weak);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.gp-egg-bot-glow {
+  position: absolute;
+  left: 14px;
+  top: 4px;
+  width: 18px;
+  height: 30px;
+  border-radius: 50%;
+  border-left: 3px solid var(--sk-float);
+  transform: rotate(-16deg);
+  pointer-events: none;
+}
+
+/* 透明壳内略微倾斜的精装手账卷轴签条 */
+.gp-egg-scroll {
+  position: relative;
+  width: 54px;
+  height: 20px;
+  margin-top: 11px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--card) 0%, var(--sk-warm-3) 100%);
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 3px 0 var(--sk-shadow-weak);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-7deg);
+  z-index: 2;
+}
+
+/* 卷轴左侧立体圆卷口 */
+.gp-egg-scroll-end {
+  position: absolute;
+  left: -3px;
+  top: 1px;
+  bottom: 1px;
+  width: 7px;
+  border-radius: 50%;
+  background: var(--sk-warm-4);
+  border: 1.3px solid var(--ink);
+}
+
+.gp-egg-ribbon {
+  width: 8px;
+  height: 100%;
+  background: var(--red);
+  border-left: 1.2px solid var(--ink);
+  border-right: 1.2px solid var(--ink);
+}
+
+.gp-egg-scroll-line {
+  position: absolute;
+  right: 7px;
+  top: 5px;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--sk-line-strong);
+  box-shadow: 0 4px 0 var(--sk-line-strong);
+}
+
+/* 透明壳内底部散落的 3 颗彩蛋填充小星屑 */
+.gp-egg-conf {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  opacity: .72;
+  z-index: 1;
+}
+
+.gp-egg-conf.c1 { left: 26px; bottom: 13px; width: 6px; height: 6px; background: var(--yellow); }
+.gp-egg-conf.c2 { right: 28px; bottom: 15px; width: 5.5px; height: 5.5px; background: var(--blue); border-radius: 1.5px; transform: rotate(24deg); }
+.gp-egg-conf.c3 { left: 54px; bottom: 9px; width: 5px; height: 5px; background: var(--red); }
+
+/* 底部厚亚克力壳折射反光月牙 */
+.gp-egg-rim-hi {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 6px;
+  height: 14px;
+  border-radius: 50%;
+  border-bottom: 2.8px solid var(--sk-float);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.gp-egg-shade {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--sk-shadow-weak);
+  opacity: .42;
+  pointer-events: none;
+}
+
+/* 中缝精密咬合腰带 + 左右按压解锁卡扣耳 + 中央圆锁扣 */
+.gp-egg-band {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 50%;
+  height: 8px;
+  margin-top: -4px;
+  background: linear-gradient(180deg, var(--sk-warm-3) 0%, var(--sk-warm-5) 100%);
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  box-shadow: inset 0 1.5px 0 var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity .16s ease, transform .22s ease;
+  z-index: 4;
+}
+
+.gp-egg-ear {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 12px;
+  margin-top: -6px;
+  background: var(--sk-warm-4);
+  border: 1.8px solid var(--ink);
+  border-radius: 3px;
+}
+
+.gp-egg-ear.e-l { left: -4px; }
+.gp-egg-ear.e-r { right: -4px; }
+
+.gp-egg-clasp {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2.2px solid var(--ink);
+  box-shadow: inset 0 -2px 0 var(--sk-shadow-weak);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gp-egg-clasp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 1.2px solid var(--ink);
+}
+
+/* 冲击波命中瞬间：双壳猛然炸开飞散 */
+.gp-egg-stage--cracking .gp-egg-top {
+  transform: translate3d(-52px, -68px, 0) rotate(-58deg) scale(.76);
+  opacity: 0;
+}
+
+.gp-egg-stage--cracking .gp-egg-bot {
+  transform: translate3d(52px, 50px, 0) rotate(50deg) scale(.76);
+  opacity: 0;
+}
+
+.gp-egg-stage--cracking .gp-egg-band,
+.gp-egg-stage--cracking .gp-egg-shadow {
+  opacity: 0;
+  transform: scale(1.25);
+}
+
+/* ══ 5. Motion Prompt #1-266 冲击按钮 Canvas 舞台层 ══ */
+.gp-impact-layer {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 340px;
+  height: 240px;
+  margin-left: -170px;
+  margin-top: -76px;
+  z-index: 26;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.gp-impact-layer.is-enter {
+  animation: gpImpactEnter .36s cubic-bezier(.22, 1.18, .36, 1) forwards;
+}
+
+@keyframes gpImpactEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(.86);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.gp-impact-layer.is-overlay {
+  z-index: 28;
+}
+
+.gp-impact-canvas {
+  width: 340px;
+  height: 240px;
+  display: block;
+  pointer-events: none;
+}
+
+/* 精准对齐 Canvas 内按钮中心 (167, 146) 的触控热区 */
+.gp-impact-hit {
+  position: absolute;
+  left: 77px;
+  top: 109px;
+  width: 180px;
+  height: 74px;
+  pointer-events: auto;
+}
+
+/* ══ 6. 收藏级复古手账盲盒签卡（从彩蛋爆炸正中心无缝弹涌） ══ */
+.gp-card-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 24;
+  display: flex;
+  justify-content: center;
+  animation: gpCardReveal .52s cubic-bezier(.18, 1.16, .32, 1) forwards;
+}
+
+@keyframes gpCardReveal {
+  0% { opacity: 0; transform: translate3d(0, -64%, 0) scale(.26) rotate(-5deg); }
+  58% { opacity: 1; transform: translate3d(0, -51%, 0) scale(1.03) rotate(.7deg); }
+  100% { opacity: 1; transform: translate3d(0, -50%, 0) scale(1) rotate(-.4deg); }
+}
+
+.gp-card {
+  width: 306px;
+  box-sizing: border-box;
+  background: var(--card);
+  border: 2.2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 4px 8px 0 var(--sk-shadow), 0 18px 36px var(--sk-shadow-strong);
+  overflow: hidden;
+}
+
+.gp-card-banner {
+  position: relative;
+  padding: 14px 18px 12px;
+  background: var(--red);
+  border-bottom: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.gp-card--blue .gp-card-banner { background: var(--blue); }
+.gp-card--green .gp-card-banner { background: var(--green); }
+.gp-card--yellow .gp-card-banner { background: var(--yellow); }
+.gp-card--peach .gp-card-banner { background: var(--sk-red-line-light); }
+.gp-card--sky .gp-card-banner { background: var(--sk-blue-line-light); }
+.gp-card--mint .gp-card-banner { background: var(--sk-green-line-light); }
+
+.gp-card-punch {
+  width: 24px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+}
+
+.gp-card-bmeta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gp-card-luck {
+  font-family: var(--sk-sans);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--sk-warm-13);
+  letter-spacing: .8px;
+}
+
+.gp-card--yellow .gp-card-luck,
+.gp-card--yellow .gp-card-no,
+.gp-card--peach .gp-card-luck,
+.gp-card--peach .gp-card-no,
+.gp-card--sky .gp-card-luck,
+.gp-card--sky .gp-card-no,
+.gp-card--mint .gp-card-luck,
+.gp-card--mint .gp-card-no {
+  color: var(--ink);
+}
+
+.gp-card-no {
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--sk-warm-13);
+  opacity: .85;
+  letter-spacing: 1px;
+}
+
+.gp-card-inner {
+  padding: 14px;
+  background: var(--paper);
+}
+
+.gp-card-frame {
+  position: relative;
+  padding: 16px 16px 18px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  background-color: var(--card);
+  background-image: radial-gradient(var(--sk-line-weak) 1px, transparent 1px);
+  background-size: 14px 14px;
+  box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4px var(--sk-line);
+  overflow: hidden;
+}
+
+.gp-corner {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: .7;
+}
+
+.gp-card--blue .gp-corner { background: var(--blue); }
+.gp-card--green .gp-corner { background: var(--green); }
+.gp-card--yellow .gp-corner { background: var(--yellow); }
+
+.c-tl { left: 7px; top: 7px; }
+.c-tr { right: 7px; top: 7px; }
+.c-bl { left: 7px; bottom: 7px; }
+.c-br { right: 7px; bottom: 7px; }
+
+.gp-watermark {
+  position: absolute;
+  right: -8px;
+  bottom: -10px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px dashed var(--red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-sans);
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--red);
+  opacity: .08;
+  transform: rotate(-16deg);
+  pointer-events: none;
+}
+
+.gp-card--blue .gp-watermark { border-color: var(--blue); color: var(--blue); }
+.gp-card--green .gp-watermark { border-color: var(--green); color: var(--green); }
+.gp-card--yellow .gp-watermark { border-color: var(--yellow); color: var(--yellow); }
+
+.gp-card-toprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1.2px dashed var(--sk-line);
+}
+
+.gp-card-date {
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink3-text);
+  letter-spacing: .4px;
+}
+
+.gp-card-subtag {
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: var(--sk-warm-2);
+  border: 1px solid var(--sk-line);
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+
+.gp-card-body {
+  position: relative;
+  min-height: 126px;
+  padding: 18px 4px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: opacity .2s ease;
+}
+
+.gp-card-body.is-dim {
+  opacity: .35;
+}
+
+.gp-card-qmark {
+  position: absolute;
+  left: -4px;
+  top: 4px;
+  font-family: var(--sk-sans);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--red);
+  opacity: .2;
+  pointer-events: none;
+}
+
+.gp-card--blue .gp-card-qmark { color: var(--blue); }
+.gp-card--green .gp-card-qmark { color: var(--green); }
+.gp-card--yellow .gp-card-qmark { color: var(--yellow); }
+
+.gp-card-text {
+  position: relative;
+  z-index: 1;
+  font-family: var(--sk-sans);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.8;
+  color: var(--ink);
+  letter-spacing: .5px;
+  word-break: break-word;
+}
+
+.gp-card-from {
+  position: relative;
+  z-index: 1;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.gp-card-src {
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.gp-card-seal {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  border-radius: 4px;
+  border: 1.3px solid var(--red);
+  background: var(--sk-red-soft);
+  color: var(--red);
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-8deg);
+}
+
+.gp-card--blue .gp-card-seal { border-color: var(--blue); background: var(--sk-blue-face); color: var(--sk-blue-text); }
+.gp-card--green .gp-card-seal { border-color: var(--green); background: var(--sk-green-face); color: var(--sk-green-text); }
+.gp-card--yellow .gp-card-seal { border-color: var(--sk-yellow-line); background: var(--sk-yellow-face); color: var(--sk-yellow-text); }
+
+.gp-card-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+}
+
+.gp-act-again,
+.gp-act-keep {
+  height: 44px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.8px solid var(--ink);
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  transition: transform .15s var(--spring), box-shadow .15s ease;
+}
+
+.gp-act-again {
+  flex: 1.4;
+  background: var(--red);
+}
+
+.gp-card--blue .gp-act-again { background: var(--blue); }
+.gp-card--green .gp-act-again { background: var(--green); }
+.gp-card--yellow .gp-act-again { background: var(--yellow); }
+.gp-card--peach .gp-act-again { background: var(--sk-red-line-light); }
+.gp-card--sky .gp-act-again { background: var(--sk-blue-line-light); }
+.gp-card--mint .gp-act-again { background: var(--sk-green-line-light); }
+
+.gp-act-again-t {
+  font-family: var(--sk-sans);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--sk-warm-13);
+  letter-spacing: .5px;
+}
+
+.gp-card--yellow .gp-act-again-t,
+.gp-card--peach .gp-act-again-t,
+.gp-card--sky .gp-act-again-t,
+.gp-card--mint .gp-act-again-t {
+  color: var(--ink);
+}
+
+.gp-act-keep {
+  flex: 0.9;
+  background: var(--card);
+}
+
+.gp-act-keep-t {
+  font-family: var(--sk-sans);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.gp-act-again--h,
+.gp-act-keep--h {
+  transform: translate(1.5px, 2px);
+  box-shadow: 0 0 0 var(--sk-shadow-weak);
+}
+
+/* 底部关闭圆钮 */
+.gp-close {
+  margin-top: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1.8px solid var(--ink);
+  box-shadow: 0 4px 12px var(--sk-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-sans);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  transition: transform .15s var(--spring);
+}
+
+.gp-close--h {
+  transform: scale(.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-mini-machine,
+  .gp-dial-ticks,
+  .gp-egg-rays,
+  .gp-egg-aura,
+  .gp-egg-aura-in,
+  .gp-spark,
+  .gp-egg-stage--ready .gp-egg-float {
+    animation: none;
+  }
+}

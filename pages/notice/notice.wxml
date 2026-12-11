@@ -1,0 +1,140 @@
+<page-meta page-style="{{popOpen ? 'overflow:hidden;' : 'overflow-x:hidden;'}}"></page-meta>
+<sk-theme>
+<view class="sk-paper"></view>
+
+<sk-navbar>
+  <view slot="left" class="tb-date">通知 · {{all.length}} 条</view>
+  <view slot="right" class="tb-acts">
+    <view class="tb-ic wide {{tidy ? 'on' : ''}}" hover-class="tb-ic--h" bindtap="onEdit">整理</view>
+  </view>
+</sk-navbar>
+
+<view class="sk-veil" style="height:{{veilH}}px"></view>
+
+<view class="sk-body sk-in" style="padding-top:{{topPad}}px;padding-bottom:{{tidy ? 182 : bottomPad}}px">
+
+  <view class="nt-head sk-st-1">
+    <view class="nt-head-l">
+      <view class="sk-ht nt-page-t">通知，<view class="em">{{unread ? unread + ' 条未读' : '都读完了'}}</view></view>
+    </view>
+    <sk-corner-anim type="mail" active="{{unread > 0}}"></sk-corner-anim>
+  </view>
+  <view class="nt-subline sk-st-1">
+    <view class="greet-sub nt-sub-lft">{{tidy ? '点条目勾选，底部一次标为已读' : '审批、作业与公告，都收在这一页'}}</view>
+    <!-- 常驻：读完了也不消失，只弱化为灰虚线（保持"这页有这个动作"的位置记忆） -->
+    <view
+      wx:if="{{!tidy}}"
+      class="nt-sub-a {{unread ? '' : 'is-off'}}"
+      hover-class="{{unread ? 'nt-sub-a--h' : 'none'}}"
+      hover-stay-time="80"
+      aria-role="button"
+      aria-disabled="{{!unread}}"
+      bindtap="markAll"
+    >全部已读</view>
+  </view>
+
+  <view class="nt-tabs sk-st-2">
+    <view class="nt-tabs-in">
+      <view
+        wx:for="{{cats}}"
+        wx:key="k"
+        class="nt-tab {{catIndex === index ? 'on' : ''}}"
+        data-i="{{index}}"
+        bindtap="switchCat"
+      >
+        <text wx:if="{{item.k === 'unread' && item.count}}" class="nt-tab-dot"></text>{{item.label}}
+      </view>
+    </view>
+  </view>
+
+  <view class="nt-list">
+    <block wx:for="{{list}}" wx:key="id">
+      <view wx:if="{{item.grpFirst}}" class="nt-grp">{{item.grp}}</view>
+
+      <view
+        class="nt {{item.unread ? '' : 'read'}} {{tidy ? 'nt--tidy' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="openOne"
+        hover-class="nt--h"
+      >
+        <view wx:if="{{tidy}}" class="nt-ck {{picked[item.id] ? 'on' : ''}}">{{picked[item.id] ? '✓' : ''}}</view>
+        <view class="nt-ic {{item.tilt}}" style="background:{{item.bg}};color:{{item.color}}">{{item.ic}}</view>
+        <view class="nt-b">
+          <view class="nt-h">
+            <text class="nt-title">{{item.title}}</text>
+            <view wx:if="{{item.pin}}" class="nt-pin">置顶</view>
+            <view wx:if="{{item.unread}}" class="nt-dot"></view>
+          </view>
+          <view class="nt-m">{{item.desc}}</view>
+          <view class="nt-a">
+            <text class="{{item.kind === 'notice' ? 'nt-link' : 'nt-src'}}">{{item.src}}</text>
+            <text wx:if="{{item.kind === 'notice'}}" class="nt-hint">点开看全文</text>
+          </view>
+        </view>
+        <text class="nt-t">{{item.time}}</text>
+      </view>
+    </block>
+
+    <view wx:if="{{loadingMore}}" class="nt-more">正在取下一页…</view>
+    <view wx:elif="{{!hasMore && list.length}}" class="nt-more">到底了，再往下没有了</view>
+
+    <view wx:if="{{!list.length}}" class="nt-empty">
+      <text class="nt-empty-t">{{loadError ? '没能读到通知' : (loading ? '正在整理这一页…' : '这一类是空的')}}</text>
+      <view wx:if="{{loadError && !loading}}" class="sk-btn" hover-class="sk-btn--h" bindtap="load" style="margin-top:14px">再试一次</view>
+      <text class="nt-empty-s">{{loadError ? loadError : '先去处理手头的事，新的会出现在这里'}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{!tidy}}" class="nt-foot">一页 100 条 · 滑到底接着取 · 公告长期可查</view>
+
+</view>
+
+<!-- 返回顶部：滚过一屏才出现。
+     这里**保留节点、只切 class**，不用 wx:if —— 节点一被移除就播不出淡出动画。
+     弹层打开时让它退出（!pop），否则按钮会浮在遮罩之上显得错位。 -->
+<view
+  class="to-top {{showTop && !pop ? 'on' : ''}} {{tidy ? 'up' : ''}}"
+  hover-class="to-top--h"
+  hover-stay-time="80"
+  aria-role="button"
+  aria-label="回到顶部"
+  bindtap="backTop"
+>
+  <text class="to-top-ic">↑</text>
+</view>
+
+<!-- 整理模式操作条 -->
+<view wx:if="{{tidy}}" class="tidy-bar">
+  <text class="tb-l">已选 {{pickedCount}} 条</text>
+  <text class="tb-a" bindtap="pickAll">全选未读</text>
+  <view class="sk-btn tb-ok" hover-class="sk-btn--h" bindtap="readPicked">
+    {{pickedCount ? '标为已读（' + pickedCount + '）' : '先勾选几条'}}
+  </view>
+  <text class="tb-a" bindtap="cancelTidy">取消</text>
+</view>
+
+<!-- 详情弹层（公告全文 / 长消息，支持进退场过渡） -->
+<view class="po-mask {{popOpen ? 'is-open' : ''}}" bindtap="closePop">
+  <view wx:if="{{pop}}" class="po-card" catchtap="noop">
+    <view class="sk-tape po-tape"></view>
+    <view class="po-t">
+      <text>{{pop.title}}</text>
+      <text wx:if="{{pop.pin}}" class="nt-pin po-pin">置顶</text>
+    </view>
+    <view class="po-meta">{{pop.src}} · {{pop.time}}</view>
+    <scroll-view class="po-b" scroll-y>
+      <rich-text wx:if="{{pop.nodes}}" class="po-rt" nodes="{{pop.nodes}}"></rich-text>
+      <text wx:else class="po-txt">{{pop.full}}</text>
+    </scroll-view>
+    <view class="po-acts">
+      <view class="sk-btn" hover-class="sk-btn--h" bindtap="closePop">收起</view>
+      <view
+        wx:if="{{pop.kind === 'msg' && (pop.relatedType || pop.type === 6)}}"
+        class="sk-btn solid"
+        hover-class="sk-btn--h"
+        bindtap="popJump"
+      >去看看 ›</view>
+    </view>
+  </view>
+</view>
+</sk-theme>

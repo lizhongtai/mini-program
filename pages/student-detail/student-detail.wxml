@@ -1,0 +1,361 @@
+<page-meta page-style="{{shareOpen ? 'overflow:hidden;' : ''}}"></page-meta>
+<!-- 上面这行是锁滚动的：抽屉打开时手指一滑，底下的档案会跟着走 -->
+<sk-theme>
+<sk-shell title="学员档案" back="{{true}}" footbar="{{true}}" corner="stamp">
+  <!-- 阅读顺序：封头（谁 + 剩多少课时 + 最近怎么样）→ 基本信息 → 学习计划
+       → 在读课程（含课时进度）→ 家长联系人 → 课堂记录。宽屏限宽见 wxss 的 .sd-wrap -->
+  <view class="sd-wrap">
+    <!-- 读档案：骨架而不是「正在读档案…」一行字 -->
+    <view wx:if="{{loading}}" class="sd-skel">
+      <view class="skel-hero"></view>
+      <view class="skel-bar"></view>
+      <view class="skel-bar s2"></view>
+      <view class="skel-row" wx:for="{{[1,2,3]}}" wx:key="*this">
+        <view class="skel-dot"></view>
+        <view class="skel-body">
+          <view class="skel-l1"></view>
+          <view class="skel-l2"></view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:elif="{{error}}" class="sk-empty">
+      <text class="t">档案没翻开</text>
+      <text class="s">{{error}}</text>
+      <view class="sk-btn sd-retry" bindtap="retry" hover-class="sk-btn--h">重新读一次</view>
+    </view>
+
+    <block wx:elif="{{d}}">
+      <!-- ① 档案封头：档案夹书眉 + 拍立得头像 + 姓名 + 在读章 + 三格关键指标 -->
+      <view class="sd-hero">
+        <view class="sd-fold"></view>
+        <view class="sd-folder-bar">
+          <text class="sd-folder-tag">学员档案卡 · STUDENT FILE</text>
+          <text class="sd-folder-no">NO.{{d.no || '未编'}}</text>
+        </view>
+        <view class="sd-hero-top">
+          <view class="sd-avatar">
+            <image
+              wx:if="{{d.avatar && !avatarBad}}"
+              class="sd-avatar-img"
+              src="{{d.avatar}}"
+              mode="aspectFill"
+              binderror="onAvatarError"
+            />
+            <view wx:else class="sd-avatar-ph">{{d.initials}}</view>
+            <view class="sd-avatar-tape"></view>
+          </view>
+          <view class="sd-id">
+            <view class="sd-n">{{d.name}}</view>
+            <view class="sd-no">档案编号 · {{d.no || '未编学号'}}</view>
+            <view class="sd-tags" wx:if="{{d.grade || d.school}}">
+              <text wx:if="{{d.grade}}" class="sd-tag">{{d.grade}}</text>
+              <text wx:if="{{d.school}}" class="sd-tag sk-c1">{{d.school}}</text>
+            </view>
+          </view>
+          <view class="sd-stamp">{{d.stateText}}</view>
+        </view>
+
+        <!-- 三格核心指标 -->
+        <view class="sd-kpis">
+          <view class="kpi" wx:for="{{d.kpi}}" wx:key="k">
+            <view class="kpi-v {{item.warn ? 'kpi-v--warn' : ''}}">{{item.v}}<text class="kpi-u">{{item.u}}</text></view>
+            <view class="kpi-k">{{item.k}}</view>
+          </view>
+          <view class="kpi">
+            <view class="kpi-v">{{att.rate == null ? '—' : att.rate}}<text wx:if="{{att.rate != null}}" class="kpi-u">%</text></view>
+            <view class="kpi-k">近期出勤</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 课时低余额预警便签条 -->
+      <view wx:if="{{d.lowCourses && d.lowCourses.length}}" class="sd-alert">
+        <text class="sd-alert-ic">!</text>
+        <text class="sd-alert-tx">课时预警：{{d.lowCourses[0]}}{{d.lowCourses.length > 1 ? ' 等 ' + d.lowCourses.length + ' 门课' : ''}}剩余不足 3 课时，建议及时提醒续费</text>
+      </view>
+
+      <!-- 近期学情速览卡：十格出勤刻度尺 + 四态计数 + 一键进 AI 深度分析 -->
+      <view class="sk-card sd-pulse-card" hover-class="sd-pulse--h" bindtap="goAnalysis">
+        <view class="sd-pulse-h">
+          <view class="sd-pulse-l">
+            <text class="sd-pulse-t">近期学情速览</text>
+            <text wx:if="{{att.verdict}}" class="sd-pulse-vd {{att.verdictCls}}">{{att.verdict}}</text>
+          </view>
+          <text class="sd-pulse-go">✦ AI 深度分析 ›</text>
+        </view>
+        <view class="sd-pulse-scale">
+          <view
+            class="sd-pulse-seg {{index < (att.scaleOn || 0) ? 'on ' + (att.scaleCls || '') : ''}}"
+            wx:for="{{[0,1,2,3,4,5,6,7,8,9]}}"
+            wx:key="*this"
+          ></view>
+        </view>
+        <view class="sd-pulse-nums">
+          <text class="sd-pn g">出勤 {{att.onTime || 0}}</text>
+          <text class="sd-pn y">迟到 {{att.late || 0}}</text>
+          <text class="sd-pn b">请假 {{att.leave || 0}}</text>
+          <text class="sd-pn r">缺勤 {{att.absent || 0}}</text>
+        </view>
+      </view>
+
+      <!-- ② 基本信息：两列网格（无值不留格） -->
+      <block wx:if="{{d.base.length}}">
+        <view class="sec">
+          <text class="sec-no">{{secs.base}}</text>
+          <text class="sec-t">基本信息</text>
+          <view class="sec-rule"></view>
+        </view>
+        <view class="sk-card sd-grid">
+          <view class="gitem" wx:for="{{d.base}}" wx:key="k">
+            <view class="gk">{{item.k}}</view>
+            <view class="gv">{{item.v}}</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ③ 学习计划 / 备注：档案里唯一成段的自由文本，超过 3 行才给展开开关 -->
+      <block wx:if="{{d.goal || d.note}}">
+        <view class="sec">
+          <text class="sec-no">{{secs.plan}}</text>
+          <text class="sec-t">学习计划</text>
+          <text class="sec-sm">超 3 行折叠</text>
+          <view class="sec-rule"></view>
+        </view>
+        <view class="sk-card sd-notes">
+          <view wx:if="{{d.goal}}" class="sn-blk">
+            <view class="sn-v {{goalFold ? 'fold3' : ''}}">{{d.goal}}</view>
+            <view wx:if="{{goalLong}}" class="sn-toggle" hover-class="sn-toggle--h" bindtap="toggleGoal">
+              <text class="sn-toggle-t">{{goalFold ? '展开全文' : '收起'}}</text>
+            </view>
+          </view>
+          <view wx:if="{{d.note}}" class="sn-blk {{d.goal ? 'gap' : ''}}">
+            <view class="sn-k">备注</view>
+            <view class="sn-v {{noteFold ? 'fold3' : ''}}">{{d.note}}</view>
+            <view wx:if="{{noteLong}}" class="sn-toggle" hover-class="sn-toggle--h" bindtap="toggleNote">
+              <text class="sn-toggle-t">{{noteFold ? '展开全文' : '收起'}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ④ 在读课程：墨条 + 课时进度条；剩余 ≤3 课时整条转朱红提示续费 -->
+      <block wx:if="{{d.courses.length}}">
+        <view class="sec">
+          <text class="sec-no">{{secs.courses}}</text>
+          <text class="sec-t">在读课程</text>
+          <text class="sec-sm">{{d.courses.length}} 门</text>
+          <view class="sec-rule"></view>
+        </view>
+        <view class="course-list">
+          <view class="course {{item.low ? 'low' : ''}}" wx:for="{{d.courses}}" wx:key="id">
+            <view class="ctop">
+              <view class="cname sk-c1">{{item.name}}</view>
+              <view class="crem">{{item.rem}}<text class="crem-u">课时</text></view>
+            </view>
+            <view class="csub sk-c1">{{item.subject}}</view>
+            <view wx:if="{{item.hasBar}}" class="cprog">
+              <view class="cprog-i" style="width:{{item.pct}}%"></view>
+            </view>
+            <view class="cmeta">
+              <text wx:if="{{item.hasBar}}">已用 {{item.used}}</text>
+              <text wx:else>未开课时账户</text>
+              <text wx:if="{{item.hasBar}}">共 {{item.total}} 课时{{item.low ? ' · 建议续费' : ''}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- ⑤ 家长 / 联系人：号码可点（拨号 / 复制），这是看完档案最常做的下一步 -->
+      <block wx:if="{{d.parents.length}}">
+        <view class="sec">
+          <text class="sec-no">{{secs.parents}}</text>
+          <text class="sec-t">家长联系人</text>
+          <text class="sec-sm">{{d.parents.length}} 位</text>
+          <view class="sec-rule"></view>
+        </view>
+        <view class="sk-card parent-list">
+          <view class="prow" wx:for="{{d.parents}}" wx:key="id">
+            <view class="pav">{{item.name[0] || '家'}}</view>
+            <view class="pb">
+              <view class="pn">
+                <text>{{item.name}}</text>
+                <text class="prel">{{item.rel || '家长'}}</text>
+                <text wx:if="{{item.main}}" class="pmain">主联系人</text>
+              </view>
+              <view
+                wx:if="{{item.mobile}}"
+                class="pm pm-tap"
+                hover-class="pm--h"
+                data-i="{{index}}"
+                bindtap="callParent"
+                aria-role="button"
+                aria-label="联系家长 {{item.name}}"
+              >
+                <text class="pm-ic">☎</text>
+                <text class="pm-num">{{item.mobile}}</text>
+              </view>
+              <view wx:else class="pm">未留手机号</view>
+              <view wx:if="{{item.note}}" class="pn2 sk-c2">{{item.note}}</view>
+            </view>
+            <text class="sk-tag {{item.bound ? 'g' : ''}} pst">{{item.bound ? '已绑定' : '未绑定'}}</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- ⑥ 课堂记录三栏：角标首屏就位；每栏各自分页，读到底给「再读」而不是一句「只显示 20 条」 -->
+      <view class="sec">
+        <text class="sec-no">{{secs.records}}</text>
+        <text class="sec-t">课堂记录</text>
+        <view class="sec-rule"></view>
+      </view>
+
+      <view class="tabs">
+        <view
+          wx:for="{{tabs}}"
+          wx:key="*this"
+          class="tab-pill {{tab === index ? 'on' : ''}}"
+          data-i="{{index}}"
+          bindtap="swTab"
+          hover-class="tab-pill--h"
+        >{{item}}<text wx:if="{{counts[index]}}" class="tab-n">{{counts[index]}}</text></view>
+      </view>
+
+      <view wx:if="{{tabLoading}}" class="sd-skel tab">
+        <view class="skel-row" wx:for="{{[1,2,3]}}" wx:key="*this">
+          <view class="skel-dot"></view>
+          <view class="skel-body">
+            <view class="skel-l1"></view>
+            <view class="skel-l2"></view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:elif="{{tabError}}" class="sk-empty">
+        <text class="t">这一栏没取到</text>
+        <text class="s">{{tabError}}</text>
+        <view class="sk-btn sd-retry" bindtap="retryTab" hover-class="sk-btn--h">再试一次</view>
+      </view>
+
+      <view wx:elif="{{!items.length}}" class="sk-empty">
+        <text class="t">{{emptyT}}</text>
+        <text class="s">{{emptyS}}</text>
+      </view>
+
+      <block wx:else>
+        <!-- 考勤概览：进了考勤栏才展开明细，封头上只留一个率 -->
+        <view wx:if="{{tab === 0 && att.total}}" class="att-strip">
+          <text class="att-rate">{{att.rate == null ? '—' : att.rate}}<text wx:if="{{att.rate != null}}" class="att-pct">%</text></text>
+          <text class="att-txt">近 {{att.total}} 次 · 出勤 {{att.onTime}} · 迟到 {{att.late}} · 缺勤 {{att.absent}}{{att.leave ? ' · 请假 ' + att.leave : ''}}</text>
+        </view>
+
+        <!-- 考勤 / 作业：行式 -->
+        <view wx:if="{{tab !== 2}}" class="sk-card sd-list">
+          <view
+            class="sk-row"
+            wx:for="{{items}}"
+            wx:key="id"
+            data-go="{{item.go}}"
+            bindtap="goItem"
+            hover-class="{{item.go ? 'row--h' : 'none'}}"
+          >
+            <view class="li-dot"></view>
+            <view class="li-b">
+              <view class="li-n sk-c1">{{item.n}}</view>
+              <view class="li-t sk-c1">{{item.t}}</view>
+            </view>
+            <text class="sk-tag {{item.cls}} li-s">{{item.s}}</text>
+          </view>
+        </view>
+
+        <!-- 反馈：一条反馈就是三行小作文，行式压不住，单独成卡 -->
+        <view wx:else class="fb-list">
+          <view class="fb-card" wx:for="{{items}}" wx:key="id">
+            <view class="fb-top">
+              <view class="fb-n sk-c2">{{item.n}}</view>
+              <view wx:if="{{item.rating}}" class="fb-stars">
+                <text
+                  wx:for="{{[1,2,3,4,5]}}"
+                  wx:for-item="s"
+                  wx:for-index="si"
+                  wx:key="*this"
+                  class="fb-star {{si < item.rating ? 'on' : ''}}"
+                >★</text>
+              </view>
+            </view>
+            <view class="fb-meta sk-c1">{{item.teacher}}{{item.teacher ? ' · ' : ''}}{{item.t}}</view>
+            <view class="fb-line" wx:for="{{item.lines}}" wx:for-item="ln" wx:key="k">
+              <text class="fb-k">{{ln.k}}</text>
+              <text class="fb-v">{{ln.v}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{more}}" class="sd-more-btn" hover-class="sd-more-btn--h" bindtap="loadMore">
+          {{moreLoading ? '正在读…' : '再读 20 条'}}
+        </view>
+        <view wx:elif="{{allShown}}" class="sd-more">已读完 {{counts[tab]}} 条</view>
+      </block>
+    </block>
+  </view>
+</sk-shell>
+
+<!-- 两个浮层（纸纹 + 底栏）必须放在 sk-shell **之外**：
+     sk-shell 的内容层 .sk-body 带入场动画（transform），而 transform 会把内部的
+     position:fixed 变成相对它定位 —— 底栏曾因此被顶到页面上方。
+     分享卡已改成独立页（canvas 走原生层，放在任何 fixed 容器里都会自己贴视口顶端）。 -->
+<view class="sd-paper"></view>
+
+<!-- 底部常驻操作条：档案分析是主操作（带 AI 星芒徽标），分享档案是次操作 -->
+<view wx:if="{{d}}" class="sd-footbar">
+  <view class="sd-fb ghost sd-fb--ai" hover-class="sd-fb--h" bindtap="goAnalysis">
+    <text class="sd-fb__spark">✦</text>
+    <text>AI 档案分析</text>
+  </view>
+  <view class="sd-fb solid" hover-class="sd-fb--h2" bindtap="openShare">分享档案</view>
+</view>
+
+<!-- 画布不进抽屉：canvas 在小程序里走原生层，放在 position:fixed 的容器里
+     不参与该父级布局，会自己贴到视口顶端（卡片飞到页面上方、抽屉里空一大片）。
+     所以让它留在文档流的屏幕外只负责画，画完导出成图片，抽屉里显示的是 <image>。 -->
+<canvas type="2d" id="shareCanvas" class="sh-hide"></canvas>
+
+<!-- 分享抽屉：从底部升起，手账点阵展示台 + 海报卡片预览 + 底部双操作 -->
+<view wx:if="{{shareOpen}}" class="sh-mask" bindtap="closeShare" catchtouchmove="noop"></view>
+<view wx:if="{{shareOpen}}" class="sh-sheet">
+  <view class="sh-bar"></view>
+  <view class="sh-head">
+    <view class="sh-head-l">
+      <view class="sh-seal">档</view>
+      <view class="sh-title-col">
+        <view class="sh-t">分享学员档案卡</view>
+        <view class="sh-sub">长按下方海报也可直接发送给微信好友</view>
+      </view>
+    </view>
+    <view class="sh-x" hover-class="sh-x--h" bindtap="closeShare">关闭</view>
+  </view>
+  <scroll-view scroll-y class="sh-body" enhanced show-scrollbar="{{false}}">
+    <view class="sh-stage">
+      <view wx:if="{{cardError}}" class="sh-error">
+        <text>卡片没生成出来。\n关掉抽屉重开一次，若仍不行请稍后再试。</text>
+      </view>
+      <view wx:elif="{{!cardPath}}" class="sh-loading">
+        <view class="sh-loading-dot"></view>
+        <text class="sh-loading-t">正在排版手账档案卡…</text>
+      </view>
+      <image
+        wx:else
+        class="sh-card"
+        src="{{cardPath}}"
+        mode="widthFix"
+        style="width:{{shW}}px"
+        show-menu-by-longpress
+      />
+    </view>
+  </scroll-view>
+  <view class="sh-acts">
+    <view class="sh-a p" hover-class="sh-a--h" bindtap="saveCard">↓ 保存到相册</view>
+    <button class="sh-a s" open-type="share" hover-class="sh-a--h">↗ 转发给家长</button>
+  </view>
+</view>
+</sk-theme>

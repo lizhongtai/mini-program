@@ -1,0 +1,255 @@
+<page-meta page-style="{{searchOn ? 'overflow:hidden;' : 'overflow-x:hidden;'}}"></page-meta>
+<sk-theme>
+<view class="sk-paper"></view>
+
+<sk-navbar>
+  <view slot="left" class="tb-l">
+    <!-- 左上角 = 一座城：城市名占满两行高（26px），天况压右上、温度压右下。
+         城市只到地级市（后端取心知 path 的二级），取不到就落苏州 —— 条上不出现县级市。
+         字宽不可控：两字按 26px，三字及以上加 --tight 收到 17px（见 home.wxss）。 -->
+    <view class="tb-wx {{cityLong ? 'tb-wx--tight' : ''}}">
+      <text class="wx-city">{{weatherCity}}</text>
+      <view class="wx-col">
+        <text class="wx-sky">{{weatherText || '…'}}</text>
+        <text class="wx-tmp">{{weatherTemp || '—'}}</text>
+      </view>
+    </view>
+    <!-- AI 小助手：一道通栏的铅笔线（城市 ↔ 铃铛之间那段空白全画上），
+         线和「🤖 + 称呼 + 光标」这一组一起居中。不涂底色、不描边框、不做圆角：
+         那三样里的任何一样都会把它读成一颗按钮。
+         宽度自适应：栏位吃满余量，字只在两端留一点白；窄屏换短称「AI 小助手」，绝不出现省略号。
+         机器人是 CSS 画的（见 home.wxss 头注）：嘴每 2.8s 里亮 2.016s（说话窗三倍时长，歪头起手淡入、中间合嘴换气 0.78s），
+         天线一直在晃，天线尖上一圈信号环 —— 不是那种只眨两下眼的通用图标。 -->
+    <view class="tb-ai" hover-class="tb-ai--h" bindtap="goAi">
+      <view class="ai-bot {{pagePaused ? 'is-paused' : ''}}">
+        <view class="ai-bot__ant"><view class="ai-bot__ball"></view><view class="ai-bot__ping"></view></view>
+        <view class="ai-bot__head">
+          <view class="ai-bot__eye ai-bot__eye--l"></view>
+          <view class="ai-bot__eye ai-bot__eye--r"></view>
+          <view class="ai-bot__speech"><view class="ai-bot__mouth"></view></view>
+        </view>
+        <view class="ai-bot__ear ai-bot__ear--l"></view>
+        <view class="ai-bot__ear ai-bot__ear--r"></view>
+      </view>
+      <text class="tb-ai__t">问 AI 小助手</text>
+      <text class="tb-ai__t tb-ai__t--m">AI 小助手</text>
+      <text class="tb-ai__t tb-ai__t--s">问 AI</text>
+      <text class="tb-ai__caret"></text>
+    </view>
+  </view>
+  <view slot="right" class="tb-acts">
+    <view class="tb-ic" hover-class="tb-ic--h" bindtap="goNotice">
+      <image class="ico" src="/assets/icons/bell.png"></image>
+      <view wx:if="{{unread > 0}}" class="badge">{{unread > 99 ? '99+' : unread}}</view>
+    </view>
+    <view class="tb-ic" hover-class="tb-ic--h" bindtap="openSearch">
+      <image class="ico" src="/assets/icons/search.png"></image>
+    </view>
+  </view>
+</sk-navbar>
+
+<view class="sk-veil" style="height:{{veilH}}px"></view>
+
+<view class="sk-body sk-in" style="padding-top:{{topPad}}px;padding-bottom:{{bottomPad}}px">
+
+  <view class="greet sk-st-1">
+    <view class="greet-l">
+      <view class="sk-ht greet-t"><text>{{greet}}，</text><view class="em">{{teacherName}}</view></view>
+      <!-- 紧凑两行：① 下节课提醒 ② 今天日期戳 + 课次小结 -->
+      <view class="greet-next">
+        <text>{{nextPre}}</text>
+        <text class="b">{{nextName}}</text>
+        <text class="t" wx:if="{{nextTime}}">{{nextTime}}</text>
+      </view>
+      <view class="greet-sub">
+        <text class="gs-t">今天</text>
+        <view class="gs-d"><text>{{dateMain}}</text><text class="gs-d__w">{{dateWeek}}</text></view>
+        <text class="gs-r">{{greetSub}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ═══ 书桌一角（Ink desk corner）：真实时间天色 + 真实日期挂历 + 拉灯切暗色 ═══ -->
+  <sk-ink-desk class="sk-st-1"></sk-ink-desk>
+
+  <view class="pdiv sk-st-2">
+    <text class="lb">今日课程</text>
+    <view class="r"></view>
+    <text class="sm">{{cardsLoading ? '正在读课表…' : (cardsEmpty ? '今天没有排课' : cards.length + ' 张 · 在卡片上拖动翻页')}}</text>
+  </view>
+
+  <view wx:if="{{cardsEmpty}}" class="home-empty">
+    <view class="sk-tape home-empty-tape"></view>
+    <view class="he-t">{{cardsLoading ? '正在翻这一页…' : (loadError ? '没能读到课表' : '今天空着')}}</view>
+    <view class="he-s" wx:if="{{cardsLoading}}">课次马上就位</view>
+    <view class="he-err" wx:elif="{{loadError}}">{{loadError}}</view>
+    <block wx:else>
+      <view class="he-s">{{role === 'teacher' ? '今天没有排课，正好把作业批完、反馈写完' : '今天没有排课，去课表看看近期安排'}}</view>
+      <view class="sk-btn he-btn" hover-class="sk-btn--h" bindtap="goSchedule">去课表看看 ›</view>
+    </block>
+    <view wx:if="{{loadError}}" class="home-empty-acts">
+      <view class="sk-btn he-btn" hover-class="sk-btn--h" bindtap="retry">再试一次</view>
+    </view>
+  </view>
+  <sk-deck wx:else id="homeDeck" cards="{{cards}}" bind:cardaction="onCardAct" bind:carddetail="onCardDetail" bind:touchdiag="onTouchDiag"></sk-deck>
+
+  <view wx:if="{{debug}}" class="diag-box">
+    <text class="dg-t">叠卡诊断</text>
+    <text class="dg-s">卡 {{cards.length}} 张 · 空态 {{cardsEmpty ? '是' : '否'}} · 载入中 {{cardsLoading ? '是' : '否'}}</text>
+    <text class="dg-s">{{loadError ? '报错：' + loadError : '无报错'}}</text>
+    <text class="dg-s dg-live">{{diagText || '在卡片上按住上下拖，看这里有没有数字跳'}}</text>
+  </view>
+
+  <!-- ═══ 今日读数 = 票根存折（位于今日课程叠卡下方） ═══ -->
+  <view class="tk-book sk-st-3">
+    <view class="tk-stub" wx:for="{{stats}}" wx:key="k"
+          data-act="{{item.act}}" bindtap="goNote" hover-class="tk-stub--h">
+      <text class="tk-cap">{{item.k}}</text>
+      <view class="tk-v" style="color:{{item.c}}">{{item.v}}<text class="tk-u" wx:if="{{item.u}}">{{item.u}}</text></view>
+      <view class="tk-tl">
+        <view class="tk-zero" wx:if="{{item.tlZero}}"></view>
+        <view class="tk-s {{it2}}" wx:for="{{item.tl}}" wx:for-item="it2" wx:key="index"></view>
+        <text class="tk-more" wx:if="{{item.tlMore}}">…</text>
+      </view>
+      <text class="tk-no" wx:if="{{item.no}}">{{item.no}}</text>
+      <text class="tk-badge" wx:if="{{item.badge}}">{{item.badge}}</text>
+      <text class="tk-to">›</text>
+    </view>
+  </view>
+
+  <!-- ═══ 快捷手账印签带：高频动作紧贴叠卡，一伸手就够得到 ═══ -->
+  <view class="quick-strip sk-st-3">
+    <view class="qseal" bindtap="goScan" hover-class="qseal--h">
+      <view class="qseal-ico">{{role === 'teacher' ? '码' : '签'}}</view>
+      <view class="qseal-bd">
+        <text class="qseal-t">{{role === 'teacher' ? '签到码' : '扫码签到'}}</text>
+        <text class="qseal-s">{{role === 'teacher' ? '让学生扫一下' : '到教室扫一下'}}</text>
+      </view>
+      <text class="qseal-arr">›</text>
+    </view>
+    <view class="qseal qseal--b" bindtap="goPublish" hover-class="qseal--h">
+      <view class="qseal-ico qseal-ico--b">{{role === 'teacher' ? '业' : '假'}}</view>
+      <view class="qseal-bd">
+        <text class="qseal-t">{{role === 'teacher' ? '布置作业' : '请假申请'}}</text>
+        <text class="qseal-s">{{role === 'teacher' ? '选学员 · 写要求' : '提前说一声'}}</text>
+      </view>
+      <text class="qseal-arr">›</text>
+    </view>
+  </view>
+
+  <!-- ═══ 今天要做：统一手账待办纸板（头号急件置顶 + 清单紧贴） ═══ -->
+  <view class="pdiv sk-st-3">
+    <text class="lb">今天要做</text>
+    <view class="r"></view>
+    <text class="sm" wx:if="{{notes.length}}">{{todos.length ? (todos.length + 1) + ' 项待办' : '1 项要紧事'}}</text>
+    <text class="sm" wx:else>{{cardsLoading ? '翻页中…' : '今日清零'}}</text>
+  </view>
+  <view wx:if="{{notes.length}}" class="todo-board sk-st-4">
+    <view class="sk-tape board-tape"></view>
+    <view class="board-top" data-act="{{notes[0].act}}" bindtap="goNote" hover-class="board-top--h">
+      <view class="bt-bd">
+        <view class="bt-hd">
+          <text class="bt-tag">要紧</text>
+          <text class="bt-t">{{notes[0].title}}</text>
+        </view>
+        <view class="bt-s" wx:if="{{notes[0].sub}}">{{notes[0].sub}}</view>
+      </view>
+      <view class="bt-act" wx:if="{{notes[0].action}}">{{notes[0].action}}</view>
+    </view>
+    <view class="board-list" wx:if="{{todos.length}}">
+      <view class="todo-li {{item.done ? 'done' : ''}}" wx:for="{{todos}}" wx:key="id"
+            data-act="{{item.act}}" bindtap="goNote" hover-class="todo-li--h">
+        <view class="bx"></view>
+        <text class="tx">{{item.txt}}</text>
+        <text class="tm" wx:if="{{item.tm}}">{{item.tm}}</text>
+      </view>
+    </view>
+  </view>
+  <view wx:else class="todo-none sk-st-4" bindtap="goSchedule" hover-class="todo-none--h">
+    <text class="tn-t">{{loadError ? '待办没读到 · 下拉刷新再试' : (cardsLoading ? '正在读今天的待办…' : '今天没有待办 · 去课表看看')}}</text>
+    <text class="tn-arr" wx:if="{{!loadError && !cardsLoading}}">›</text>
+  </view>
+
+  <!-- ═══ 最新信箱：竖向手账信笺卡，读得全、不和叠卡抢横滑 ═══ -->
+  <view class="pdiv sk-st-4">
+    <text class="lb">信箱</text>
+    <view class="r"></view>
+    <view class="pdiv-link" bindtap="goNotice" hover-class="pdiv-link--h">
+      <text class="sm pdiv-link-t" wx:if="{{notis.length}}">{{unread > 0 ? unread + ' 封未拆 · 全部 ›' : '全部 ›'}}</text>
+      <text class="sm pdiv-link-t" wx:else>查看全部 ›</text>
+    </view>
+  </view>
+  <view wx:if="{{notis.length}}" class="mail-card sk-st-4">
+    <view class="mail-row" wx:for="{{notis}}" wx:key="id" bindtap="goNotice" hover-class="mail-row--h">
+      <view class="mail-stamp" style="background:{{item.bg}};color:{{item.color}}">{{item.av}}</view>
+      <view class="mail-bd">
+        <view class="mail-hd">
+          <text class="mail-t">{{item.title}}</text>
+          <text class="mail-time">{{item.time}}</text>
+        </view>
+        <view class="mail-txt">{{item.body}}</view>
+        <view class="mail-meta">
+          <text class="mail-kind">{{item.kind}}</text>
+          <text class="mail-arr">›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view wx:else class="msg-empty sk-st-4" bindtap="goNotice" hover-class="msg-empty--h">
+    <text class="me-t">信箱是空的</text>
+    <text class="me-s">审批、作业、公告会出现在这里 ›</text>
+  </view>
+</view>
+
+<!-- ═══ 搜索浮层：课程 / 作业 / 学员 / 通知（支持进退场平滑过渡） ═══ -->
+<view class="sc-mask {{searchOn ? 'is-open' : ''}}" bindtap="closeSearch">
+  <view class="sc-panel" catchtap="noop">
+    <view class="sc-bar">
+      <image class="sc-ico" src="/assets/icons/search.png"></image>
+      <input
+        wx:if="{{searchOn}}"
+        class="sc-in"
+        value="{{searchKey}}"
+        focus="{{searchOn}}"
+        placeholder="搜课程、作业、学员、通知"
+        placeholder-class="sc-ph"
+        confirm-type="search"
+        bindinput="onSearchInput"
+      ></input>
+      <view wx:else class="sc-in"></view>
+      <text class="sc-x" bindtap="closeSearch">取消</text>
+    </view>
+
+    <scroll-view class="sc-body" scroll-y>
+      <view wx:if="{{!searchKey}}" class="sc-hint">
+        <text class="sc-h-t">想找什么？</text>
+        <text class="sc-h-s">课程名、作业标题、学员姓名、通知内容都能搜</text>
+      </view>
+      <view wx:elif="{{!searchGroups.length}}" class="sc-hint">
+        <text class="sc-h-t">没找到「{{searchKey}}」</text>
+        <text class="sc-h-s">换个词试试，或者去对应页面翻一翻</text>
+      </view>
+      <block wx:for="{{searchGroups}}" wx:key="k">
+        <view class="sc-gt">{{item.label}}</view>
+        <view
+          class="sc-row"
+          wx:for="{{item.rows}}"
+          wx:for-item="r"
+          wx:key="id"
+          data-go="{{r.go}}"
+          data-tab="{{r.tab}}"
+          bindtap="openSearchRow"
+          hover-class="sc-row--h"
+        >
+          <view class="sc-rb">
+            <view class="sc-rt">{{r.title}}</view>
+            <view class="sc-rs">{{r.sub}}</view>
+          </view>
+          <text class="sc-ra">›</text>
+        </view>
+      </block>
+    </scroll-view>
+  </view>
+</view>
+</sk-theme>
+

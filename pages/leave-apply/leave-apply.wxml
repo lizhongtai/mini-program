@@ -1,0 +1,67 @@
+<sk-theme>
+<sk-shell title="请假申请" back="{{true}}" footbar="{{true}}" corner="note">
+  <view wx:if="{{loading}}" class="sk-skel-wrap">
+    <view class="sk-skel-card">
+      <view class="sk-skel-line lg"></view>
+      <view class="sk-skel-line md"></view>
+      <view class="sk-skel-line sm"></view>
+    </view>
+    <view class="sk-skel-card">
+      <view class="sk-skel-line lg"></view>
+      <view class="sk-skel-line md"></view>
+    </view>
+  </view>
+  <view wx:elif="{{error}}" class="sk-empty">
+    <text class="t">打不开这节课</text>
+    <text class="s">{{error}}</text>
+    <view class="sk-btn" hover-class="sk-btn--h" bindtap="load" style="margin-top:16px">再试一次</view>
+  </view>
+
+  <block wx:else>
+    <view class="sk-ht page-t">这节课，<view class="em">先请个假</view></view>
+    <view class="greet-sub">老师批准后会自动调课并通知你</view>
+
+    <view class="sk-card lesson-card">
+      <view class="sk-tape lc-tape"></view>
+      <view class="lc-n">{{lesson.n}}</view>
+      <view class="lc-row">{{lesson.date}} · {{lesson.time}}</view>
+      <view class="lc-row">{{lesson.room}}{{lesson.teacher ? ' · ' + lesson.teacher : ''}}</view>
+      <view wx:if="{{lesson.students}}" class="lc-row">同课学员：{{lesson.students}}</view>
+    </view>
+
+    <view wx:if="{{role === 'parent'}}" class="sk-field">
+      <view class="sk-flabel">给谁请假<text class="req">*</text></view>
+      <picker mode="selector" range="{{childNames}}" value="{{childIdx}}" bindchange="onChild">
+        <view class="sk-pick">
+          <text class="{{childNames.length ? '' : 'ph'}}">{{childNames.length ? childNames[childIdx] : '还没有绑定孩子'}}</text>
+          <text class="arw">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="sk-field">
+      <view class="sk-flabel">请假原因<text class="req">*</text><text class="hint">{{reason.length}} / 200</text></view>
+      <view class="la-chips">
+        <view
+          wx:for="{{quickReasons}}"
+          wx:key="*this"
+          class="la-chip {{reason === item ? 'on' : ''}}"
+          hover-class="la-chip--h"
+          data-t="{{item}}"
+          bindtap="pickQuickReason"
+        >{{item}}</view>
+      </view>
+      <textarea class="sk-textarea" value="{{reason}}" placeholder="如：发烧在家休息，想请下一节课，周末补上"
+                placeholder-class="sk-ph" bindinput="onReason" maxlength="200" cursor-spacing="96" auto-height ></textarea>
+    </view>
+
+    <view wx:if="{{errText}}" class="err">{{errText}}</view>
+  </block>
+
+</sk-shell>
+
+<view wx:if="{{!loading && !error && lesson}}" class="sk-footbar">
+  <view class="sk-btn solid {{submitting ? 'disabled' : ''}}" hover-class="{{submitting ? '' : 'sk-btn--h'}}" bindtap="submit">{{submitting ? '提交中…' : '提交请假申请'}}</view>
+</view>
+</sk-theme>
+

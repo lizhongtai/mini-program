@@ -1,0 +1,61 @@
+<sk-theme>
+<sk-shell title="确认单" back="{{true}}" corner="note">
+  <view wx:if="{{denied}}" class="sk-empty denied">
+    <text class="t">确认单是家长专属</text>
+    <text class="s">孩子的作业完成、请假等需要家长确认的事项会出现在这里</text>
+    <view class="sk-btn denied-btn" hover-class="sk-btn--h" bindtap="goHome">回首页</view>
+  </view>
+
+  <block wx:else>
+    <view class="sk-ht page-t">孩子的事，<view class="em">签个字</view></view>
+    <view class="greet-sub">同意或退回，老师都会收到结果</view>
+
+    <view class="tabs">
+      <view class="tab-pill {{tab === 0 ? 'on' : ''}}" hover-class="tab-pill--h" data-t="0" bindtap="cfTab">待处理 {{pend.length}}</view>
+      <view class="tab-pill {{tab === 1 ? 'on' : ''}}" hover-class="tab-pill--h" data-t="1" bindtap="cfTab">已处理 {{handled.length}}</view>
+    </view>
+
+    <view wx:if="{{loading}}" class="sk-empty"><text class="t">正在读确认单…</text></view>
+    <view wx:elif="{{error}}" class="sk-empty"><text class="t">加载失败</text><text class="s">{{error}}</text><view class="sk-btn denied-btn" hover-class="sk-btn--h" bindtap="load">再试一次</view></view>
+
+    <block wx:elif="{{tab === 0}}">
+      <view wx:if="{{!pend.length}}" class="sk-empty">
+        <text class="t">没有待确认的事</text><text class="s">都签完了，休息一下</text>
+      </view>
+      <view wx:else>
+        <view class="sk-card cf-card" wx:for="{{pend}}" wx:key="id">
+          <view class="sk-tape cf-tape"></view>
+          <view class="cf-hd">
+            <view class="cf-av">{{item.ini}}</view>
+            <view class="cf-b">
+              <view class="cf-n">{{item.student}}</view>
+              <view class="cf-s">{{item.biz}} · {{item.time}}</view>
+            </view>
+            <text class="sk-tag y">待处理</text>
+          </view>
+          <view class="cf-sum">{{item.summary}}</view>
+          <view class="cf-acts">
+            <view class="sk-btn" hover-class="{{acting ? 'none' : 'sk-btn--h'}}" style="{{acting ? 'opacity:.55' : ''}}" data-i="{{index}}" data-ok="0" bindtap="act">退回</view>
+            <view class="sk-btn solid" hover-class="{{acting ? 'none' : 'sk-btn--h'}}" style="{{acting ? 'opacity:.55' : ''}}" data-i="{{index}}" data-ok="1" bindtap="act">{{acting ? '处理中…' : '同意确认'}}</view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view wx:if="{{!handled.length}}" class="sk-empty"><text class="t">还没有处理记录</text></view>
+      <view wx:else class="sk-card cf-list">
+        <view class="sk-row" wx:for="{{handled}}" wx:key="id">
+          <view class="cf-av small">{{item.ini}}</view>
+          <view class="cf-b">
+            <view class="cf-n">{{item.biz}}</view>
+            <view class="cf-s">{{item.handled || item.time}}{{item.remark ? ' · ' + item.remark : ''}}</view>
+          </view>
+          <text class="sk-tag {{item.status === 2 ? 'g' : 'r'}}">{{item.statusText}}</text>
+        </view>
+      </view>
+    </block>
+  </block>
+</sk-shell>
+</sk-theme>
+

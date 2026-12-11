@@ -1,0 +1,210 @@
+/* 时段天体：Meteocons 图形（PNG，透明底）+ 手账层的光晕/放射/夜色 */
+.orb {
+  width: 92px;
+  height: 92px;
+  position: relative;
+  flex-shrink: 0;
+  /* 垂直：容器 align-items:flex-start，靠这个负上边距把球体往上提。
+     原来是 -11px，贴安全区顶太近；收到 -5px（整体下移 6px ≈ 球径 6.5%），
+     既离开顶边又不压到下方票根区 —— 父容器高度由左侧三行文字决定（>87px），
+     所以调整不影响 .greet 高度，也不会推挤后续内容。 */
+  margin-top: -1px;
+  /* 水平：保持不变（右缘外扩 9px、左缘留 6px，与标题栏对齐） */
+  margin-right: -9px;
+  margin-left: 6px;
+}
+
+.orb .mc {
+  width: 92px;
+  height: 92px;
+  display: block;
+  position: relative;
+  z-index: 3;
+  filter: drop-shadow(0 2px 10px var(--sk-x-orb-day-glow)) saturate(.94);
+}
+
+/* 通用底盘光晕 */
+.orb-halo {
+  position: absolute;
+  left: -15px;
+  right: -15px;
+  top: -15px;
+  bottom: -15px;
+  border-radius: 50%;
+  z-index: 1;
+  background: radial-gradient(circle, var(--sk-orb-day) 0%, var(--sk-orb-day-2) 44%, transparent 70%);
+  animation: halopulse 6s ease-in-out infinite;
+}
+
+/* 放射光线：一圈细光束，缓慢自转（只留外环，形成向外洒开的光） */
+.orb-rays {
+  position: absolute;
+  left: -19px;
+  right: -19px;
+  top: -19px;
+  bottom: -19px;
+  border-radius: 50%;
+  z-index: 2;
+  background: repeating-conic-gradient(from 0deg, var(--sk-orb-day-3) 0 1.1deg, transparent 1.1deg 23deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 41%, #000 55%, #000 72%, transparent 90%);
+  mask-image: radial-gradient(circle, transparent 41%, #000 55%, #000 72%, transparent 90%);
+  animation: rayspin 28s linear infinite;
+}
+
+/* ── 白天 ── */
+.orb-day {
+  animation: orbfloat 7s ease-in-out infinite;
+}
+
+/* 图标自身 6s 转一圈（Meteocons 的 SMIL 在小程序里不执行，用 CSS 复刻同样观感） */
+.orb-day .mc {
+  animation: mcspin 6s linear infinite;
+}
+
+/* ── 日出 ── */
+.orb-rise {
+  animation: orbfloat 8.5s ease-in-out infinite;
+}
+
+.orb-rise .orb-halo {
+  background: radial-gradient(circle at 50% 70%, var(--sk-orb-rise) 0%, var(--sk-orb-rise-2) 46%, transparent 72%);
+  animation-duration: 7.5s;
+}
+
+.orb-rise::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 6px;
+  height: 38px;
+  z-index: 2;
+  border-radius: 50%;
+  background: radial-gradient(58% 100% at 50% 100%, var(--sk-orb-rise-3), var(--sk-orb-rise-5) 58%, transparent 76%);
+  animation: halopulse 7.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.orb-rise .orb-rays {
+  animation-duration: 34s;
+  opacity: .66;
+  background: repeating-conic-gradient(from 200deg, var(--sk-orb-rise-4) 0 1.1deg, transparent 1.1deg 21deg);
+}
+
+/* ── 月夜：大幅浮动 + 夜色呼吸 + 星闪 + 流星 ── */
+.orb-night .night-glow {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
+  border-radius: 50%;
+  z-index: 1;
+  background: radial-gradient(circle, var(--sk-orb-night) 0%, var(--sk-orb-night-2) 40%, var(--sk-orb-night-3) 58%, var(--sk-orb-night-4) 72%);
+  animation: glowpulse 5s ease-in-out infinite;
+}
+
+.orb-night .mc {
+  filter: drop-shadow(0 2px 12px var(--sk-x-orb-night-glow)) saturate(.94);
+  animation: moonfloat 6s ease-in-out infinite;
+}
+
+.orb-night .star {
+  position: absolute;
+  font-size: 7px;
+  color: var(--sk-orb-star);
+  z-index: 4;
+  animation: twinkle 2.4s ease-in-out infinite;
+  line-height: 1;
+}
+
+.orb-night .star.b {
+  font-size: 5.5px;
+  animation-delay: -1.2s;
+}
+
+.orb-night .shoot {
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 22px;
+  height: 1.5px;
+  border-radius: 2px;
+  z-index: 4;
+  background: linear-gradient(90deg, transparent, var(--sk-orb-shoot));
+  opacity: 0;
+  transform-origin: 0 50%;
+  animation: shoot 8s ease-in infinite;
+}
+
+@keyframes halopulse {
+  0%, 100% { transform: scale(.9); opacity: .65; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes rayspin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orbfloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes mcspin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes glowpulse {
+  0%, 100% { transform: scale(.88); opacity: .45; }
+  50% { transform: scale(1.22); opacity: 1; }
+}
+
+@keyframes moonfloat {
+  0%, 100% { transform: translate(0, 0) rotate(-3deg) scale(1); }
+  50% { transform: translate(-2px, -9px) rotate(-11deg) scale(1.07); }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: .12; transform: scale(.6) rotate(0); }
+  50% { opacity: 1; transform: scale(1.35) rotate(25deg); }
+}
+
+@keyframes shoot {
+  0%, 82% { opacity: 0; transform: rotate(30deg) translateX(0); }
+  86% { opacity: .95; }
+  94%, 100% { opacity: 0; transform: rotate(30deg) translateX(34px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb, .orb .mc, .orb-halo, .orb-rays, .night-glow, .star, .shoot {
+    animation: none !important;
+  }
+}
+
+/* ── 日落：低角度夕阳——暖橙滤镜 + 收束的光 + 下沉光晕 ──
+   图标复用 sun.png，靠 hue-rotate 偏暖 + 光晕下移表现「贴着地平线」 */
+.orb-set .mc {
+  filter: drop-shadow(0 2px 12px var(--sk-x-orb-set-glow))
+          hue-rotate(-14deg) saturate(1.35) brightness(.97);
+}
+
+.orb-set .orb-halo {
+  background: radial-gradient(circle, var(--sk-orb-set) 0%, var(--sk-orb-set-2) 44%, transparent 70%);
+  /* 光晕下沉，像夕阳贴近地平线 */
+  top: -8px;
+  bottom: -22px;
+}
+
+.orb-set .orb-rays {
+  opacity: .6;
+  animation-duration: 40s;
+  background: repeating-conic-gradient(from 190deg, var(--sk-orb-set-3) 0 1.2deg, transparent 1.2deg 24deg);
+}
+
+.orb.is-paused,
+.orb.is-paused * {
+  animation-play-state: paused !important;
+}

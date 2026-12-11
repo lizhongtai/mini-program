@@ -1,0 +1,181 @@
+<template name="kcard">
+  <view wx:if="{{kind === 'add'}}" class="k-add" hover-class="k-add--h" bindtap="addHomework">
+    <view class="sk-tape k-add-tape"></view>
+    <view class="k-add-t">{{noteTitle}}</view>
+    <view class="k-add-s">{{noteSub}}</view>
+    <view class="k-add-b">{{noteBtn}}</view>
+  </view>
+
+  <view wx:else class="{{cls}}" hover-class="k-card--h" bindtap="openCard" data-id="{{id}}">
+    <view wx:if="{{wide}}" class="k-pin"></view>
+    <view class="k-top">
+      <view class="k-row">
+        <text class="k-tag">{{tag}}</text>
+        <text wx:if="{{flag}}" class="k-flag">{{flag}}</text>
+        <text wx:if="{{stamp}}" class="k-stamp">{{stamp}}</text>
+      </view>
+      <view class="k-title">{{title}}</view>
+      <view class="k-meta">{{meta}}</view>
+      <view wx:if="{{dots.length}}" class="k-tally">
+        <view class="k-dots">
+          <view wx:for="{{dots}}" wx:for-item="d" wx:key="i" class="k-dot {{d.on ? 'on' : ''}}"></view>
+        </view>
+        <text class="k-frac">{{frac}}</text>
+      </view>
+      <view wx:elif="{{bar}}" class="k-tally">
+        <view class="k-bar"><view class="k-bar-fill" style="width:{{barW}}%"></view></view>
+        <text class="k-frac">{{frac}}</text>
+      </view>
+    </view>
+
+    <view class="k-perf">
+      <view class="k-notch l"></view>
+      <view class="k-notch r"></view>
+    </view>
+
+    <view class="k-foot">
+      <view class="k-when">
+        <text wx:if="{{showLabel}}" class="k-when-k">截止</text>
+        <text class="k-when-v">{{when}}</text>
+      </view>
+      <view
+        wx:if="{{actRemind}}"
+        class="k-act"
+        hover-class="k-act--h"
+        data-title="{{hwTitle}}"
+        data-when="{{hwWhen}}"
+        data-missing="{{missing}}"
+        catchtap="remind"
+      >{{actText}}</view>
+      <view wx:else class="k-act {{actGo ? 'go' : ''}} {{actWait ? 'wait' : ''}}">{{actText}}</view>
+    </view>
+  </view>
+</template>
+
+<page-meta page-style="{{filterOn ? 'overflow:hidden;' : 'overflow-x:hidden;'}}"></page-meta>
+<sk-theme>
+<view class="sk-paper"></view>
+
+<sk-navbar>
+  <view slot="left" class="tb-date">{{headStat}}</view>
+  <view slot="right" class="tb-acts">
+    <view class="tb-ic {{filtered ? 'hot' : ''}}" hover-class="tb-ic--h" bindtap="openFilter">
+      <image class="ico" src="/assets/icons/filter.png"></image>
+    </view>
+    <view wx:if="{{role === 'teacher'}}" class="tb-ic" hover-class="tb-ic--h" bindtap="addHomework">＋</view>
+  </view>
+</sk-navbar>
+
+<view class="sk-veil" style="height:{{veilH}}px"></view>
+
+<view class="sk-body sk-in" style="padding-top:{{topPad}}px;padding-bottom:{{bottomPad}}px">
+
+  <view class="hw-head sk-st-1">
+    <view class="hw-head-l">
+      <view class="sk-ht hw-title">作业本，<view class="em">{{mainEm}}</view></view>
+      <view class="greet-sub">{{sub || '布置、催交、批改，一条线走完'}}</view>
+    </view>
+    <sk-corner-anim type="pencil"></sk-corner-anim>
+  </view>
+
+  <view wx:if="{{filtered}}" class="ft-hint" bindtap="openFilter">
+    <text class="fh-t">筛选生效中</text>
+    <text class="fh-s">点这里改条件或重置 ›</text>
+  </view>
+
+  <view wx:if="{{!sections.length && !archived.length}}" class="hw-empty">
+    <view class="sk-tape hw-empty-tape"></view>
+    <view class="hwe-t">{{loading ? '正在翻作业本…' : (loadError ? '没能读到作业' : '这里还没有作业')}}</view>
+    <view wx:if="{{!loading}}" class="hwe-s">{{loadError ? loadError : (role === 'teacher' ? '贴第一张便签，30 秒的事' : '老师布置后会出现在这里')}}</view>
+    <view wx:if="{{loadError && !loading}}" class="sk-btn hwe-btn" hover-class="sk-btn--h" bindtap="loadData">再试一次</view>
+    <view wx:elif="{{role === 'teacher' && !loading}}" class="sk-btn hwe-btn" hover-class="sk-btn--h" bindtap="addHomework">＋ 布置第一份作业</view>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{sections}}" wx:for-item="sec" wx:key="key">
+      <view wx:if="{{!sec.plain}}" class="k-sec {{sec.today ? 'today' : ''}}">
+        <view class="k-day">{{sec.label}}<text wx:if="{{sec.date}}" class="k-day-d">{{sec.date}}</text></view>
+        <view class="k-rule"></view>
+        <view class="k-count">{{sec.countText}}</view>
+      </view>
+
+      <view wx:if="{{sec.head}}" class="k-wide">
+        <template is="kcard" data="{{...sec.head}}"></template>
+      </view>
+
+      <view wx:if="{{sec.left.length || sec.right.length}}" class="k-cols">
+        <view class="k-col">
+          <template is="kcard" wx:for="{{sec.left}}" wx:key="id" data="{{...item}}"></template>
+        </view>
+        <view class="k-col">
+          <template is="kcard" wx:for="{{sec.right}}" wx:key="id" data="{{...item}}"></template>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{archived.length}}" class="k-arch-list">
+      <view
+        wx:for="{{archived}}"
+        wx:key="id"
+        class="k-arch {{item.ai ? 'on-ai' : ''}}"
+        bindtap="openCard"
+        data-id="{{item.id}}"
+      >
+        <view class="k-arch-d">
+          <text class="k-arch-lb">{{item.label}}</text>
+          <text class="k-arch-date">{{item.date}}</text>
+        </view>
+        <view class="k-arch-t">{{item.title}}</view>
+        <view wx:if="{{item.frac}}" class="k-arch-m">{{item.frac}}</view>
+        <view class="k-arch-stamp">{{item.stamp}}</view>
+      </view>
+    </view>
+
+    <view class="foot-hint">{{hint}}</view>
+  </block>
+
+</view>
+
+<!-- ═══ 筛选面板（支持进退场平滑过渡） ═══ -->
+<view class="ft-mask {{filterOn ? 'is-open' : ''}}" bindtap="closeFilter">
+  <view class="ft-card" catchtap="noop">
+    <view class="sk-tape ft-tape"></view>
+    <view class="ft-t">筛一筛</view>
+    <view class="ft-s">{{role === 'teacher' ? '状态与课程，选完立刻生效' : '按自己的进度过滤'}}</view>
+
+    <view class="ft-g">
+      <text class="ft-k">状态</text>
+      <view class="ft-chips">
+        <view
+          class="ft-chip {{statusFilter === st.v ? 'on' : ''}}"
+          hover-class="ft-chip--h"
+          wx:for="{{role === 'teacher' ? statusTabs : myStatusTabs}}"
+          wx:key="v"
+          wx:for-item="st"
+          data-v="{{st.v}}"
+          bindtap="setStatus"
+        >{{st.t}}</view>
+      </view>
+    </view>
+
+    <view class="ft-g" wx:if="{{role === 'teacher' && courseFilterOptions.length}}">
+      <text class="ft-k">课程</text>
+      <view class="ft-chips">
+        <view class="ft-chip {{courseFilter === 0 ? 'on' : ''}}" data-v="0" bindtap="setCourse">全部</view>
+        <view
+          class="ft-chip {{courseFilter === item.id ? 'on' : ''}}"
+          wx:for="{{courseFilterOptions}}"
+          wx:key="id"
+          data-v="{{item.id}}"
+          bindtap="setCourse"
+        >{{item.name}}</view>
+      </view>
+    </view>
+
+    <view class="ft-acts">
+      <view class="sk-btn" hover-class="sk-btn--h" bindtap="resetFilter">重置</view>
+      <view class="sk-btn solid" hover-class="sk-btn--h" bindtap="closeFilter">好，就这样</view>
+    </view>
+  </view>
+</view>
+</sk-theme>

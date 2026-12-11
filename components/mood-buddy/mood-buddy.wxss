@@ -1,0 +1,230 @@
+:host{display:block;width:100%;height:100%}
+.mood{position:relative;width:100%;height:100%;
+background:radial-gradient(ellipse 92% 76% at 32% 6%,#8576f6 0%,#6c5ce7 52%,#5241c8 100%);
+border-radius:120rpx 120rpx 0 0;
+box-shadow:inset 0 60rpx 120rpx rgba(255,255,255,.06),inset -46rpx -72rpx 140rpx rgba(14,16,78,.36);
+transition:background 500ms ease,box-shadow 650ms ease}
+/* ── 小揪揪：深扎头顶内部（top:-56rpx），中下部与头顶同色 #8576f6 零断层融合 ── */
+.mood__tuft{position:absolute;top:-56rpx;left:0;right:0;height:98rpx;z-index:1;
+overflow:hidden;pointer-events:none;transform-origin:28% 100%;
+-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 62rpx,rgba(0,0,0,0) 96rpx);
+mask-image:linear-gradient(to bottom,#000 0,#000 62rpx,rgba(0,0,0,0) 96rpx)}
+.mood__tuft--bounce{animation:moodTuftBounce 460ms cubic-bezier(.34,1.56,.64,1)}
+@keyframes moodTuftBounce{
+  0%{transform:scaleY(1) rotate(0deg)}
+  28%{transform:scaleY(1.14) scaleX(.93) rotate(-5deg)}
+  58%{transform:scaleY(.93) scaleX(1.05) rotate(3.5deg)}
+  82%{transform:scaleY(1.04) rotate(-1.5deg)}
+  100%{transform:scaleY(1) rotate(0deg)}
+}
+.mood__tuft-orb{position:absolute;top:0;left:20%;width:120rpx;height:120rpx;border-radius:50%;
+background:linear-gradient(180deg,#9284fb 0%,#897af8 30%,#8576f6 52%,#8576f6 100%);
+transition:background 650ms ease}
+.mood--closeup .mood__tuft-orb{
+background:linear-gradient(180deg,#9081fa 0%,#8677f6 34%,#8273f4 56%,#8273f4 100%)}
+.mood--closeup{
+background:radial-gradient(ellipse 84% 72% at 50% 24%,#8576f8 0%,#6a59e7 46%,#5341cb 80%,#4331b6 100%);
+box-shadow:inset 0 42rpx 120rpx rgba(255,255,255,.12),inset 0 -86rpx 210rpx rgba(18,12,78,.40)}
+.mood__texture{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;overflow:hidden;opacity:.42;transition:opacity 400ms ease;
+pointer-events:none;box-shadow:none}
+.mood--closeup .mood__texture{opacity:1;
+background:radial-gradient(ellipse 76% 62% at 50% 34%,rgba(255,255,255,.06) 0%,rgba(255,255,255,0) 56%,rgba(16,10,74,.24) 100%);
+box-shadow:inset 0 0 180rpx rgba(18,12,82,.26)}
+.mood--closeup .mood__blob{opacity:0}
+.mood__blob{position:absolute;border-radius:50%;
+background:radial-gradient(circle,rgba(255,255,255,.15),rgba(255,255,255,0) 66%);transform:scale(.92);transition:transform 650ms ease,opacity 400ms ease}
+.mood__blob--a{top:2%;left:-18%;width:560rpx;height:560rpx}
+.mood__blob--b{top:38%;right:-22%;width:660rpx;height:660rpx}
+.mood__blob--c{bottom:-10%;left:16%;width:520rpx;height:520rpx}
+
+/* 五官容器：常态下跟随视线丝滑微偏移，报错时外层走 GPU transform 轻摇头 */
+.mood__shake{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none}
+.mood__face{position:absolute;top:170rpx;left:0;right:0;height:320rpx;transform:scale(1.12);transform-origin:50% 100rpx;
+transition:transform 360ms cubic-bezier(.22,1,.36,1)}
+.mood--closeup .mood__face{transition:none}
+.mood__face--shake{animation:moodFaceShake 440ms ease-in-out}
+@keyframes moodFaceShake{
+  0%,100%{transform:translateX(0)}
+  18%{transform:translateX(-14rpx)}
+  42%{transform:translateX(14rpx)}
+  66%{transform:translateX(-8rpx)}
+  84%{transform:translateX(6rpx)}
+}
+
+/* 眉毛：3D 软陶圆柱高光 + 额头柔影（normal / raise / frown / sad / peek） */
+.mood__brow{position:absolute;top:0;width:64rpx;height:13rpx;border-radius:999rpx;
+background:linear-gradient(180deg,#3d3e48 0%,#17181e 56%,#07070b 100%);
+box-shadow:inset 0 3rpx 5rpx rgba(255,255,255,.32),inset 0 -3rpx 5rpx rgba(0,0,18,.55),0 7rpx 12rpx rgba(14,16,74,.34);
+transition:transform 300ms cubic-bezier(.34,1.3,.64,1),width 300ms ease,height 300ms ease,top 300ms ease,left 300ms ease,right 300ms ease}
+.mood__brow--l{left:calc(50% - 106rpx);transform:rotate(15deg)}
+.mood__brow--r{left:calc(50% + 42rpx);transform:rotate(-15deg)}
+.mood__brow--l.mood__brow--raise{transform:rotate(11deg) translateY(-14rpx)}
+.mood__brow--r.mood__brow--raise{transform:rotate(-11deg) translateY(-14rpx)}
+.mood__brow--l.mood__brow--frown{transform:rotate(25deg) translateY(9rpx)}
+.mood__brow--r.mood__brow--frown{transform:rotate(-25deg) translateY(9rpx)}
+.mood__brow--l.mood__brow--sad{transform:rotate(-16deg) translateY(4rpx)}
+.mood__brow--r.mood__brow--sad{transform:rotate(16deg) translateY(4rpx)}
+.mood__brow--l.mood__brow--peek{transform:rotate(8deg) translateY(10rpx)}
+.mood__brow--r.mood__brow--peek{transform:rotate(-16deg) translateY(-14rpx)}
+
+/* 柔和粉色椭圆腮红 */
+.mood__blush{position:absolute;top:148rpx;width:54rpx;height:28rpx;border-radius:50%;
+background:radial-gradient(ellipse at center,rgba(255,148,176,.72) 0%,rgba(255,148,176,.28) 62%,rgba(255,148,176,0) 100%);
+opacity:0;transform:scale(.75);transition:opacity 280ms ease,transform 320ms cubic-bezier(.34,1.4,.64,1);pointer-events:none}
+.mood__blush--l{left:calc(50% - 166rpx)}
+.mood__blush--r{right:calc(50% - 166rpx)}
+.mood__blush--on{opacity:1;transform:scale(1)}
+
+/* 眼睛基础盒：常态 3D 球面白眼球 + 眼眶微景深；overflow:hidden 让上下弧形眼皮在眼球内真实开合 */
+.mood__eye{position:absolute;top:44rpx;left:calc(50% - 130rpx);display:flex;align-items:center;justify-content:center;
+width:112rpx;height:112rpx;border-radius:50%;overflow:hidden;
+background:radial-gradient(circle at 38% 30%,#fff 0%,#f3f4ff 64%,#d4daf4 100%);
+box-shadow:inset 0 10rpx 16rpx rgba(255,255,255,.92),inset 0 -12rpx 18rpx rgba(48,54,132,.34),0 12rpx 22rpx rgba(16,18,86,.32);
+transition:transform 160ms cubic-bezier(.4,0,.2,1),background 200ms ease,box-shadow 260ms ease,width 300ms ease,height 300ms ease,top 300ms ease,left 300ms ease,right 300ms ease}
+.mood__eye--r{left:auto;right:calc(50% - 130rpx)}
+
+/* ── 真实上下弧形眼皮（匹配 3D 紫色光影，上眼皮带唯一圆润深墨睫毛弧线，下眼皮垫底防漏白） ── */
+.mood__lid{position:absolute;left:-14rpx;right:-14rpx;pointer-events:none;will-change:transform}
+.mood__lid--bot{bottom:-10rpx;height:56%;z-index:2;border-radius:50% 50% 0 0 / 16rpx 16rpx 0 0;
+background:linear-gradient(180deg,#6b5ce7 0%,#5d4ed8 100%);
+transform:translate3d(0,112%,0);transition:transform 260ms cubic-bezier(.22,1,.36,1)}
+.mood__lid--top{top:-12rpx;height:112%;z-index:3;border-bottom:11rpx solid #141418;border-radius:0 0 50% 50% / 0 0 34rpx 34rpx;
+background:linear-gradient(180deg,#8173f5 0%,#6b5ce7 100%);
+box-shadow:inset 0 8rpx 16rpx rgba(255,255,255,.18);
+transform:translate3d(0,-108%,0);transition:transform 260ms cubic-bezier(.22,1,.36,1)}
+
+/* 1. 自然眨眼：上眼皮干脆快速滑下盖住眼球，下眼皮同步托底零漏白 */
+.mood__eye--blink .mood__lid--top{transform:translate3d(0,-20%,0);transition-duration:105ms}
+.mood__eye--blink .mood__lid--bot{transform:translate3d(0,0%,0);transition-duration:105ms}
+
+/* 2. 真实物理闭眼（shy / peek 的左眼）：上眼皮舒缓盖落，下眼皮严密托底，只留唯一一道优美闭眼弧线 */
+.mood__eye--closed .mood__lid--top{transform:translate3d(0,-24%,0);transition-duration:280ms}
+.mood__eye--closed .mood__lid--bot{transform:translate3d(0,0%,0);transition-duration:280ms}
+.mood__eye--closed.mood__eye--blink .mood__lid--top{transform:translate3d(0,-24%,0)}
+.mood__eye--closed.mood__eye--blink .mood__lid--bot{transform:translate3d(0,0%,0)}
+
+/* 3. 真实单眼偷瞄（peek 的右眼）：上眼皮压下半遮、下眼皮微眯托起，悄悄露出狡黠观察缝 */
+.mood__eye--peek-open .mood__lid--top{transform:translate3d(0,-56%,0);transition-duration:260ms}
+.mood__eye--peek-open .mood__lid--bot{transform:translate3d(0,60%,0);transition-duration:260ms}
+.mood__eye--peek-open.mood__eye--blink .mood__lid--top{transform:translate3d(0,-20%,0);transition-duration:105ms}
+.mood__eye--peek-open.mood__eye--blink .mood__lid--bot{transform:translate3d(0,0%,0);transition-duration:105ms}
+
+/* >< 眯眼笑 & ^ ^ 弯月笑眼 */
+.mood__eye--squint{background:transparent;box-shadow:none;overflow:visible}
+.mood__eye--squint .mood__pupil,.mood__eye--squint .mood__lid{opacity:0}
+.mood__eye--squint::before,.mood__eye--squint::after{content:"";position:absolute;left:23rpx;width:66rpx;height:14rpx;
+background:linear-gradient(180deg,#3a3b45 0%,#15161c 60%,#07070b 100%);border-radius:999rpx;
+box-shadow:inset 0 3rpx 4rpx rgba(255,255,255,.28),0 6rpx 10rpx rgba(14,16,74,.32)}
+.mood__eye--squint::before{top:33rpx;transform:rotate(30deg)}
+.mood__eye--squint::after{top:65rpx;transform:rotate(-30deg)}
+.mood__eye--r.mood__eye--squint::before{transform:rotate(-30deg)}
+.mood__eye--r.mood__eye--squint::after{transform:rotate(30deg)}
+.mood__eye--squint.mood__eye--blink{transform:none}
+
+.mood__eye--happy{background:transparent;box-shadow:none;overflow:visible}
+.mood__eye--happy .mood__pupil,.mood__eye--happy .mood__lid{opacity:0}
+.mood__eye--happy.mood__eye--blink{transform:none}
+
+.mood__eye-arc{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0;transform:scale(.78);
+background-size:100% 100%;background-repeat:no-repeat;pointer-events:none;
+filter:drop-shadow(0 6rpx 6rpx rgba(14,16,74,.32));
+transition:opacity 180ms ease,transform 240ms cubic-bezier(.34,1.5,.64,1)}
+.mood__eye-arc--happy{
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20112%20112'%3E%3Cpath%20d='M22%2066%20Q56%2028%2090%2066'%20fill='none'%20stroke='%23141414'%20stroke-width='14'%20stroke-linecap='round'/%3E%3C/svg%3E")}
+.mood__eye--happy .mood__eye-arc--happy{opacity:1;transform:scale(1)}
+
+/* 3D 玻璃珠瞳孔与灵动双高光点 */
+.mood__pupil{position:relative;width:76rpx;height:76rpx;border-radius:50%;z-index:1;
+background:radial-gradient(circle at 30% 25%,#585a68 0%,#21222b 46%,#0c0d12 84%,#1d1f2e 100%);
+box-shadow:0 6rpx 10rpx rgba(18,22,70,.30),inset 0 -6rpx 10rpx rgba(142,146,238,.24);
+transition:transform 280ms cubic-bezier(.22,1,.36,1),width 300ms ease,height 300ms ease,box-shadow 300ms ease,opacity 150ms ease}
+.mood__pupil--fast{transition:transform 180ms cubic-bezier(.4,0,.2,1),width 300ms ease,height 300ms ease,box-shadow 300ms ease,opacity 150ms ease}
+.mood__glint{position:absolute;background-color:#fff;border-radius:50%;pointer-events:none;transition:opacity 140ms ease}
+.mood__glint--lg{top:14rpx;left:16rpx;width:20rpx;height:18rpx;opacity:.94;transform:rotate(-16deg)}
+.mood__glint--sm{bottom:16rpx;right:18rpx;width:9rpx;height:9rpx;opacity:.70}
+
+/* 嘴巴容器（始终透明，各口型由独立子层交叉淡入，切换零黑块残影） */
+.mood__mouth{position:absolute;top:172rpx;left:50%;transform:translateX(-50%);
+transition:top 260ms cubic-bezier(.34,1.35,.64,1),width 260ms cubic-bezier(.34,1.35,.64,1),height 260ms cubic-bezier(.34,1.35,.64,1)}
+.mood__mouth--smile{width:52rpx;height:36rpx}
+.mood__mouth--grin{top:166rpx;width:84rpx;height:58rpx}
+.mood__mouth--small{top:176rpx;width:42rpx;height:14rpx}
+.mood__mouth--oh{top:168rpx;width:34rpx;height:38rpx}
+.mood__mouth--cat{top:170rpx;width:68rpx;height:36rpx}
+.mood__mouth--pout{top:174rpx;width:54rpx;height:32rpx}
+.mood__mouth--y{top:176rpx;left:calc(50% - 32rpx);width:80rpx;height:76rpx;transform:none}
+
+.mood__arc{position:absolute;top:0;left:0;right:0;bottom:0;
+background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2052%2036'%3E%3Cpath%20d='M6%2010%20A20%2020%200%200%200%2046%2010'%20fill='none'%20stroke='%23141414'%20stroke-width='10'%20stroke-linecap='round'/%3E%3C/svg%3E");
+background-size:100% 100%;background-repeat:no-repeat;opacity:0;transition:opacity 200ms ease;pointer-events:none;
+filter:drop-shadow(0 5rpx 5rpx rgba(14,16,74,.30))}
+.mood__arc--on{opacity:1}
+
+.mood__small{position:absolute;top:1rpx;left:0;right:0;height:12rpx;border-radius:999rpx;
+background:linear-gradient(180deg,#393a44 0%,#15161c 60%,#07070b 100%);
+box-shadow:inset 0 2rpx 4rpx rgba(255,255,255,.28),0 5rpx 8rpx rgba(14,16,74,.32);
+opacity:0;transform:scaleX(.55);transition:opacity 180ms ease,transform 240ms cubic-bezier(.34,1.4,.64,1);pointer-events:none}
+.mood__small--on{opacity:1;transform:scaleX(1)}
+
+.mood__oh{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;
+background:radial-gradient(circle at 34% 28%,#434552 0%,#191a22 52%,#09090e 100%);
+box-shadow:inset 0 4rpx 6rpx rgba(255,255,255,.22),0 7rpx 12rpx rgba(14,16,74,.36);
+opacity:0;transform:scale(.45);transition:opacity 180ms ease,transform 260ms cubic-bezier(.34,1.5,.64,1);pointer-events:none}
+.mood__oh--on{opacity:1;transform:scale(1)}
+
+.mood__cat{position:absolute;top:0;left:0;right:0;bottom:0;
+background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2068%2036'%3E%3Cpath%20d='M8%2012%20Q21%2030%2034%2014%20Q47%2030%2060%2012'%20fill='none'%20stroke='%23141414'%20stroke-width='9.5'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E");
+background-size:100% 100%;background-repeat:no-repeat;opacity:0;transform:scale(.75);
+filter:drop-shadow(0 5rpx 5rpx rgba(14,16,74,.30));
+transition:opacity 200ms ease,transform 260ms cubic-bezier(.34,1.5,.64,1);pointer-events:none}
+.mood__cat--on{opacity:1;transform:scale(1)}
+
+.mood__pout{position:absolute;top:0;left:0;right:0;bottom:0;
+background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2054%2032'%3E%3Cpath%20d='M8%2024%20Q27%206%2046%2024'%20fill='none'%20stroke='%23141414'%20stroke-width='9.5'%20stroke-linecap='round'/%3E%3C/svg%3E");
+background-size:100% 100%;background-repeat:no-repeat;opacity:0;transform:scale(.8);
+filter:drop-shadow(0 5rpx 5rpx rgba(14,16,74,.30));
+transition:opacity 200ms ease,transform 240ms ease;pointer-events:none}
+.mood__pout--on{opacity:1;transform:scale(1)}
+
+.mood__yj{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0;transform:scale(.5);transform-origin:24rpx 36rpx;
+transition:opacity 240ms ease,transform 320ms cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+.mood__yj--on{opacity:1;transform:scale(1)}
+.mood__yj__curve{position:absolute;top:0;left:0;right:0;bottom:0;
+background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2080%2076'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%2326262e'/%3E%3Cstop%20offset='1'%20stop-color='%230d0d12'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='%230A144F'%20stroke-opacity='0.22'%20stroke-width='15'%20stroke-linecap='round'%20transform='translate%281.5%202.5%29'/%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='12'%20stroke-linecap='round'/%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='%23FFFFFF'%20stroke-opacity='0.22'%20stroke-width='3.5'%20stroke-linecap='round'%20transform='translate%28-1.8%20-2.2%29'/%3E%3C/svg%3E");
+background-size:100% 100%;background-repeat:no-repeat}
+
+/* 特写态：手工哑光软陶/黏土质感 —— 饱满暖白大眼白 + 超大哑光炭黑瞳孔（无玻璃珠高光点）+ 紧贴眼缘的粗圆软陶眉与侧 Y 嘴 */
+.mood--closeup .mood__eye{top:28rpx;left:calc(50% - 152rpx);width:146rpx;height:146rpx;
+overflow:hidden;
+background:radial-gradient(circle at 46% 30%,#fdfdfd 0%,#f5f5f7 56%,#e6e7ed 86%,#d7d8e1 100%);
+box-shadow:inset 0 6rpx 10rpx rgba(255,255,255,.90),inset 0 -10rpx 15rpx rgba(54,48,102,.22),
+0 12rpx 22rpx rgba(20,14,82,.36),0 3rpx 6rpx rgba(20,14,82,.22)}
+.mood--closeup .mood__eye--r{left:auto;right:calc(50% - 152rpx)}
+.mood--closeup .mood__pupil{width:124rpx;height:124rpx;
+background:radial-gradient(circle at 46% 28%,#2f2f32 0%,#222225 48%,#18181b 84%,#131316 100%);
+box-shadow:0 3rpx 8rpx rgba(0,0,0,.22),inset 0 4rpx 8rpx rgba(255,255,255,.045),inset 0 -6rpx 10rpx rgba(0,0,0,.32)}
+.mood--closeup .mood__glint{opacity:0}
+.mood--closeup .mood__brow{top:14rpx;width:68rpx;height:16rpx;border-radius:5.5rpx;
+background:linear-gradient(180deg,#333338 0%,#1d1d21 52%,#111114 100%);
+box-shadow:inset 0 2rpx 3rpx rgba(255,255,255,.12),inset 0 -3rpx 5rpx rgba(0,0,0,.42),
+0 6rpx 12rpx rgba(16,12,72,.38),0 2rpx 4rpx rgba(16,12,72,.24)}
+.mood--closeup .mood__brow--l{left:calc(50% - 101rpx);transform:rotate(19deg)}
+.mood--closeup .mood__brow--r{left:auto;right:calc(50% - 86rpx);width:36rpx;height:17rpx;transform:rotate(-28deg)}
+.mood--closeup .mood__brow--l.mood__brow--raise{transform:rotate(16deg) translateY(-5rpx)}
+.mood--closeup .mood__brow--r.mood__brow--raise{transform:rotate(-25deg) translateY(-5rpx)}
+.mood--closeup .mood__brow--l.mood__brow--frown{transform:rotate(23deg) translateY(3.5rpx)}
+.mood--closeup .mood__brow--r.mood__brow--frown{transform:rotate(-32deg) translateY(3.5rpx)}
+.mood--closeup .mood__mouth--y{top:178rpx;left:calc(50% - 35rpx);width:80rpx;height:72rpx}
+.mood--closeup .mood__yj__curve{
+background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2080%2072'%3E%3Cdefs%3E%3ClinearGradient%20id='cg'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23333338'/%3E%3Cstop%20offset='0.48'%20stop-color='%231d1d21'/%3E%3Cstop%20offset='1'%20stop-color='%23111114'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d='M17%2017%20Q31%2036%2021%2055%20M26%2037%20L63%2037'%20fill='none'%20stroke='%23120c4a'%20stroke-opacity='0.34'%20stroke-width='13.5'%20stroke-linecap='round'%20stroke-linejoin='round'%20transform='translate%281.2%203%29'/%3E%3Cpath%20d='M17%2017%20Q31%2036%2021%2055%20M26%2037%20L63%2037'%20fill='none'%20stroke='url%28%23cg%29'%20stroke-width='11.8'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Cpath%20d='M17%2017%20Q31%2036%2021%2055%20M26%2037%20L63%2037'%20fill='none'%20stroke='%23ffffff'%20stroke-opacity='0.08'%20stroke-width='2.6'%20stroke-linecap='round'%20transform='translate%28-0.5%20-2.2%29'/%3E%3C/svg%3E");
+transition:opacity 240ms ease,transform 180ms cubic-bezier(.34,1.56,.64,1)}
+
+@media (prefers-reduced-motion: reduce) {
+  .mood__face--shake,
+  .mood__tuft--bounce { animation: none; }
+  .mood__face,
+  .mood__brow,
+  .mood__pupil,
+  .mood__lid,
+  .mood__blush { transition: none; }
+}

@@ -1,0 +1,896 @@
+/* ═══════════ 作业本 · 票根便签墙 ═══════════
+   分层：已过期 / 今天 / 明天 / 本周 / 之后 / 没设截止 → 已归档窄条
+   票根：中部一条虚线 + 左右各半个 18px 圆缺口，下半张只放截止和动作
+   红色纸面只给「今天到期且还有事要做」的那一张
+*/
+
+.hw-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hw-head-l {
+  flex: 1;
+  min-width: 0;
+}
+
+.hw-title {
+  font-size: 27px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+/* ═══ 到期分层：日期做成一枚小票签 ═══ */
+.k-sec {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 13px 0 7px;
+}
+
+.k-day {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 7px 4px;
+  border: 1.5px solid var(--sk-line-strong);
+  border-radius: 3px;
+  background: var(--card);
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .2px;
+  color: var(--ink2);
+  transform: rotate(-1.2deg);
+  box-shadow: 1.5px 2px 0 var(--sk-line-weak);
+  white-space: nowrap;
+}
+
+.k-day-d {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: .2px;
+}
+
+.k-sec.today .k-day {
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--sk-on-red);
+  box-shadow: 1.5px 2px 0 var(--sk-x-shadow-18);
+}
+
+.k-sec.today .k-day-d {
+  color: var(--sk-on-red);
+}
+
+.k-rule {
+  flex: 1;
+  border-top: 1px dashed var(--sk-line-weak);
+}
+
+.k-count {
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  white-space: nowrap;
+}
+
+/* ═══ 便签墙 ═══ */
+.k-wide .k-card {
+  margin-bottom: 10px;
+}
+
+.k-cols {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.k-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.k-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 10px;
+  background: var(--card);
+  /* 边框改画在内侧：1.5px border 会被部分内核取整成 1px，
+     缺口对不齐时就露出半像素台阶。inset 阴影不参与布局，
+     票根缺口可以直接贴住卡片外沿，任何内核下都严丝合缝。 */
+  border: none;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--sk-line-strong), 2px 3px 0 var(--sk-x-shadow-18);
+  box-sizing: border-box;
+  transition: transform .16s var(--spring), box-shadow .16s ease-out;
+  animation: hwCardIn .42s cubic-bezier(.22, 1.16, .36, 1) backwards;
+}
+
+@keyframes hwCardIn {
+  from { opacity: 0; transform: translateY(18px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.k-card--h {
+  transform: translate(1.5px, 2px) !important;
+  box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 var(--sk-x-shadow-18) !important;
+}
+
+.k-card.tilt {
+  transform: rotate(.42deg);
+}
+
+.k-card.urgent {
+  background: var(--sk-red-face);
+  box-shadow: inset 0 0 0 1.5px var(--sk-red-line-strong), 2px 3px 0 var(--sk-x-shadow-18);
+  transform: rotate(-.4deg);
+}
+
+.k-card.done {
+  opacity: .94;
+}
+
+.k-card.on-ai {
+  outline: 2px solid var(--sk-yellow-text);
+  outline-offset: 2px;
+}
+
+/* 大头针：只钉在今日那张大票上 */
+.k-pin {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  margin-left: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 3px 0 var(--sk-x-shadow-18), inset -2px -2px 0 var(--sk-shadow-weak);
+  z-index: 3;
+}
+
+.k-pin::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 11px;
+  width: 2px;
+  height: 8px;
+  background: var(--sk-line-strong);
+  transform: rotate(9deg);
+}
+
+/* ── 上半张 ── */
+.k-top {
+  padding: 9px 10px 0;
+}
+
+.k-card.wide .k-top {
+  padding: 11px 12px 0;
+}
+
+.k-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 12px;
+}
+
+.k-tag {
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--sk-line-strong);
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  color: var(--ink2);
+  white-space: nowrap;
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.k-card.urgent .k-tag {
+  color: var(--sk-on-red-face);
+  border-color: var(--sk-red-line-strong);
+}
+
+.k-flag {
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1px solid var(--sk-red-line-strong);
+  border-radius: 2px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  color: var(--sk-on-red-face);
+  transform: rotate(-2deg);
+  white-space: nowrap;
+}
+
+.k-stamp {
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1.5px solid var(--sk-green-line-strong);
+  border-radius: 3px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  color: var(--sk-green-text);
+  transform: rotate(-3deg);
+  white-space: nowrap;
+}
+
+.k-title {
+  margin-top: 5px;
+  font-family: var(--sk-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.k-card.wide .k-title {
+  font-size: 17px;
+}
+
+.k-meta {
+  margin-top: 3px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink3-text);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.k-card.urgent .k-meta {
+  color: var(--sk-on-red-face);
+}
+
+/* 交齐几分：小圆点；超过 8 人换成细进度条，不做失真的点阵 */
+.k-tally {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0 7px;
+}
+
+.k-dots {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.k-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  border: 1px solid var(--sk-line-strong);
+  background: var(--card);
+  box-sizing: border-box;
+}
+
+.k-dot.on {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.k-card.urgent .k-dot {
+  border-color: var(--sk-red-line-strong);
+  background: var(--sk-red-face);
+}
+
+.k-card.urgent .k-dot.on {
+  background: var(--sk-on-red-face);
+  border-color: var(--sk-on-red-face);
+}
+
+.k-card.done .k-dot.on {
+  background: var(--sk-green-text);
+  border-color: var(--sk-green-text);
+}
+
+.k-bar {
+  flex: 1;
+  height: 5px;
+  border: 1px solid var(--sk-line-strong);
+  border-radius: 999px;
+  background: var(--sk-warm-3);
+  overflow: hidden;
+}
+
+.k-bar-fill {
+  height: 100%;
+  background: var(--red);
+  border-radius: 999px;
+}
+
+.k-frac {
+  margin-left: auto;
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+
+.k-card.urgent .k-frac {
+  color: var(--sk-on-red-face);
+}
+
+.k-card.done .k-frac {
+  color: var(--sk-green-text);
+}
+
+/* ── 票根撕线：虚线 + 左右两个半圆缺口 ──
+   缺口用 9×18 的「半圆盒」：纸色填满，只给弧线描边，靠外的那条直边不描。
+   盒子的切边正好压在外框线内沿，弧线端点与 1.5px 外框同宽，
+   所以虚线、外框、缺口三者在连接处是一条线，不再有错位的接缝。 */
+.k-perf {
+  position: relative;
+  height: 18px;
+  margin: 0;
+  flex: none;
+}
+
+.k-perf::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8.25px;
+  border-top: 1.5px dashed var(--sk-line-strong);
+  z-index: 1;
+}
+
+.k-card.urgent .k-perf::before {
+  border-color: var(--sk-red-line-strong);
+}
+
+.k-notch {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 18px;
+  z-index: 2;
+  box-sizing: border-box;
+  background: var(--paper);
+  border: 1.5px solid var(--sk-line-strong);
+  pointer-events: none;
+}
+
+.k-notch.l {
+  left: 0;
+  border-left: none;
+  border-radius: 0 9px 9px 0;
+}
+
+.k-notch.r {
+  right: 0;
+  border-right: none;
+  border-radius: 9px 0 0 9px;
+}
+
+.k-card.urgent .k-notch {
+  border-color: var(--sk-red-line-strong);
+}
+
+/* ── 下半张：截止 + 一个动作 ── */
+.k-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 8px;
+}
+
+.k-card.wide .k-foot {
+  padding: 5px 12px 9px;
+  gap: 8px;
+}
+
+.k-when {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.k-when-k {
+  flex: none;
+  font-family: var(--sk-sans);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+  white-space: nowrap;
+}
+
+.k-when-v {
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink2);
+  letter-spacing: .1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.k-card.wide .k-when-v {
+  font-size: 11.5px;
+}
+
+.k-card.urgent .k-when-k,
+.k-card.urgent .k-when-v {
+  color: var(--sk-on-red-face);
+}
+
+.k-act {
+  margin-left: auto;
+  flex: none;
+  min-height: 28px;
+  padding: 0 7px;
+  border: 1.5px solid var(--sk-line-strong);
+  border-radius: 3px;
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.k-act.go {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--sk-on-ink);
+}
+
+.k-card.urgent .k-act.go {
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--sk-on-red);
+}
+
+.k-card.urgent .k-act {
+  background: var(--card);
+  color: var(--sk-on-red-face);
+  border-color: var(--sk-red-line-strong);
+}
+
+.k-card.urgent .k-act.go {
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--sk-on-red);
+}
+
+.k-act.wait {
+  border-style: dashed;
+  color: var(--sk-blue-text);
+}
+
+.k-card.wide .k-act {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 11.5px;
+}
+
+/* ── 贴新便签的空位 ── */
+.k-add {
+  position: relative;
+  padding: 21px 10px 10px;
+  margin-bottom: 10px;
+  background: var(--sk-warm-3);
+  border: 1.5px dashed var(--sk-line-strong);
+  border-radius: 4px;
+  transform: rotate(.7deg);
+  box-shadow: 2px 3px 0 var(--sk-x-shadow-18);
+  box-sizing: border-box;
+}
+
+.k-add--h {
+  transform: rotate(.2deg) translateY(-1px);
+}
+
+.k-add-tape {
+  top: -8px;
+  left: 50%;
+  margin-left: -23px;
+  width: 46px;
+  height: 16px;
+  transform: rotate(-2deg);
+}
+
+.k-add-t {
+  font-family: var(--sk-kai);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.k-add-s {
+  margin-top: 3px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink3-text);
+}
+
+.k-add-b {
+  margin-top: 8px;
+  height: 38px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--sk-on-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+/* ── 已归档：一张撕下来的窄条 ── */
+.k-arch-list {
+  margin-top: 4px;
+  border-top: 1px dashed var(--sk-line);
+  border-bottom: 1px dashed var(--sk-line);
+}
+
+.k-arch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 2px;
+  box-sizing: border-box;
+}
+
+.k-arch + .k-arch {
+  border-top: 1px dashed var(--sk-line);
+}
+
+.k-arch.on-ai {
+  outline: 2px solid var(--sk-yellow-text);
+  outline-offset: 1px;
+}
+
+.k-arch-d {
+  flex: none;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.k-arch-lb {
+  display: block;
+  font-family: var(--sk-sans);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+}
+
+.k-arch-date {
+  display: block;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+
+.k-arch-t {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ink3-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: line-through;
+  text-decoration-color: var(--sk-line-strong);
+}
+
+.k-arch-m {
+  flex: none;
+  font-family: var(--sk-sans);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  white-space: nowrap;
+}
+
+.k-arch-stamp {
+  flex: none;
+  padding: 1px 5px;
+  border: 1.5px solid var(--sk-green-line-strong);
+  border-radius: 3px;
+  font-family: var(--sk-sans);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  color: var(--sk-green-text);
+  transform: rotate(-3deg);
+  white-space: nowrap;
+}
+
+/* ── 页脚一句 ── */
+.foot-hint {
+  margin: 14px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--sk-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink3-text);
+  text-align: center;
+}
+
+.foot-hint::before,
+.foot-hint::after {
+  content: '';
+  width: 13px;
+  border-top: 1px solid var(--sk-line-strong);
+  flex: none;
+}
+
+/* ═══ 筛选生效提示条 ═══ */
+.ft-hint {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  background: var(--sk-warm-4);
+  border: 1.5px dashed var(--sk-line-strong);
+  border-radius: 8px;
+}
+
+.fh-t {
+  font-family: var(--sk-kai);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.fh-s {
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+
+/* ═══ 空态 ═══ */
+.hw-empty {
+  position: relative;
+  margin-top: 14px;
+  padding: 22px 16px 18px;
+  background: var(--card);
+  border: 2px dashed var(--sk-line-strong);
+  border-radius: 11px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.hw-empty-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -30px;
+  width: 60px;
+  height: 18px;
+}
+
+.hwe-t {
+  font-family: var(--sk-kai);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.hwe-s {
+  display: block;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink2);
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+.hwe-btn {
+  margin-top: 14px;
+  min-height: 44px;
+}
+
+/* ═══ 筛选面板 ═══ */
+.ft-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 200;
+  background: var(--sk-veil);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease-out;
+}
+
+.ft-mask.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ft-card {
+  position: relative;
+  width: 100%;
+  max-height: 78vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 6px 8px 0 var(--sk-x-shadow-18);
+  padding: 26px 18px 16px;
+  box-sizing: border-box;
+  transform: translateY(14px) scale(.97);
+  opacity: 0;
+  transition: transform .24s var(--spring), opacity .2s ease-out;
+}
+
+.ft-mask.is-open .ft-card {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.ft-tape {
+  top: -10px;
+  left: 50%;
+  margin-left: -30px;
+  width: 60px;
+  height: 18px;
+}
+
+.ft-t {
+  font-family: var(--sk-kai);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.ft-s {
+  font-family: var(--sk-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text);
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.ft-g {
+  margin-top: 14px;
+}
+
+.ft-k {
+  display: block;
+  font-family: var(--sk-sans);
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--ink2);
+  letter-spacing: 1px;
+}
+
+.ft-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.ft-chip {
+  padding: 8px 14px;
+  border: 1.5px solid var(--sk-line-strong);
+  border-radius: 999px;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink2);
+  background: var(--sk-float);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.ft-chip.on {
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--sk-on-red);
+}
+
+.ft-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.ft-acts .sk-btn {
+  flex: 1;
+  min-height: 44px;
+}
+
+/* 筛选开着时右上角那枚图标给一点红 */
+.tb-ic.hot {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* ═══ 窄屏（320）收紧 ═══ */
+@media (max-width: 340px) {
+  .hw-title { font-size: 25px; }
+  .k-cols { gap: 8px; }
+  .k-top { padding: 8px 8px 0; }
+  .k-foot { padding: 4px 8px 7px; gap: 4px; }
+  .k-card.wide .k-top { padding: 10px 11px 0; }
+  .k-card.wide .k-foot { padding: 5px 11px 8px; }
+  .k-title { font-size: 14px; }
+  .k-card.wide .k-title { font-size: 16px; }
+  .k-meta { font-size: 9px; }
+  .k-when-v { font-size: 9.5px; }
+  .k-act { padding: 0 6px; font-size: 9px; }
+  .k-card.wide .k-act { padding: 0 12px; font-size: 11px; }
+  .k-dots { gap: 2.5px; }
+  .k-dot { width: 6px; height: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-card { animation: none; }
+  .ft-mask,
+  .ft-card { transition: none; }
+}
+
+.k-act--h,
+.ft-chip--h {
+  transform: scale(.94);
+  opacity: .84;
+}
