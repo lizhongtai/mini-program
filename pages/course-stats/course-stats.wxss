@@ -1,0 +1,704 @@
+/* ═══ 课程统计与课酬账本 v2 · 紧凑三段式财务工作台 ═══ */
+.cs-tap { opacity: .76; }
+
+/* 1. 紧凑区间筛选栏 */
+.cs-range {
+  background: var(--card, #fffdf8);
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .14));
+  border-radius: 14px;
+  padding: 10px 11px;
+  box-shadow: var(--sk-elev-1, 0 2px 8px rgba(58, 52, 44, .04));
+  margin-bottom: 10px;
+}
+.cs-presets {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cs-chip {
+  flex: 1;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg, #faf6ee);
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .10));
+  color: var(--ink2, #6f6659);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+/* 温暖陶土高亮态（不再使用死黑填充） */
+.cs-chip.is-on {
+  background: var(--sk-red-face, rgba(199, 69, 42, .12));
+  border-color: var(--red, #c7452a);
+  color: var(--red, #c7452a);
+  font-weight: 800;
+}
+.cs-pickers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cs-pickers picker {
+  flex: 1;
+}
+.cs-date-box {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--bg, #faf6ee);
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .12));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+.cs-dk {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink3-text, #796d58);
+}
+.cs-dv {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink, #3a342c);
+  font-variant-numeric: tabular-nums;
+}
+.cs-to {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text, #796d58);
+}
+
+/* 骨架与错误 */
+.cs-skel-hero { height: 132px; border-radius: 14px; background: var(--sk-warm-2, #f3ebdc); margin-bottom: 10px; }
+.cs-skel-cal { height: 220px; border-radius: 14px; background: var(--sk-warm-2, #f3ebdc); }
+.cs-err {
+  background: var(--card, #fffdf8);
+  border: 1px dashed var(--sk-bd-strong, rgba(58, 52, 44, .2));
+  border-radius: 14px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.cs-err-t { display: block; font-size: 14.5px; font-weight: 800; color: var(--ink, #3a342c); }
+.cs-err-s { display: block; margin-top: 4px; font-size: 12px; color: var(--ink3-text, #796d58); }
+.cs-err-btn {
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--red, #c7452a);
+  color: var(--sk-on-red, #fff);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* 2. 精简课酬总览卡 */
+.cs-hero {
+  background: var(--card, #fffdf8);
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .15));
+  border-radius: 14px;
+  padding: 13px 14px 12px;
+  box-shadow: var(--sk-elev-1, 0 3px 12px rgba(58, 52, 44, .05));
+  margin-bottom: 10px;
+}
+.cs-hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cs-hero-main {
+  flex: 1;
+  min-width: 0;
+}
+.cs-hero-lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text, #796d58);
+}
+.cs-money-row {
+  margin-top: 3px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.cs-yen {
+  font-family: var(--sk-kai);
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--red, #c7452a);
+}
+.cs-money {
+  font-family: var(--sk-kai);
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--red, #c7452a);
+}
+.cs-est-box {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: var(--sk-yellow-face, rgba(196, 138, 28, .12));
+  text-align: right;
+}
+.cs-est-k {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--sk-yellow-text, #9c6a17);
+}
+.cs-est-v {
+  display: block;
+  margin-top: 1px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--sk-yellow-text, #9c6a17);
+  font-variant-numeric: tabular-nums;
+}
+.cs-kpi-strip {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--sk-bd, rgba(58, 52, 44, .13));
+  display: flex;
+  align-items: center;
+}
+.cs-kpi {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.cs-kpi-div {
+  width: 1px;
+  height: 20px;
+  background: var(--sk-bd, rgba(58, 52, 44, .12));
+}
+.cs-kv {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink, #3a342c);
+  font-variant-numeric: tabular-nums;
+}
+.cs-ku {
+  font-size: 10px;
+  font-weight: 700;
+  margin-left: 1px;
+  color: var(--ink2, #6f6659);
+}
+.cs-kk {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3-text, #796d58);
+}
+.cs-alert {
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--sk-red-face, rgba(199, 69, 42, .08));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cs-alert-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--red, #c7452a);
+  color: var(--sk-on-red, #fff);
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cs-alert-t {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--red, #c7452a);
+}
+.cs-alert-go {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--red, #c7452a);
+  flex-shrink: 0;
+}
+
+/* 3. 可收起区间日历卡 */
+.cs-cal {
+  background: var(--card, #fffdf8);
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .14));
+  border-radius: 14px;
+  padding: 11px 12px;
+  box-shadow: var(--sk-elev-1, 0 2px 10px rgba(58, 52, 44, .04));
+  margin-bottom: 10px;
+}
+.cs-cal-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cs-cal-hl {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.cs-cal-title {
+  font-family: var(--sk-kai);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink, #3a342c);
+}
+.cs-teach-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sk-red-face, rgba(199, 69, 42, .1));
+  color: var(--red, #c7452a);
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.cs-cal-toggle {
+  width: 56px;
+  text-align: right;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3-text, #796d58);
+}
+.cs-cal-body {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--sk-bd, rgba(58, 52, 44, .12));
+}
+
+/* 跨月顶部切换条 */
+.cs-mo-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cs-mo-tab {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--bg, #faf6ee);
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .10));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  box-sizing: border-box;
+}
+.cs-mo-tab.is-on {
+  background: var(--sk-red-face, rgba(199, 69, 42, .10));
+  border-color: var(--red, #c7452a);
+}
+.cs-mt-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink, #3a342c);
+}
+.cs-mo-tab.is-on .cs-mt-name {
+  color: var(--red, #c7452a);
+}
+.cs-mt-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text, #796d58);
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-wk-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 3px;
+}
+.cs-wk-th {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink3-text, #796d58);
+  padding: 2px 0;
+}
+.cs-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cs-cell {
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-sizing: border-box;
+  border: 1.5px solid transparent;
+}
+.cs-cell.is-empty { pointer-events: none; }
+.cs-cell.is-out {
+  opacity: .22;
+  pointer-events: none;
+}
+.cs-cell.has-cls {
+  background: var(--sk-yellow-face, rgba(196, 138, 28, .12));
+  border-color: rgba(196, 138, 28, .24);
+}
+.cs-cell.has-cls.is-done {
+  background: var(--sk-green-face, rgba(58, 128, 86, .12));
+  border-color: rgba(58, 128, 86, .24);
+}
+.cs-cell.is-today {
+  border-color: rgba(199, 69, 42, .45);
+}
+/* 选中态：柔和陶土浅底 + 清晰朱红描边（绝不使用黑色） */
+.cs-cell.is-sel {
+  background: var(--sk-red-face, rgba(199, 69, 42, .16)) !important;
+  border-color: var(--red, #c7452a) !important;
+}
+.cs-day-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink, #3a342c);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.cs-cell.is-sel .cs-day-num {
+  color: var(--red, #c7452a);
+}
+.cs-day-tag {
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(58, 52, 44, .07);
+  color: var(--ink2, #6f6659);
+  font-variant-numeric: tabular-nums;
+}
+.cs-cell.has-cls.is-done .cs-day-tag {
+  background: rgba(47, 125, 76, .15);
+  color: var(--green, #2f7d4c);
+}
+.cs-cell.is-sel .cs-day-tag {
+  background: rgba(199, 69, 42, .16);
+  color: var(--red, #c7452a);
+}
+
+.cs-cal-foot {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--sk-bd, rgba(58, 52, 44, .11));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  color: var(--ink3-text, #796d58);
+}
+.cs-lg-it { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.cs-lg-dot { width: 7px; height: 7px; border-radius: 2px; }
+.cs-lg-dot.is-done { background: var(--sk-green-face); border: 1px solid var(--green, #2f7d4c); }
+.cs-lg-dot.is-wait { background: var(--sk-yellow-face); border: 1px solid var(--sk-yellow-text, #9c6a17); }
+.cs-lg-tip { margin-left: auto; }
+
+/* 4. 零抖动三页签分段器（等宽、无 transform 缩放、无宽度跳变） */
+.cs-seg {
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--sk-warm-2, var(--sk-warm-13, #f0e8d9));
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .10));
+  margin-bottom: 10px;
+  box-sizing: border-box;
+}
+.cs-seg-it {
+  flex: 1;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--ink2, #6f6659);
+  font-size: 12px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+.cs-seg-it.is-on {
+  background: var(--card, #fffdf8);
+  color: var(--ink, #3a342c);
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgba(58, 52, 44, .08);
+}
+.cs-seg-n {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink3-text, #796d58);
+  font-variant-numeric: tabular-nums;
+}
+.cs-seg-it.is-on .cs-seg-n {
+  color: var(--red, #c7452a);
+}
+
+/* 统一明细容器卡 */
+.cs-panel {
+  background: var(--card, #fffdf8);
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .14));
+  border-radius: 14px;
+  padding: 12px 13px;
+  box-shadow: var(--sk-elev-1, 0 2px 10px rgba(58, 52, 44, .04));
+  margin-bottom: 14px;
+}
+.cs-empty-box {
+  padding: 20px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink3-text, #796d58);
+}
+
+/* 日历单日筛选条 */
+.cs-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  background: var(--sk-red-face, rgba(199, 69, 42, .09));
+}
+.cs-fb-txt {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--red, #c7452a);
+}
+.cs-fb-clr {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--card, #fffdf8);
+  border: 1px solid rgba(199, 69, 42, .28);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--red, #c7452a);
+  flex-shrink: 0;
+}
+
+/* 页签 A：全区间授课明细（按日期分组） */
+.cs-day-grp + .cs-day-grp {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--sk-bd, rgba(58, 52, 44, .10));
+}
+.cs-dg-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.cs-dg-date {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink, #3a342c);
+}
+.cs-dg-sum {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--red, #c7452a);
+  font-variant-numeric: tabular-nums;
+}
+.cs-ls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px dashed var(--sk-bd, rgba(58, 52, 44, .11));
+}
+.cs-ls-l { flex: 1; min-width: 0; }
+.cs-ls-r1 { display: flex; align-items: center; gap: 6px; }
+.cs-ls-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink, #3a342c);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-ls-st {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.cs-ls-st.is-done { background: var(--sk-green-face); color: var(--green, #2f7d4c); }
+.cs-ls-st.is-live { background: var(--sk-red-face); color: var(--red, #c7452a); }
+.cs-ls-st.is-wait { background: var(--sk-yellow-face); color: var(--sk-yellow-text, #9c6a17); }
+.cs-ls-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ink3-text, #796d58);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-ls-r { text-align: right; flex-shrink: 0; }
+.cs-ls-amt { display: block; font-size: 13px; font-weight: 900; color: var(--ink, #3a342c); font-variant-numeric: tabular-nums; }
+.cs-ls-hrs { display: block; font-size: 10px; font-weight: 700; color: var(--ink3-text, #796d58); }
+
+/* 页签 B：学员课时折叠汇总 */
+.cs-stu-sum-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+}
+.cs-ssb-l { flex: 1; min-width: 0; }
+.cs-ssb-t { display: block; font-size: 13.5px; font-weight: 800; color: var(--ink, #3a342c); font-variant-numeric: tabular-nums; }
+.cs-ssb-s { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--ink3-text, #796d58); font-variant-numeric: tabular-nums; }
+/* 固定宽度 44px，切换「展开/收起」绝不触发布局抖动 */
+.cs-ssb-btn {
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--bg, #faf6ee);
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .14));
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink2, #6f6659);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.cs-stu-list {
+  margin-top: 10px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--sk-bd, rgba(58, 52, 44, .13));
+}
+.cs-stu-row {
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--sk-bd, rgba(58, 52, 44, .11));
+}
+.cs-stu-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.cs-stu-top { display: flex; align-items: center; gap: 9px; }
+.cs-stu-av {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--sk-warm-2, var(--sk-warm-13, #f3ebdc));
+  border: 1px solid var(--sk-bd, rgba(58, 52, 44, .12));
+  color: var(--ink, #3a342c);
+  font-family: var(--sk-kai);
+  font-size: 14px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cs-stu-av.is-low {
+  background: var(--sk-red-face, rgba(199, 69, 42, .12));
+  border-color: rgba(199, 69, 42, .3);
+  color: var(--red, #c7452a);
+}
+.cs-stu-info { flex: 1; min-width: 0; }
+.cs-stu-nr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cs-stu-name { font-size: 13px; font-weight: 800; color: var(--ink, #3a342c); }
+.cs-stu-rem {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--sk-green-face, rgba(58, 128, 86, .1));
+  color: var(--green, #2f7d4c);
+  font-size: 9.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.cs-stu-rem.is-low {
+  background: var(--sk-red-face, rgba(199, 69, 42, .12));
+  color: var(--red, #c7452a);
+}
+.cs-stu-crs {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ink3-text, #796d58);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-stu-money { text-align: right; flex-shrink: 0; }
+.cs-sm-v { display: block; font-size: 14px; font-weight: 900; color: var(--red, #c7452a); font-variant-numeric: tabular-nums; }
+.cs-sm-est { display: block; margin-top: 1px; font-size: 9.5px; font-weight: 700; color: var(--ink3-text, #796d58); }
+.cs-stu-bar {
+  margin-top: 6px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg, #faf6ee);
+  overflow: hidden;
+}
+.cs-stu-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--red, #c7452a);
+  opacity: .75;
+}
+
+/* 页签 C：课程与计费对账 */
+.cs-audit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cs-ag-cell {
+  padding: 8px 6px;
+  border-radius: 9px;
+  background: var(--bg, #faf6ee);
+  text-align: center;
+}
+.cs-ag-v {
+  display: block;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink, #3a342c);
+  font-variant-numeric: tabular-nums;
+}
+.cs-ag-v.is-done { color: var(--green, #2f7d4c); }
+.cs-ag-v.is-wait { color: var(--sk-yellow-text, #9c6a17); }
+.cs-ag-k {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink3-text, #796d58);
+}
+.cs-crs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px dashed var(--sk-bd, rgba(58, 52, 44, .11));
+}
+.cs-crs-l { flex: 1; min-width: 0; }
+.cs-crs-name { display: block; font-size: 13px; font-weight: 800; color: var(--ink, #3a342c); }
+.cs-crs-sub { display: block; margin-top: 2px; font-size: 10.5px; color: var(--ink3-text, #796d58); }
+.cs-crs-amt { font-size: 14px; font-weight: 900; color: var(--ink, #3a342c); font-variant-numeric: tabular-nums; flex-shrink: 0; }

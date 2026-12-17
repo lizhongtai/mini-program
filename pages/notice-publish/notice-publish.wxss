@@ -5,7 +5,7 @@
 .sk-flabel { font-family: var(--sk-sans); font-size: 12.5px; font-weight: 800; }
 /* 全局 .hint 是 9px + --ink3：字号低于口径，颜色还用了「弱化图形」令牌（3:1）。
    --ink3-text 才是三级正文令牌（≥4.5），两处一起纠。 */
-.sk-flabel .hint { font-size: 10.5px; color: var(--ink3-text); }
+.sk-flabel .hint { font-size: 12px; color: var(--ink3-text); }
 .hint.bad { color: var(--sk-red-text); }
 
 /* ═══ 正文预览卡 ═══
@@ -17,7 +17,7 @@
   padding: 12px 14px;
   background: var(--card);
   border: 1.5px solid var(--ink);
-  border-radius: 6px;
+  border-radius: var(--sk-r-lg);
   box-shadow: 2px 2.5px 0 var(--sk-shadow-soft);
   overflow: hidden;
   box-sizing: border-box;
@@ -53,7 +53,7 @@
 
 .ed-holder-s {
   margin-top: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
   text-align: center;
@@ -90,7 +90,7 @@
 }
 
 .ed-foot-l {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
 }
@@ -100,7 +100,7 @@
   display: flex;
   align-items: center;
   padding-left: 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .3px;
   color: var(--ink);
@@ -119,7 +119,7 @@
   display: flex;
   flex-direction: column;
   background: var(--paper);
-  animation: ed-in .18s var(--ease) both;
+  animation: none;
 }
 
 @keyframes ed-in {
@@ -177,7 +177,7 @@
 
 .ed-nav-cnt {
   font-family: 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
 }
@@ -233,7 +233,7 @@
   margin: 8px 14px 10px;
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: var(--sk-r-lg);
   border: 1.5px solid var(--sk-x-line-ink-26);
   background-color: var(--card);
   background-image: repeating-linear-gradient(180deg,
@@ -247,7 +247,7 @@
   padding: 6px 12px;
   background: var(--sk-yellow-face);
   border-bottom: 1px dashed var(--sk-yellow-line);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--sk-yellow-text-2);
   text-align: center;
@@ -301,7 +301,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--sk-r-md);
   border: 1.5px solid var(--sk-x-line-ink-22);
   background: var(--card);
   font-size: 12px;
@@ -323,7 +323,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--sk-r-md);
   border: 1.5px solid var(--sk-x-line-ink-22);
   background: var(--card);
   font-size: 13px;
@@ -342,7 +342,7 @@
 .ed-pill.i { font-family: Georgia, serif; font-style: italic; font-weight: 600; }
 .ed-pill.u { text-decoration: underline; }
 .ed-pill.s { text-decoration: line-through; }
-.ed-pill.clear { flex: 1.4; font-size: 11px; color: var(--ink3-text); border-style: dashed; }
+.ed-pill.clear { flex: 1.4; font-size: 12px; color: var(--ink3-text); border-style: dashed; }
 
 /* 常驻单行高频工具栏 */
 .ed-bar-scroll {
@@ -367,7 +367,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: var(--sk-r-md);
   border: 1.5px solid var(--sk-x-line-ink-22);
   background: var(--card);
   font-size: 12px;
@@ -421,7 +421,7 @@
 .chip {
   min-height: 44px; display: flex; align-items: center;
   padding: 7px 14px; border: 1.5px solid var(--sk-x-line-ink-28); border-radius: 999px;
-  background: var(--card); font-size: 11px; font-weight: 800; color: var(--ink2);
+  background: var(--card); font-size: 12px; font-weight: 800; color: var(--ink2);
   transition: all .16s var(--spring); box-sizing: border-box;
 }
 .chip.on { background: var(--ink); color: var(--sk-on-ink); border-color: var(--ink); transform: rotate(-1.5deg); }
@@ -429,7 +429,7 @@
 /* 老师投不了老师：留着一排按不动的方章，比悄悄少一个选项说得清。
    虚线 + 三级正文字色，不用 opacity（整块压半透明会把字也一起抹掉）。 */
 .chip.lock { color: var(--ink3-text); background: transparent; border-style: dashed; }
-.chip-empty { font-size: 10.5px; color: var(--ink3-text); font-weight: 700; align-self: center; }
+.chip-empty { font-size: 12px; color: var(--ink3-text); font-weight: 700; align-self: center; }
 
 /* ═══ 置顶卡 ═══ */
 .top-card { margin-top: 20px; padding: 13px 16px; display: flex; align-items: center; gap: 12px; }
@@ -437,7 +437,7 @@
 .tc-tape { top: -10px; left: 50%; margin-left: -28px; width: 56px; height: 18px; }
 .tc-b { flex: 1; min-width: 0; }
 .tc-n { font-size: 12.5px; font-weight: 900; }
-.tc-s { font-size: 10.5px; color: var(--ink3-text); font-weight: 700; margin-top: 3px; }
+.tc-s { font-size: 12px; color: var(--ink3-text); font-weight: 700; margin-top: 3px; }
 
 .switch {
   width: 44px; height: 24px; border-radius: 999px; border: 1.5px solid var(--sk-x-line-ink-30);
@@ -462,21 +462,21 @@
   text-align: center;
 }
 .er-t { font-family: var(--sk-kai); font-size: 15px; font-weight: 400; color: var(--ink); }
-.er-s { font-family: var(--sk-sans); font-size: 11px; font-weight: 700; color: var(--ink3-text); line-height: 1.6; margin-top: 4px; }
+.er-s { font-family: var(--sk-sans); font-size: 12px; font-weight: 700; color: var(--ink3-text); line-height: 1.6; margin-top: 4px; }
 .er-b { margin: 12px auto 0; min-height: 44px; display: inline-flex; align-items: center; }
-.er-h { margin-top: 9px; font-size: 10.5px; font-weight: 700; color: var(--ink3-text); }
+.er-h { margin-top: 9px; font-size: 12px; font-weight: 700; color: var(--ink3-text); }
 
 .err {
   margin-top: 16px; padding: 10px 12px; background: var(--sk-red-face);
   border: 1.5px solid var(--sk-red-line-light); border-radius: 6px;
-  font-size: 10.5px; font-weight: 800; color: var(--sk-on-red-face);
+  font-size: 12px; font-weight: 800; color: var(--sk-on-red-face);
 }
 
 /* ═══ 底栏：按钮 + 拦截原因两行，谁在挡发布要说得出来 ═══ */
 .np-foot { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .np-foot .sk-btn { width: 100%; min-height: 44px; justify-content: center; }
 .sk-btn.off { opacity: .5; box-shadow: none; transform: none; }
-.foot-hint { text-align: center; font-size: 10.5px; font-weight: 700; line-height: 1.4; color: var(--ink3-text); }
+.foot-hint { text-align: center; font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--ink3-text); }
 
 @media (prefers-reduced-motion: reduce) {
   .chip,
@@ -496,7 +496,7 @@
 
 .np-tpl-k {
   display: block;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink3-text);
   letter-spacing: .5px;
@@ -517,7 +517,7 @@
   border-radius: 999px;
   border: 1.5px dashed var(--sk-x-line-ink-26);
   background: var(--sk-warm-3);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink2);
   box-sizing: border-box;
@@ -539,7 +539,7 @@
   position: relative;
   margin-top: 16px;
   padding: 18px 16px 12px 20px;
-  border-radius: 12px;
+  border-radius: var(--sk-r-lg);
   border: 1.5px solid var(--ink);
   background-color: var(--card);
   background-image: repeating-linear-gradient(180deg,
@@ -583,7 +583,7 @@
 
 .np-sec-cnt {
   font-family: 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
 }

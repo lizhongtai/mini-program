@@ -1,0 +1,287 @@
+/* ═══ Apple Liquid Glass 液态玻璃底部导航栏变量表（浅色 / 深色双档严格隔离）═══ */
+.tabs {
+  --paper: #fbf6ea;
+  --card: #fffdf8;
+  --ink: #3a342c;
+  --ink2: #70675b;
+  --ink3-text: #6d6355;
+  --red: #d9583e;
+  --yellow: #e8b64c;
+  --sk-brand-red: #d9634a;
+  --sk-on-red: #fffdf8;
+  --sk-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, 'Helvetica Neue', sans-serif;
+
+  /* ── Apple Liquid Glass 浅色光学玻璃层 ── */
+  --lg-shell-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .72) 0%,
+    rgba(252, 249, 243, .48) 52%,
+    rgba(255, 255, 255, .62) 100%
+  );
+  --lg-shell-border: rgba(255, 255, 255, .78);
+  --lg-shell-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .96),
+    inset 0 -1px 0 rgba(255, 255, 255, .44),
+    inset 1px 0 1px rgba(255, 255, 255, .52),
+    inset -1px 0 1px rgba(255, 255, 255, .52),
+    0 14px 34px rgba(46, 36, 24, .14),
+    0 3px 8px rgba(46, 36, 24, .07);
+  --lg-sheen: linear-gradient(
+    122deg,
+    rgba(255, 255, 255, .48) 0%,
+    rgba(255, 255, 255, .04) 36%,
+    rgba(255, 255, 255, .20) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --lg-rim-top: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, .10) 0%,
+    rgba(255, 255, 255, .95) 26%,
+    rgba(255, 246, 232, .85) 52%,
+    rgba(255, 255, 255, .95) 78%,
+    rgba(255, 255, 255, .10) 100%
+  );
+
+  /* ── 液态水滴透镜滑块（浅色）── */
+  --lg-pill-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .90) 0%,
+    rgba(255, 251, 244, .54) 56%,
+    rgba(255, 255, 255, .76) 100%
+  );
+  --lg-pill-border: rgba(255, 255, 255, .92);
+  --lg-pill-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -2px 4px rgba(217, 88, 62, .11),
+    0 5px 14px rgba(48, 36, 24, .12),
+    0 1px 3px rgba(48, 36, 24, .06);
+  --lg-pill-glint: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .92) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --lg-pill-caustic: radial-gradient(
+    ellipse at 50% 92%,
+    rgba(232, 182, 76, .24) 0%,
+    rgba(217, 99, 74, .10) 48%,
+    transparent 74%
+  );
+  --lg-badge-ring: rgba(255, 253, 248, .92);
+  --lg-icon-off: #6d6355;
+  --lg-icon-on: #d9583e;
+  --lg-icon-fill: #f3c865;
+  --lg-icon-paper: #fffdf8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tabs {
+    --paper: #16130f;
+    --card: #221f1a;
+    --ink: #e8e0d2;
+    --ink2: #9a8d7e;
+    --ink3-text: #a99f91;
+    --red: #eb8467;
+    --yellow: #f0c469;
+    --sk-brand-red: #eb8467;
+    --sk-on-red: #1d1712;
+
+    /* ── Apple Liquid Glass 深色曜石光学玻璃层 ── */
+    --lg-shell-bg: linear-gradient(
+      180deg,
+      rgba(54, 49, 43, .62) 0%,
+      rgba(26, 23, 19, .50) 54%,
+      rgba(38, 34, 29, .58) 100%
+    );
+    --lg-shell-border: rgba(255, 255, 255, .17);
+    --lg-shell-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, .28),
+      inset 0 -1px 0 rgba(255, 255, 255, .07),
+      inset 1px 0 1px rgba(255, 255, 255, .12),
+      inset -1px 0 1px rgba(255, 255, 255, .12),
+      0 16px 40px rgba(0, 0, 0, .62),
+      0 4px 12px rgba(0, 0, 0, .36);
+    --lg-sheen: linear-gradient(
+      122deg,
+      rgba(255, 255, 255, .14) 0%,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, .07) 68%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    --lg-rim-top: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, .03) 0%,
+      rgba(255, 255, 255, .42) 26%,
+      rgba(255, 232, 200, .28) 52%,
+      rgba(255, 255, 255, .42) 78%,
+      rgba(255, 255, 255, .03) 100%
+    );
+
+    /* ── 液态水滴透镜滑块（深色）── */
+    --lg-pill-bg: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, .22) 0%,
+      rgba(255, 255, 255, .08) 56%,
+      rgba(255, 255, 255, .15) 100%
+    );
+    --lg-pill-border: rgba(255, 255, 255, .24);
+    --lg-pill-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, .38),
+      inset 0 -2px 5px rgba(235, 132, 103, .18),
+      0 6px 18px rgba(0, 0, 0, .44),
+      0 1px 3px rgba(0, 0, 0, .28);
+    --lg-pill-glint: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, .34) 0%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    --lg-pill-caustic: radial-gradient(
+      ellipse at 50% 92%,
+      rgba(240, 196, 105, .22) 0%,
+      rgba(235, 132, 103, .12) 48%,
+      transparent 74%
+    );
+    --lg-badge-ring: rgba(34, 30, 25, .92);
+    --lg-icon-off: #a99f91;
+    --lg-icon-on: #eb8467;
+    --lg-icon-fill: #f0c469;
+    --lg-icon-paper: #26221c;
+  }
+}
+
+.tabs.sk-tb-light {
+  --paper: #fbf6ea;
+  --card: #fffdf8;
+  --ink: #3a342c;
+  --ink2: #70675b;
+  --ink3-text: #6d6355;
+  --red: #d9583e;
+  --yellow: #e8b64c;
+  --sk-brand-red: #d9634a;
+  --sk-on-red: #fffdf8;
+  --lg-shell-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .72) 0%,
+    rgba(252, 249, 243, .48) 52%,
+    rgba(255, 255, 255, .62) 100%
+  );
+  --lg-shell-border: rgba(255, 255, 255, .78);
+  --lg-shell-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .96),
+    inset 0 -1px 0 rgba(255, 255, 255, .44),
+    inset 1px 0 1px rgba(255, 255, 255, .52),
+    inset -1px 0 1px rgba(255, 255, 255, .52),
+    0 14px 34px rgba(46, 36, 24, .14),
+    0 3px 8px rgba(46, 36, 24, .07);
+  --lg-sheen: linear-gradient(
+    122deg,
+    rgba(255, 255, 255, .48) 0%,
+    rgba(255, 255, 255, .04) 36%,
+    rgba(255, 255, 255, .20) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --lg-rim-top: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, .10) 0%,
+    rgba(255, 255, 255, .95) 26%,
+    rgba(255, 246, 232, .85) 52%,
+    rgba(255, 255, 255, .95) 78%,
+    rgba(255, 255, 255, .10) 100%
+  );
+  --lg-pill-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .90) 0%,
+    rgba(255, 251, 244, .54) 56%,
+    rgba(255, 255, 255, .76) 100%
+  );
+  --lg-pill-border: rgba(255, 255, 255, .92);
+  --lg-pill-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -2px 4px rgba(217, 88, 62, .11),
+    0 5px 14px rgba(48, 36, 24, .12),
+    0 1px 3px rgba(48, 36, 24, .06);
+  --lg-pill-glint: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .92) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --lg-pill-caustic: radial-gradient(
+    ellipse at 50% 92%,
+    rgba(232, 182, 76, .24) 0%,
+    rgba(217, 99, 74, .10) 48%,
+    transparent 74%
+  );
+  --lg-badge-ring: rgba(255, 253, 248, .92);
+  --lg-icon-off: #6d6355;
+  --lg-icon-on: #d9583e;
+  --lg-icon-fill: #f3c865;
+  --lg-icon-paper: #fffdf8;
+}
+
+.tabs.sk-tb-dark {
+  --paper: #16130f;
+  --card: #221f1a;
+  --ink: #e8e0d2;
+  --ink2: #9a8d7e;
+  --ink3-text: #a99f91;
+  --red: #eb8467;
+  --yellow: #f0c469;
+  --sk-brand-red: #eb8467;
+  --sk-on-red: #1d1712;
+  --lg-shell-bg: linear-gradient(
+    180deg,
+    rgba(54, 49, 43, .62) 0%,
+    rgba(26, 23, 19, .50) 54%,
+    rgba(38, 34, 29, .58) 100%
+  );
+  --lg-shell-border: rgba(255, 255, 255, .17);
+  --lg-shell-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .28),
+    inset 0 -1px 0 rgba(255, 255, 255, .07),
+    inset 1px 0 1px rgba(255, 255, 255, .12),
+    inset -1px 0 1px rgba(255, 255, 255, .12),
+    0 16px 40px rgba(0, 0, 0, .62),
+    0 4px 12px rgba(0, 0, 0, .36);
+  --lg-sheen: linear-gradient(
+    122deg,
+    rgba(255, 255, 255, .14) 0%,
+    rgba(255, 255, 255, 0) 36%,
+    rgba(255, 255, 255, .07) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --lg-rim-top: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, .03) 0%,
+    rgba(255, 255, 255, .42) 26%,
+    rgba(255, 232, 200, .28) 52%,
+    rgba(255, 255, 255, .42) 78%,
+    rgba(255, 255, 255, .03) 100%
+  );
+  --lg-pill-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .22) 0%,
+    rgba(255, 255, 255, .08) 56%,
+    rgba(255, 255, 255, .15) 100%
+  );
+  --lg-pill-border: rgba(255, 255, 255, .24);
+  --lg-pill-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, .38),
+    inset 0 -2px 5px rgba(235, 132, 103, .18),
+    0 6px 18px rgba(0, 0, 0, .44),
+    0 1px 3px rgba(0, 0, 0, .28);
+  --lg-pill-glint: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .34) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --lg-pill-caustic: radial-gradient(
+    ellipse at 50% 92%,
+    rgba(240, 196, 105, .22) 0%,
+    rgba(235, 132, 103, .12) 48%,
+    transparent 74%
+  );
+  --lg-badge-ring: rgba(34, 30, 25, .92);
+  --lg-icon-off: #a99f91;
+  --lg-icon-on: #eb8467;
+  --lg-icon-fill: #f0c469;
+  --lg-icon-paper: #26221c;
+}

@@ -1,9 +1,16 @@
 <sk-theme>
 <sk-shell title="在读学员" back="{{true}}" corner="stamp">
-  <view slot="actions" class="tb-acts">
+  <view slot="actions" wx:if="{{!denied}}" class="tb-acts">
     <view class="tb-ic wide">{{total}} 位</view>
   </view>
 
+  <view wx:if="{{denied}}" class="sk-empty denied">
+    <text class="t">学员名册是老师专属</text>
+    <text class="s">家长与同学可在「我的」页面查看关联的成长档案</text>
+    <view class="sk-btn denied-btn" style="margin-top:14px" hover-class="sk-btn--h" bindtap="goHome">回首页</view>
+  </view>
+
+  <block wx:else>
   <view class="search">
     <view class="search-ic">⌕</view>
     <input class="search-in" value="{{keyword}}" placeholder="搜学员姓名 / 编号" placeholder-class="sk-ph"
@@ -64,5 +71,6 @@
   </view>
 
   <view wx:if="{{!loading && capped}}" class="st-cap">名单只取了前 50 位，用上面的搜索框直接找人更快</view>
+  </block>
 </sk-shell>
 </sk-theme>

@@ -9,7 +9,7 @@ const PAGE_SIZE = 30
 
 Page({
   data: {
-    role: 'teacher',
+    role: 'student',
     isTeacher: false,
     tab: 0,
     tabs: ['待审批', '全部'],

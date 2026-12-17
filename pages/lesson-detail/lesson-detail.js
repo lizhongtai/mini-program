@@ -1,5 +1,5 @@
-const { getRole } = require('../../utils/role')
-const { schedule, attendance } = require('../../utils/api')
+const { getRole, getActiveChildId } = require('../../utils/role')
+const { schedule, attendance, parent } = require('../../utils/api')
 const A = require('../../utils/adapter')
 const drawQrcode = require('../../utils/weapp.qrcode.min.js')
 const qrfit = require('../../utils/qrfit')
@@ -7,12 +7,13 @@ const theme = require('../../utils/theme')
 
 Page({
   data: {
-    role: 'teacher',
+    role: 'student',
     id: null,
     loading: true,
     error: '',
     lesson: null,
     roster: [],
+    feedbacks: [],
     starting: false,
     completing: false,
     lampShow: false,
@@ -46,9 +47,15 @@ Page({
 
   onLoad(q) {
     this._alive = true
+    this._visited = false
     this._timers = []
+    this._queryStudentId = q && q.studentId ? Number(q.studentId) || 0 : 0
+    this._matchedStudentId = 0
+    this._myChildIds = null
+    this._disablingQr = false
+    this._completingModal = false
     this.setData({
-      role: getRole() || 'teacher',
+      role: getRole() || 'student',
       id: q && q.id ? Number(q.id) : null
     })
     this.load()
@@ -66,6 +73,10 @@ Page({
     if (this.data.qrToken && this._qrExpireAt) {
       this._tickCountdown()
     }
+    if (this._visited && this.data.id) {
+      this.load(true)
+    }
+    this._visited = true
   },
 
   onPullDownRefresh() {
@@ -89,20 +100,119 @@ Page({
       if (!this._alive) return
       const details = d.studentDetails || []
       const source = details.length ? details : (d.students || [])
-      const roster = source.map((s, i) => ({
-        id: s.studentId != null ? s.studentId : s.id,
-        name: s.realName || s.name || '学员',
-        ini: String(s.realName || s.name || '学').slice(0, 1),
-        att: A.attendanceText(s.attendanceStatus),
-        attStatus: s.attendanceStatus != null ? s.attendanceStatus : 0,
-        hue: (i * 47 + 200) % 360,      // 照片底色：每人独立色相
-        tilt: (i % 3 - 1) * 1.2,        // 张贴倾斜 ±1.2°
-        tapeL: 18 + ((i * 23) % 52),    // 胶带横向位置 18%~70%
-        tapeR: (i % 3 - 1) * 2.4,       // 胶带角度 = 卡角 × 2
-        tapeW: 46 + ((i * 11) % 21),    // 胶带宽度 46~66px
-        tapeY: -12 + ((i * 5) % 7),     // 胶带纵向 -12~-6px
-        z: (i % 2) + 1                  // 叠贴层级
-      }))
+      const rateWords = ['', '需加强', '待巩固', '良好', '优秀', '超棒']
+      const roster = source.map((s, i) => {
+        const rem = s.remainingHours != null ? Math.round(Number(s.remainingHours) * 10) / 10 : null
+        const tot = s.totalHours != null ? Math.round(Number(s.totalHours) * 10) / 10 : null
+        return {
+          id: s.studentId != null ? s.studentId : s.id,
+          name: s.realName || s.name || '学员',
+          ini: String(s.realName || s.name || '学').slice(0, 1),
+          att: A.attendanceText(s.attendanceStatus),
+          attStatus: s.attendanceStatus != null ? s.attendanceStatus : 0,
+          remainingHours: rem,
+          totalHours: tot,
+          lowHours: rem != null && rem <= 3,
+          hasFeedback: !!s.feedbackId,
+          feedbackHasFlower: !!s.feedbackHasFlower,
+          hue: (i * 47 + 200) % 360,
+          tilt: (i % 3 - 1) * 1.2,
+          tapeL: 18 + ((i * 23) % 52),
+          tapeR: (i % 3 - 1) * 2.4,
+          tapeW: 46 + ((i * 11) % 21),
+          tapeY: -12 + ((i * 5) % 7),
+          z: (i % 2) + 1
+        }
+      })
+
+      // 学生/家长端按角色精准匹配对应学员，避免班课盲取 roster[0] 串号
+      let primaryStu = null
+      if (this.data.role === 'student') {
+        let myStuId = 0
+        try {
+          const ui = wx.getStorageSync('user_info') || {}
+          myStuId = Number(ui.studentId) || 0
+        } catch (e) {}
+        if (myStuId) {
+          primaryStu = roster.find((r) => Number(r.id) === myStuId) || null
+        } else if (roster.length === 1) {
+          primaryStu = roster[0]
+        }
+      } else if (this.data.role === 'parent') {
+        const preferId = this._queryStudentId || getActiveChildId()
+        if (preferId) {
+          primaryStu = roster.find((r) => Number(r.id) === Number(preferId)) || null
+        }
+        if (!primaryStu && roster.length) {
+          if (!Array.isArray(this._myChildIds)) {
+            try {
+              const kids = await parent.children()
+              const arr = Array.isArray(kids) ? kids : ((kids && kids.items) || [])
+              this._myChildIds = arr.map((c) => Number(c.studentId || c.id)).filter(Boolean)
+            } catch (e) {
+              this._myChildIds = []
+            }
+          }
+          if (!this._alive) return
+          if (this._myChildIds.length) {
+            primaryStu = roster.find((r) => this._myChildIds.indexOf(Number(r.id)) !== -1) || null
+          }
+        }
+        this._matchedStudentId = primaryStu ? Number(primaryStu.id) || 0 : 0
+      } else {
+        primaryStu = roster.length ? roster[0] : null
+      }
+      const remH = primaryStu && primaryStu.remainingHours != null ? primaryStu.remainingHours : null
+      const totH = primaryStu && primaryStu.totalHours != null ? primaryStu.totalHours : null
+
+      const hw = d.homework ? {
+        id: d.homework.id,
+        title: d.homework.title || '课后作业',
+        deadline: d.homework.deadline ? A.mdhm(d.homework.deadline) : '',
+        submittedCount: d.homework.submittedCount || 0,
+        reviewedCount: d.homework.reviewedCount || 0,
+        studentCount: d.homework.studentCount || 0
+      } : null
+
+      const feedbacks = (d.feedbacks || []).map((f) => {
+        const r = Math.max(0, Math.min(5, Math.round(Number(f.rating) || 0)))
+        const sName = f.studentName || '学员'
+        const tName = f.teacherName || d.teacherName || '任课老师'
+        const displayWho = this.data.role === 'teacher' ? sName : tName
+        return {
+          id: f.id,
+          studentId: f.studentId,
+          studentName: sName,
+          teacherName: tName,
+          ini: String(displayWho || '评').slice(0, 1),
+          rating: r,
+          stars: [1, 2, 3, 4, 5].map((v) => ({ v, on: v <= r })),
+          rateWord: rateWords[r] || '',
+          hasFlower: !!f.hasFlower,
+          summary: f.summary || '',
+          performance: f.performance || '',
+          weakness: f.weakness || '',
+          nextPlan: f.nextPlan || '',
+          time: f.createdTime ? A.mdhm(f.createdTime) : ''
+        }
+      })
+
+      const stNum = Number(d.status)
+      // 以真实名单中的出勤/迟到人数为准，防止后端 signedCount 字段未及时同步导致「已签完仍显示未签到」
+      const rosterSigned = roster.filter((r) => r.attStatus === 1 || r.attStatus === 2).length
+      const cntNum = details.length ? roster.length : (d.studentCount != null ? Number(d.studentCount) : roster.length)
+      const signedNum = details.length
+        ? rosterSigned
+        : (d.signedCount != null ? Number(d.signedCount) : rosterSigned)
+      const unsignedNum = Math.max(0, cntNum - signedNum)
+      const signedPct = cntNum > 0 ? Math.min(100, Math.round((signedNum / cntNum) * 100)) : 0
+      const stKey = stNum === 1 ? 'wait' : (stNum === 2 ? 'live' : (stNum === 3 ? 'done' : 'void'))
+      const stepIdx = stNum === 1 ? 0 : (stNum === 2 ? 1 : (stNum === 3 ? 2 : -1))
+      const startDt = A.toLocal(d.startTime)
+      const endDt = A.toLocal(d.endTime)
+      const durMin = (startDt && endDt) ? Math.round((endDt.getTime() - startDt.getTime()) / 60000) : 0
+      const durationText = durMin > 0 ? (durMin + ' 分钟') : ''
+
       this.setData({
         lesson: {
           id: d.id,
@@ -110,18 +220,30 @@ Page({
           e: A.hhmm(d.endTime),
           date: A.ymd(d.startTime),
           n: d.courseName || '课程',
+          subject: d.courseSubject || '',
+          teacher: d.teacherName || '任课老师待定',
           r: d.location || '待定教室',
           lb: A.lessonStatusText(d.status),
           cls: A.lessonCls(d.status),
-          st: d.status,
-          cnt: d.studentCount != null ? d.studentCount : roster.length,
+          st: stNum,
+          stKey,
+          stepIdx,
+          durationText,
+          cnt: cntNum,
+          signed: signedNum,
+          unsigned: unsignedNum,
+          signedPct,
+          remainingHours: remH,
+          totalHours: totH,
+          lowHours: remH != null && remH <= 3,
+          homework: hw,
           note: (function () {
             const r = String(d.remark || '').trim()
-            // 过滤内部技术标记（全大写+下划线的种子标识，如 DEMO_PRESENTATION），不当作课次备注展示
             return /^[A-Z][A-Z0-9_]{5,}$/.test(r) ? '' : r
           })()
         },
         roster,
+        feedbacks,
         opsNote: this.buildOpsNote(d.status, this.data.role),
         loading: false
       })
@@ -153,37 +275,53 @@ Page({
   startLesson() {
     if (this.data.starting) return
     this.setData({ starting: true })
+    wx.showLoading({ title: '正在开课…', mask: true })
     schedule.start(this.data.id).then(() => {
+      wx.hideLoading()
       this.setData({ starting: false })
-      wx.showToast({ title: '已开始上课', icon: 'none' })
+      wx.showToast({ title: '已开始上课', icon: 'success' })
       this.load()
     }).catch((e) => {
+      wx.hideLoading()
       this.setData({ starting: false })
       wx.showToast({ title: (e && e.message) || '开始上课失败', icon: 'none' })
     })
   },
 
   completeLesson() {
-    if (this.data.completing) return
+    if (this.data.completing || this._completingModal) return
+    const l = this.data.lesson || {}
+    const unsigned = Math.max(0, (l.cnt || 0) - (l.signed || 0))
+    const content = unsigned > 0
+      ? ('当前还有 ' + unsigned + ' 名学员未签到，结束后将自动标记缺勤，且无法再生成签到码。')
+      : '本节学员已全部签到，确认结束上课并归档考勤吗？'
+    this._completingModal = true
     wx.showModal({
-      title: '结束上课',
-      content: '未签到的学生会自动标记缺勤，且不能再生成签到码',
-      confirmText: '结束',
+      title: '结束本节课',
+      content,
+      confirmText: '确认结束',
+      confirmColor: '#c7452a',
       success: (res) => {
-        if (!res.confirm) return
+        if (!res.confirm || this.data.completing) return
         this.setData({ completing: true })
-        // 先判定这是不是今天最后一节课，再结束——决定要不要放收工动画
-        this.checkIsLastToday().then((isLast) => {
-          schedule.complete(this.data.id).then(() => {
+        wx.showLoading({ title: '正在结束…', mask: true })
+        // 先判定这是不是当天最后一节课，再结束——决定是否播放收工动画
+        this.checkIsLastToday().catch(() => false).then((isLast) => {
+          return schedule.complete(this.data.id).then(() => {
+            wx.hideLoading()
             this.setData({ completing: false })
-            wx.showToast({ title: '已结束', icon: 'none' })
+            wx.showToast({ title: '已结束上课', icon: 'success' })
             this.load()
             if (isLast) this.showLamp()
-          }).catch((e) => {
-            this.setData({ completing: false })
-            wx.showToast({ title: (e && e.message) || '结束失败', icon: 'none' })
           })
+        }).catch((e) => {
+          wx.hideLoading()
+          this.setData({ completing: false })
+          wx.showToast({ title: (e && e.message) || '结束上课失败', icon: 'none' })
         })
+      },
+      complete: () => {
+        this._completingModal = false
       }
     })
   },
@@ -243,22 +381,25 @@ Page({
       const maxUseCount = Math.max(50, (this.data.roster || []).length * 2)
       const d = (await attendance.createQr({ scheduleId: this.data.id, expireSeconds: 300, maxUseCount })) || {}
       if (!this._alive) return
-      this.setData({
-        qrToken: d.token || d.code || '',
-        qrCodeId: d.qrCodeId || d.id || null,
-        qrCourse: this.data.lesson ? this.data.lesson.n : '课程'
-      })
-      // canvas 置于弹层内（wx:if=!qrImage）：弹层渲染后绘制 → 导出图片 → 出图后 canvas 移除
-      // 好处：canvas 不常驻页面（关闭弹层即销毁），根治「关掉后还残留二维码」
-      this.setData({ qrImage: '' })
-      this.startCountdown()
-
-      // 画布尺寸必须是「模块数 × 整数倍」，否则每模块会在 4/5 像素间交替（锯齿 + 粘连）
-      const qrText = 'teacherhub://attendance/' + this.data.qrToken
+      const token = d.token || d.code || ''
+      const qrText = 'teacherhub://attendance/' + token
       const fit = qrfit.fitSize(qrText, 200)
-      this.setData({ qrSize: fit.size })
+      const totalSec = Number(d.expireSeconds) || 300
+      this.stopCountdown()
+      // 一次 setData 同步打开弹层并预设完整 05:00，避免画布阻塞主线程导致直接跳到 4:58
+      this.setData({
+        qrToken: token,
+        qrCodeId: d.qrCodeId || d.id || null,
+        qrCourse: this.data.lesson ? this.data.lesson.n : '课程',
+        qrImage: '',
+        qrSize: fit.size,
+        qrLeft: totalSec,
+        qrLeftMin: Math.floor(totalSec / 60),
+        qrLeftSec: totalSec % 60,
+        qrCountdown: '05:00'
+      })
 
-      /** 绘制二维码并导出 3x 图；尺寸全用 fit.size，保证 1:1 不留缩放误差 */
+      /** 离屏绘制 3x 高清二维码图，出图后再正式启动 5 分钟倒计时，彻底根治闪屏与跳秒 */
       const paint = (tag) => {
         if (!this._alive || !this.data.qrToken || this.data.qrImage) return
         try {
@@ -279,7 +420,12 @@ Page({
                 height: fit.size,
                 destWidth: fit.size * 3,
                 destHeight: fit.size * 3,
-                success: (res) => { if (this._alive && this.data.qrToken) this.setData({ qrImage: res.tempFilePath }) },
+                success: (res) => {
+                  if (!this._alive || !this.data.qrToken) return
+                  this.setData({ qrImage: res.tempFilePath }, () => {
+                    this.startCountdown(totalSec)
+                  })
+                },
                 fail: (err2) => console.error('[lesson-detail] 二维码导出失败' + tag, err2)
               })
             }
@@ -289,12 +435,12 @@ Page({
         }
       }
 
-      this._later(() => paint(''), 400)
+      this._later(() => paint(''), 120)
       this._later(() => {
         if (this.data.qrToken && !this.data.qrImage) {
           paint('(重试)')
         }
-      }, 900)
+      }, 650)
     } catch (e) {
       if (this._alive) wx.showToast({ title: (e && e.message) || '签到码生成失败', icon: 'none' })
     } finally {
@@ -311,12 +457,14 @@ Page({
 
   /** 停用：与 Web 端「停用」一致——停用二维码并关闭弹窗 */
   disableQr() {
+    if (this._disablingQr) return
     const id = this.data.qrCodeId
     const done = () => {
       this.closeQr()
       wx.showToast({ title: '二维码已停用', icon: 'none' })
     }
     if (!id) { done(); return }
+    this._disablingQr = true
     wx.showLoading({ title: '停用中…', mask: true })
     attendance.disableQr(id).then(() => {
       wx.hideLoading()
@@ -324,6 +472,8 @@ Page({
     }).catch((e) => {
       wx.hideLoading()
       wx.showToast({ title: (e && e.message) || '停用失败', icon: 'none' })
+    }).finally(() => {
+      this._disablingQr = false
     })
   },
 
@@ -341,6 +491,7 @@ Page({
       this.setData({ qrLeft: 0, qrLeftMin: 0, qrLeftSec: 0, qrCountdown: '00:00' })
       return
     }
+    if (left === this.data.qrLeft) return
     const mm = Math.floor(left / 60)
     const ss = left % 60
     this.setData({
@@ -351,12 +502,12 @@ Page({
     })
   },
 
-  startCountdown() {
+  startCountdown(sec) {
     this.stopCountdown()
-    const total = 300
+    const total = Number(sec) || 300
     this._qrExpireAt = Date.now() + total * 1000
     this._tickCountdown()
-    this._cdTimer = setInterval(() => this._tickCountdown(), 1000)
+    this._cdTimer = setInterval(() => this._tickCountdown(), 500)
   },
 
   stopCountdown() {
@@ -402,12 +553,21 @@ Page({
     attendance.signIn({ scheduleId: Number(this.data.id), studentId: id, status: 1 }).then(() => {
       this._signing = false
       if (!this._alive) return
-      // 乐观更新：立即把该学生置为已签到（按钮变绿），再静默同步真实数据
+      // 乐观更新：立即把该学生置为已签到，并同步重算顶部已签/未签人数与进度条
       const idx = this.data.roster.findIndex((r) => Number(r.id) === id)
       if (idx >= 0) {
+        const nextRoster = this.data.roster.slice()
+        nextRoster[idx] = Object.assign({}, nextRoster[idx], { attStatus: 1, att: '出勤' })
+        const nextSigned = nextRoster.filter((r) => r.attStatus === 1 || r.attStatus === 2).length
+        const totalCnt = (this.data.lesson && this.data.lesson.cnt) ? this.data.lesson.cnt : nextRoster.length
+        const nextUnsigned = Math.max(0, totalCnt - nextSigned)
+        const nextPct = totalCnt > 0 ? Math.min(100, Math.round((nextSigned / totalCnt) * 100)) : 0
         this.setData({
           ['roster[' + idx + '].attStatus']: 1,
-          ['roster[' + idx + '].att']: '出勤'
+          ['roster[' + idx + '].att']: '出勤',
+          'lesson.signed': nextSigned,
+          'lesson.unsigned': nextUnsigned,
+          'lesson.signedPct': nextPct
         })
       }
       wx.showToast({ title: name + ' 已签到', icon: 'none' })
@@ -542,16 +702,28 @@ Page({
   },
 
   goLeave() {
-    wx.navigateTo({ url: '/pages/leave-apply/leave-apply?id=' + this.data.id })
+    wx.navigateTo({ url: '/pages/leave-apply/leave-apply?scheduleId=' + this.data.id })
   },
 
   goNote() {
     wx.navigateTo({ url: '/pages/lesson-note/lesson-note?id=' + this.data.id })
   },
 
+  goHomework() {
+    const hw = this.data.lesson && this.data.lesson.homework
+    if (!hw || !hw.id) return
+    const targetStuId = this._matchedStudentId || this._queryStudentId || getActiveChildId()
+    const qs = this.data.role === 'parent' && targetStuId
+      ? ('?id=' + hw.id + '&studentId=' + targetStuId)
+      : ('?id=' + hw.id)
+    wx.navigateTo({ url: '/pages/hw-detail/hw-detail' + qs })
+  },
+
   goStudent(e) {
     if (this.data.role !== 'teacher') return
-    wx.navigateTo({ url: '/pages/student-detail/student-detail?id=' + e.currentTarget.dataset.id })
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    wx.navigateTo({ url: '/pages/student-detail/student-detail?id=' + id })
   }
 })
 

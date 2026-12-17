@@ -1,0 +1,279 @@
+<sk-theme>
+<sk-shell title="课程统计" back="{{true}}" corner="spark">
+  <view wx:if="{{denied}}" class="sk-empty">
+    <text class="t">课程统计是老师专属账本</text>
+    <text class="s">仅授课老师可查看课时汇总与课酬统计</text>
+    <view class="sk-btn" style="margin-top:14px" bindtap="goHome">回首页</view>
+  </view>
+
+  <block wx:else>
+    <!-- ═══ 1. 紧凑区间筛选栏 ═══ -->
+    <view class="cs-range">
+      <view class="cs-presets">
+        <view class="cs-chip {{preset === 'thisMonth' ? 'is-on' : ''}}" hover-class="cs-tap" data-key="thisMonth" bindtap="onPresetTap">本月</view>
+        <view class="cs-chip {{preset === 'lastMonth' ? 'is-on' : ''}}" hover-class="cs-tap" data-key="lastMonth" bindtap="onPresetTap">上月</view>
+        <view class="cs-chip {{preset === 'cross15' ? 'is-on' : ''}}" hover-class="cs-tap" data-key="cross15" bindtap="onPresetTap">15日–15日</view>
+        <view class="cs-chip {{preset === 'last30' ? 'is-on' : ''}}" hover-class="cs-tap" data-key="last30" bindtap="onPresetTap">近30天</view>
+      </view>
+      <view class="cs-pickers">
+        <picker mode="date" value="{{from}}" bindchange="onFromChange">
+          <view class="cs-date-box" hover-class="cs-tap">
+            <text class="cs-dk">起</text>
+            <text class="cs-dv">{{from}}</text>
+          </view>
+        </picker>
+        <text class="cs-to">—</text>
+        <picker mode="date" value="{{to}}" bindchange="onToChange">
+          <view class="cs-date-box" hover-class="cs-tap">
+            <text class="cs-dk">止</text>
+            <text class="cs-dv">{{to}}</text>
+          </view>
+        </picker>
+      </view>
+    </view>
+
+    <!-- 加载骨架 -->
+    <view wx:if="{{loading}}" class="cs-skel">
+      <view class="cs-skel-hero"></view>
+      <view class="cs-skel-cal"></view>
+    </view>
+
+    <!-- 错误态 -->
+    <view wx:elif="{{error}}" class="cs-err">
+      <text class="cs-err-t">统计数据加载失败</text>
+      <text class="cs-err-s">{{error}}</text>
+      <view class="cs-err-btn" hover-class="cs-tap" bindtap="loadStats">重新加载</view>
+    </view>
+
+    <block wx:else>
+      <!-- ═══ 2. 精简课酬总览卡 ═══ -->
+      <view class="cs-hero">
+        <view class="cs-hero-top">
+          <view class="cs-hero-main">
+            <text class="cs-hero-lbl">已结课实收课酬</text>
+            <view class="cs-money-row">
+              <text class="cs-yen">¥</text>
+              <text class="cs-money">{{summary.completedAmountText}}</text>
+            </view>
+          </view>
+          <view wx:if="{{summary.hasEstimated}}" class="cs-est-box">
+            <text class="cs-est-k">待上预估</text>
+            <text class="cs-est-v">¥{{summary.estimatedAmountText}}</text>
+          </view>
+        </view>
+
+        <view class="cs-kpi-strip">
+          <view class="cs-kpi">
+            <text class="cs-kv">{{summary.totalHoursText}}<text class="cs-ku">h</text></text>
+            <text class="cs-kk">总课时</text>
+          </view>
+          <view class="cs-kpi-div"></view>
+          <view class="cs-kpi">
+            <text class="cs-kv">{{summary.teachingDays}}<text class="cs-ku">天</text></text>
+            <text class="cs-kk">{{summary.totalLessons}} 节课</text>
+          </view>
+          <view class="cs-kpi-div"></view>
+          <view class="cs-kpi">
+            <text class="cs-kv">¥{{summary.avgUnitPriceText}}</text>
+            <text class="cs-kk">均价/h</text>
+          </view>
+          <view class="cs-kpi-div"></view>
+          <view class="cs-kpi">
+            <text class="cs-kv">{{summary.attendanceRate}}<text class="cs-ku">%</text></text>
+            <text class="cs-kk">到课率</text>
+          </view>
+        </view>
+
+        <view wx:if="{{summary.lowHoursStudentCount > 0}}" class="cs-alert" hover-class="cs-tap" bindtap="jumpLowStudents">
+          <text class="cs-alert-dot">!</text>
+          <text class="cs-alert-t">{{summary.lowHoursStudentCount}} 位学员剩余 ≤ 3 课时，建议提前沟通续费</text>
+          <text class="cs-alert-go">查看 ›</text>
+        </view>
+      </view>
+
+      <!-- ═══ 3. 可收起区间日历卡（跨月单屏切换，选中态为温暖陶土色） ═══ -->
+      <view class="cs-cal">
+        <view class="cs-cal-hd" hover-class="cs-tap" bindtap="toggleCal">
+          <view class="cs-cal-hl">
+            <text class="cs-cal-title">{{isCrossMonth ? '跨月授课日历' : (activeMonth ? activeMonth.title : '月度日历')}}</text>
+            <text class="cs-teach-tag">上课 {{summary.teachingDays}} 天</text>
+          </view>
+          <text class="cs-cal-toggle">{{calOpen ? '收起日历' : '展开日历'}}</text>
+        </view>
+
+        <view wx:if="{{calOpen}}" class="cs-cal-body">
+          <!-- 跨月时用顶部月份页签切换，避免多个完整月历纵向堆叠过长 -->
+          <view wx:if="{{months.length > 1}}" class="cs-mo-tabs">
+            <view
+              wx:for="{{months}}"
+              wx:for-item="mo"
+              wx:key="key"
+              class="cs-mo-tab {{activeMonthIdx === index ? 'is-on' : ''}}"
+              hover-class="cs-tap"
+              data-idx="{{index}}"
+              bindtap="onSwitchMonth"
+            >
+              <text class="cs-mt-name">{{mo.shortTitle}}</text>
+              <text class="cs-mt-sub">{{mo.spanLabel}} · {{mo.teachDays}}天</text>
+            </view>
+          </view>
+
+          <block wx:if="{{activeMonth}}">
+            <view class="cs-wk-row">
+              <text wx:for="{{weekdays}}" wx:for-item="wk" wx:key="*this" class="cs-wk-th">{{wk}}</text>
+            </view>
+
+            <view class="cs-grid">
+              <view
+                wx:for="{{activeMonth.cells}}"
+                wx:for-item="c"
+                wx:key="key"
+                class="cs-cell {{c.empty ? 'is-empty' : ''}} {{!c.empty && !c.inRange ? 'is-out' : ''}} {{c.hasClass ? 'has-cls' : ''}} {{c.allDone ? 'is-done' : ''}} {{c.isToday ? 'is-today' : ''}} {{selectedDate === c.date ? 'is-sel' : ''}}"
+                data-date="{{c.date}}"
+                data-inrange="{{c.inRange}}"
+                bindtap="onSelectDay"
+              >
+                <block wx:if="{{!c.empty}}">
+                  <text class="cs-day-num">{{c.day}}</text>
+                  <text wx:if="{{c.tag}}" class="cs-day-tag">{{c.tag}}</text>
+                </block>
+              </view>
+            </view>
+
+            <view class="cs-cal-foot">
+              <view class="cs-lg-it"><view class="cs-lg-dot is-done"></view><text>已结课</text></view>
+              <view class="cs-lg-it"><view class="cs-lg-dot is-wait"></view><text>待上课</text></view>
+              <text class="cs-lg-tip">{{selectedDate ? '再点一次取消筛选' : '点日期可筛选当天明细'}}</text>
+            </view>
+          </block>
+        </view>
+      </view>
+
+      <!-- ═══ 4. 零抖动三页签工作区（授课明细 / 学员课时 / 课程与对账） ═══ -->
+      <view class="cs-seg">
+        <view class="cs-seg-it {{activeTab === 'lessons' ? 'is-on' : ''}}" data-tab="lessons" bindtap="onSwitchTab">
+          <text class="cs-seg-t">授课明细</text>
+          <text class="cs-seg-n">{{summary.totalLessons}}</text>
+        </view>
+        <view class="cs-seg-it {{activeTab === 'students' ? 'is-on' : ''}}" data-tab="students" bindtap="onSwitchTab">
+          <text class="cs-seg-t">学员课时</text>
+          <text class="cs-seg-n">{{students.length}}</text>
+        </view>
+        <view class="cs-seg-it {{activeTab === 'courses' ? 'is-on' : ''}}" data-tab="courses" bindtap="onSwitchTab">
+          <text class="cs-seg-t">课程对账</text>
+          <text class="cs-seg-n">{{courses.length}}</text>
+        </view>
+      </view>
+
+      <!-- 页签 A：范围时间内的全部授课明细（支持点击日历单日筛选） -->
+      <view wx:if="{{activeTab === 'lessons'}}" class="cs-panel">
+        <view wx:if="{{selectedDate}}" class="cs-filter-bar">
+          <text class="cs-fb-txt">当前筛选：{{selectedDate}}（{{displayDayGroups.length ? displayDayGroups[0].lessonCount : 0}} 节）</text>
+          <view class="cs-fb-clr" hover-class="cs-tap" bindtap="clearSelectedDate">看全部区间</view>
+        </view>
+
+        <view wx:if="{{!displayDayGroups.length}}" class="cs-empty-box">
+          {{selectedDate ? '该日期暂无有效授课记录' : '所选区间内暂无授课记录'}}
+        </view>
+
+        <view wx:for="{{displayDayGroups}}" wx:for-item="grp" wx:key="date" class="cs-day-grp">
+          <view class="cs-dg-hd">
+            <text class="cs-dg-date">{{grp.dateLabel}}</text>
+            <text class="cs-dg-sum">{{grp.lessonCount}} 节 · {{grp.hoursText}}h · ¥{{grp.amountText}}</text>
+          </view>
+          <view
+            wx:for="{{grp.lessons}}"
+            wx:for-item="ls"
+            wx:key="scheduleId"
+            class="cs-ls-row"
+            hover-class="cs-tap"
+            data-id="{{ls.scheduleId}}"
+            bindtap="openLesson"
+          >
+            <view class="cs-ls-l">
+              <view class="cs-ls-r1">
+                <text class="cs-ls-name">{{ls.courseName}}</text>
+                <text class="cs-ls-st {{ls.statusCls}}">{{ls.statusText}}</text>
+              </view>
+              <text class="cs-ls-sub">{{ls.startTime}}–{{ls.endTime}} · {{ls.stuStr}}</text>
+            </view>
+            <view class="cs-ls-r">
+              <text class="cs-ls-amt">¥{{ls.amountText}}</text>
+              <text class="cs-ls-hrs">{{ls.hoursText}} 课时</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 页签 B：总课时与金额折叠总览 → 每位学员课时与金额明细 -->
+      <view wx:elif="{{activeTab === 'students'}}" class="cs-panel">
+        <view class="cs-stu-sum-bar" hover-class="cs-tap" bindtap="toggleStudents">
+          <view class="cs-ssb-l">
+            <text class="cs-ssb-t">区间总计 {{summary.totalHoursText}} 课时</text>
+            <text class="cs-ssb-s">{{students.length}} 位学员 · 实收 ¥{{summary.completedAmountText}}</text>
+          </view>
+          <text class="cs-ssb-btn">{{studentsOpen ? '收起' : '展开'}}</text>
+        </view>
+
+        <view wx:if="{{studentsOpen}}" class="cs-stu-list">
+          <view wx:if="{{!students.length}}" class="cs-empty-box">该区间内暂无学员上课记录</view>
+          <view
+            wx:for="{{students}}"
+            wx:key="studentId"
+            class="cs-stu-row"
+            hover-class="cs-tap"
+            data-id="{{item.studentId}}"
+            data-name="{{item.realName}}"
+            bindtap="openStudent"
+          >
+            <view class="cs-stu-top">
+              <view class="cs-stu-av {{item.lowHours ? 'is-low' : ''}}">{{item.ini}}</view>
+              <view class="cs-stu-info">
+                <view class="cs-stu-nr">
+                  <text class="cs-stu-name">{{item.realName}}</text>
+                  <text class="cs-stu-rem {{item.lowHours ? 'is-low' : ''}}">剩 {{item.remText}}h{{item.lowHours ? ' · 待续费' : ''}}</text>
+                </view>
+                <text class="cs-stu-crs">{{item.courseStr || '常规课程'}} · {{item.hoursText}}h（{{item.lessonCount}} 节）</text>
+              </view>
+              <view class="cs-stu-money">
+                <text class="cs-sm-v">¥{{item.amountText}}</text>
+                <text wx:if="{{item.estimatedText}}" class="cs-sm-est">待上 ¥{{item.estimatedText}}</text>
+              </view>
+            </view>
+            <view class="cs-stu-bar">
+              <view class="cs-stu-fill" style="width:{{item.pct}}%"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 页签 C：按课程营收 + 计费口径核对 -->
+      <view wx:else class="cs-panel">
+        <view class="cs-audit-grid">
+          <view class="cs-ag-cell">
+            <text class="cs-ag-v is-done">{{summary.completedLessons}} 节</text>
+            <text class="cs-ag-k">已结课（{{summary.completedHoursText}}h）</text>
+          </view>
+          <view class="cs-ag-cell">
+            <text class="cs-ag-v is-wait">{{summary.upcomingLessons}} 节</text>
+            <text class="cs-ag-k">待上/进行中（{{summary.upcomingHoursText}}h）</text>
+          </view>
+          <view class="cs-ag-cell">
+            <text class="cs-ag-v">{{summary.cancelledLessons}} 节</text>
+            <text class="cs-ag-k">已取消不计费</text>
+          </view>
+        </view>
+
+        <view wx:if="{{!courses.length}}" class="cs-empty-box">该区间内暂无课程营收数据</view>
+        <view wx:for="{{courses}}" wx:key="courseId" class="cs-crs-row">
+          <view class="cs-crs-l">
+            <text class="cs-crs-name">{{item.courseName}}</text>
+            <text class="cs-crs-sub">¥{{item.unitPriceText}}/h · {{item.lessonCount}} 节 · {{item.hoursText}}h · {{item.studentCount}} 人</text>
+          </view>
+          <text class="cs-crs-amt">¥{{item.amountText}}</text>
+        </view>
+      </view>
+    </block>
+  </block>
+</sk-shell>
+</sk-theme>

@@ -1,84 +1,34 @@
+const sk = require('../../utils/sk')
+const { getRole } = require('../../utils/role')
 const haptic = require('../../utils/haptic')
 const { schedule, study } = require('../../utils/api')
+const tabNav = require('../../utils/tab-nav')
 const A = require('../../utils/adapter')
 const theme = require('../../utils/theme')
 
 /**
- * 课后反馈
+ * 课后反馈（v6 · 轻手账充实骨架 + 三级页无模板重构）
  * ═══════════════════════════════════════════════════════════════════
- *
- * 两屏：
- *   ① 选课 —— 档案袋封头给结论（待写 N / 已写 N / 完成%），下面按
- *      「待写 / 已写」两组分开列。上一版只是一叠一样的卡，进来不知道
- *      先干什么、还欠几节。
- *   ② 写反馈 —— **所有学员平铺在一页里，想写谁写谁**。
- *      不做「一人一屏 + 上一位/写下一位」：那等于替老师排了顺序，
- *      而真实场景是「今天只有张三有问题，先写他；李四没来，不写」。
- *      写过的卡片先收起，把版面留给还没写的；点一下能重新展开。
- *
- * 「已写 / 待写」的判定口径（前端算，不动后端契约）：
- *   拉近 30 天的学习记录，按 scheduleId 聚合出「这节课写了哪几个学员」。
- *   写满全班 → 已写；一条没有或只写了几个 → 待写。
- *
- * 回填与覆盖：
- *   后端 class-record 是**纯 insert**，同一节课存两次就在学员档案里多一条。
- *   所以进入课次时先把已有反馈读回来（按 id 最大的一条），有 recordId 的走
- *   PUT 覆盖，没有的才新建；新建成功后立刻重拉一次把 recordId 补上，
- *   否则连点两次保存还是会多处一条。
- *
- * 草稿（this._draft[i]）：
- *   卡片一多就有多个 textarea。它是受控组件，每敲一个字就 setData 回写
- *   会把光标顶走；所以输入只记在 _draft[i] 里，只在保存 / 点星星 / 点短语 /
- *   收起这张卡时才合并回 notes。
+ * ① 二级页面（mode === 'pick'）：选课次 —— 完成率仪表盘 + 全部/待写/已写筛选 + 带学生头像的课次卡
+ * ② 三级页面（mode === 'edit'）：写反馈 —— 课程进度总览 + 学员快跳索引栏 + 手账格纸书写区（无任何模板）
+ * ③ 返回逻辑：二级进三级时点左上角「‹ 返回」或页内「‹ 返回选课」稳定回到二级选课页，不再误跳「我的」
  */
 
-/** 候选课次回看窗口：太老的课不该出现在「写反馈」列表里 */
 const LOOKBACK_DAYS = 30
-
-/** 接口的 pageSize 上限是 100（后端 Take 会钳制），要更多只能翻页 */
 const PAGE = 100
 const MAX_PAGES = 6
-
-/** 已写默认只露 3 条，其余折起来 —— 待写才是这一页的主角 */
-const DONE_KEEP = 3
+const DONE_KEEP = 5
 
 const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-
-/** 星级右边那句结论：光看星星数不出程度 */
-const VERDICT = { 5: '很棒', 4: '不错', 3: '一般', 2: '待改进', 1: '需关注' }
-
-/**
- * 快捷短语。老师打字慢，这是整屏最省时间的一处：
- * 点两下就有一条像样的评语，不用从零想。
- */
-const CHIP_GROUPS = [
-  { k: '表现', items: ['认真专注', '进步明显', '作业完成好', '思路清晰'] },
-  // 每条都要在 375 宽里和标签列并排一行放得下 —— 4 条挤成 3+1 行比不写还难看
-  { k: '建议', items: ['加强练习', '容易分心', '计算细心', '复习上次'] }
-]
+const VERDICT = { 5: '非常出色', 4: '表现优秀', 3: '表现良好', 2: '需努力', 1: '待加强' }
+const PTS_MAP = { 5: '+1 分', 4: '+0.5 分', 3: '0 分', 2: '-0.5 分', 1: '-1 分' }
+const PTS_CLS = { 5: 'pos', 4: 'pos', 3: 'zero', 2: 'neg', 1: 'neg' }
 
 const pad2 = (n) => (n < 10 ? '0' + n : '' + n)
-
 const mdOf = (d) => pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
-
-/** 本地日期 → yyyy-MM-dd（给 /api/schedules 的 from/to 用） */
 const ymdOf = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
-
 const hmOf = (d) => pad2(d.getHours()) + ':' + pad2(d.getMinutes())
 
-/** 短语条的选中态：判据只有一个 —— 评语里有没有这个词 */
-function buildChips(text) {
-  const t = text || ''
-  return CHIP_GROUPS.map((g) => ({
-    k: g.k,
-    items: g.items.map((w) => ({ w, on: t.indexOf(w) >= 0 }))
-  }))
-}
-
-/**
- * 同一课次同一学员可能已经有多条（旧版每次保存都 insert）。
- * 取 id 最大的那条来编辑 —— 结果必须确定，不能看接口返回顺序。
- */
 function newestByStudent(recs) {
   const map = {}
   ;(recs || []).forEach((r) => {
@@ -89,10 +39,6 @@ function newestByStudent(recs) {
   return map
 }
 
-/**
- * 出勤章：签到状态本身没意义，老师要的是「今天这个人来没来、晚没晚」。
- * 迟到分钟数 = 签到时间 − 上课时间。
- */
 function attOf(s, startTime) {
   const st = s && s.attendanceStatus
   if (st === 1) return { t: '出勤', c: '' }
@@ -107,15 +53,25 @@ function attOf(s, startTime) {
   return null
 }
 
+function filledExtCount(n) {
+  let c = 0
+  if ((n.performance || '').trim()) c++
+  if ((n.weakness || '').trim()) c++
+  if ((n.nextPlan || '').trim()) c++
+  return c
+}
+
 Page({
   data: {
-    mode: 'pick',        // pick = 选课次；edit = 写这一节
+    denied: false,
+    mode: 'pick',
     loading: true,
     error: '',
 
-    /* ---------- ① 选课 ---------- */
+    /* ---------- ① 选课次 ---------- */
     today: { md: '', wd: '' },
     stat: { todo: 0, done: 0, total: 0, pct: 0 },
+    filter: 'all', // all | todo | done
     courses: [],
     todo: [],
     done: [],
@@ -123,23 +79,40 @@ Page({
     doneMore: 0,
     moreOpen: false,
 
-    /* ---------- ② 写反馈 ---------- */
+    /* ---------- ② 写反馈（无模板） ---------- */
     picked: null,
     roster: [],
-    notes: [],           // 每人一条：{ stuId, rating, verdict, summary, recordId, open, last, ... }
+    notes: [],
     stars: [1, 2, 3, 4, 5],
-    chipGroups: [],      // 每人一份短语表
-    charCounts: [],      // 每人一份字数
-    editStat: { done: 0, todo: 0, avg: '—' },
+    charCounts: [],
+    extCounts: [],
+    editStat: { done: 0, todo: 0, avg: '—', pct: 0 },
+    activeStuIdx: 0,
     prefilled: false,
-    saving: false
+    saving: false,
+    navTop: 44,
+    navBarH: 44,
+    scrollIntoStu: ''
   },
 
   onLoad(q) {
     this._alive = true
     this._editSeq = 0
     this._draft = {}
+    this._fieldDraft = {}
+    try {
+      const m = sk.metrics ? sk.metrics() : null
+      const sys = wx.getSystemInfoSync ? wx.getSystemInfoSync() : {}
+      const stH = (m && m.statusBarHeight) || sys.statusBarHeight || 44
+      const barH = (m && m.navBarHeight) || 44
+      this.setData({ navTop: stH, navBarH: barH })
+    } catch (e) {}
+    if ((getRole() || 'student') !== 'teacher') {
+      this.setData({ loading: false, denied: true })
+      return
+    }
     const id = q && q.id ? Number(q.id) : null
+    this._directEntry = Boolean(id)
     if (id) this.startEdit(id)
     else this.loadCandidates()
   },
@@ -153,36 +126,45 @@ Page({
   },
 
   onPullDownRefresh() {
+    if (this.data.denied) { wx.stopPullDownRefresh(); return }
     const p = this.data.mode === 'edit' && this.data.picked
       ? this.startEdit(this.data.picked.id)
       : this.loadCandidates()
     Promise.resolve(p).finally(() => wx.stopPullDownRefresh())
   },
 
-  /** 重试：按当前所处的模式重来一次（不要无脑回列表） */
   retry() {
     if (this.data.mode === 'edit' && this.data.picked) return this.startEdit(this.data.picked.id)
     return this.loadCandidates()
+  },
+
+  goHome() {
+    tabNav.go('/pages/home/home')
+  },
+
+  setFilter(e) {
+    const f = e.currentTarget.dataset.f || 'all'
+    if (f === this.data.filter) return
+    haptic.light()
+    this.setData({ filter: f })
   },
 
   /* ══════════════════ ① 选课次 ══════════════════ */
 
   async loadCandidates() {
     this._draft = {}
+    this._fieldDraft = {}
     this.setData({ mode: 'pick', loading: true, error: '', picked: null })
     try {
       const now = new Date()
       const since = new Date(now.getFullYear(), now.getMonth(), now.getDate() - LOOKBACK_DAYS)
-      // /api/schedules 的 to 是**排他**的（StartTime < to），所以「到今天」要传明天
       const to = ymdOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
 
-      // 课次与记录并行拉：两边都是翻页接口，串行会白白多等一个来回
       const [raws, recs] = await Promise.all([
         this.pullSchedules(ymdOf(since), to),
         this.pullRecords(since)
       ])
 
-      // 每节课写了哪几个学员（去重：重复档案只算一个人）
       const written = {}
       recs.forEach((r) => {
         if (!r || r.scheduleId == null || r.studentId == null) return
@@ -190,10 +172,10 @@ Page({
         written[r.scheduleId][r.studentId] = 1
       })
 
-      const limit = Date.now() + 60 * 60 * 1000   // 还没开始的课不写反馈（提前一小时算「马上上」）
+      const limit = Date.now() + 60 * 60 * 1000
       const list = raws
         .filter((x) => x && (x.studentCount || (x.students || []).length))
-        .filter((x) => x.status !== 4 && x.status !== 6)   // 4 已取消 / 6 已请假
+        .filter((x) => x.status !== 4 && x.status !== 6)
         .filter((x) => {
           const d = A.toLocal(x.startTime)
           return d && d.getTime() <= limit
@@ -207,20 +189,24 @@ Page({
           const d = A.toLocal(x.startTime) || now
           const count = x.studentCount || (x.students || []).length
           const wrote = Object.keys(written[x.id] || {}).length
-          const names = (x.students || [])
+          const namesArr = (x.students || [])
             .map((s) => s.realName || s.name)
             .filter(Boolean)
+          const avList = namesArr.slice(0, 3).map((nm) => ({ ch: String(nm).slice(0, 1), name: nm }))
+          const avMore = Math.max(0, count - avList.length)
           return {
             id: x.id,
             course: x.courseName || '课程',
+            room: x.location || '',
             md: mdOf(d),
             wd: WD[d.getDay()],
             hm: hmOf(d),
             count,
             wrote,
-            // 写满全班才算写完：只写了两个就退出，这节课还得提醒他
             done: count > 0 && wrote >= count,
-            names: names.slice(0, 3).join('、')
+            names: namesArr.slice(0, 3).join('、'),
+            avList,
+            avMore
           }
         })
 
@@ -239,10 +225,7 @@ Page({
           total: list.length,
           pct: list.length ? Math.round((done.length * 100) / list.length) : 0
         },
-        // 标签位只放得下一枚：一门课就写课名，多门课写「N 门课」。
-        // 硬塞两门会把标签挤成两行，封头白白高 40px；只写第一门又会让人
-        // 以为「这 30 天只带了一门课」。
-        courses: courses.length <= 1 ? courses : [courses.length + ' 门课'],
+        courses: courses.length <= 2 ? courses : [courses.length + ' 门课程'],
         todo,
         done,
         doneShown: done.slice(0, DONE_KEEP),
@@ -255,7 +238,6 @@ Page({
     }
   },
 
-  /** 课次：pageSize 上限 100，超过就翻页（30 天正常只有一两页） */
   async pullSchedules(from, to) {
     const out = []
     for (let p = 1; p <= MAX_PAGES; p++) {
@@ -267,10 +249,6 @@ Page({
     return out
   },
 
-  /**
-   * 学习记录：接口按 CreatedTime 倒序返回，所以翻到「一条比窗口起点还早」
-   * 就可以停 —— 再往后只会更早。带上限兜底，防止超管视角拉全机构失控。
-   */
   async pullRecords(since) {
     const out = []
     for (let p = 1; p <= MAX_PAGES; p++) {
@@ -293,28 +271,68 @@ Page({
   },
 
   pick(e) {
+    haptic.light()
     const id = Number(e.currentTarget.dataset.id)
     if (id) this.startEdit(id)
   },
 
-  /** 回到列表换一节：有未保存草稿时先二次确认，避免误点丢字 */
+  /** 顶部返回键：处于三级编辑页时优先回到二级选课页，不再直接跳出到「我的」 */
+  onNavBack() {
+    if (this.data.mode === 'edit' && !this._directEntry) {
+      this.changePick()
+      return
+    }
+    const stack = getCurrentPages()
+    if (stack.length > 1) wx.navigateBack()
+    else tabNav.go('/pages/home/home')
+  },
+
+  /** page-container 左滑返回 / 安卓物理返回键拦截：三级页退回二级选课页，不再直接跳回「我的」 */
+  onEditContainerLeave() {
+    if (this.data.mode !== 'edit') return
+    if (this._directEntry) {
+      const stack = getCurrentPages()
+      if (stack.length > 1) wx.navigateBack()
+      else tabNav.go('/pages/home/home')
+      return
+    }
+    this._editSeq++
+    this._draft = {}
+    this._fieldDraft = {}
+    this._syncLeaveAlert(false)
+    this.setData({ mode: 'pick', picked: null, roster: [], notes: [], charCounts: [], extCounts: [] })
+    if (!this.data.todo.length && !this.data.done.length) {
+      this.loadCandidates()
+    }
+  },
+
   changePick() {
-    const hasUnsaved = Object.keys(this._draft || {}).some((k) => {
+    const hasSummaryDraft = Object.keys(this._draft || {}).some((k) => {
       const i = Number(k)
       const n = this.data.notes[i]
       return n && String(this._draft[k] || '') !== String(n.summary || '')
     })
+    const hasFieldDraft = Object.keys(this._fieldDraft || {}).some((k) => {
+      const i = Number(k)
+      const n = this.data.notes[i]
+      const fd = this._fieldDraft[k] || {}
+      return n && Object.keys(fd).some((f) => String(fd[f] || '') !== String(n[f] || ''))
+    })
+    const hasUnsaved = hasSummaryDraft || hasFieldDraft
     const doSwitch = () => {
       this._editSeq++
       this._draft = {}
-      this.setData({ mode: 'pick', picked: null, roster: [], notes: [], chipGroups: [], charCounts: [] })
+      this._fieldDraft = {}
+      this._syncLeaveAlert(false)
+      this._directEntry = false
+      this.setData({ mode: 'pick', picked: null, roster: [], notes: [], charCounts: [], extCounts: [] })
       if (!this.data.todo.length && !this.data.done.length) this.loadCandidates()
     }
     if (hasUnsaved) {
       wx.showModal({
         title: '放弃未保存的反馈？',
-        content: '刚才写的内容还没保存，切换课次后将被清空。',
-        confirmText: '放弃并切换',
+        content: '刚才写的内容还没保存，返回上一级后将被清空。',
+        confirmText: '放弃并返回',
         confirmColor: theme.token('red'),
         success: (r) => { if (r.confirm) doSwitch() }
       })
@@ -328,6 +346,7 @@ Page({
   async startEdit(id) {
     const seq = ++this._editSeq
     this._draft = {}
+    this._fieldDraft = {}
     this.setData({ mode: 'edit', loading: true, error: '' })
     try {
       const d = (await schedule.detail(id)) || {}
@@ -335,13 +354,12 @@ Page({
       const details = d.studentDetails || []
       const source = details.length ? details : (d.students || [])
 
-      // 回填：这节课已经写过的反馈
       let recs = []
       try {
         const r = await study.list({ scheduleId: id, page: 1, pageSize: PAGE }, { loading: false })
         recs = (r && r.items) || []
       } catch (e) {
-        recs = []   // 回填失败不挡写：最多是这次再存一条
+        recs = []
       }
       if (!this._alive || seq !== this._editSeq) return
       const byStu = newestByStudent(recs)
@@ -361,25 +379,35 @@ Page({
 
       const notes = roster.map((s) => {
         const r = byStu[s.id]
-        const rating = (r && r.rating) || 4
+        const rating = (r && r.rating) || 5
+        const performance = (r && r.performance) || ''
+        const weakness = (r && r.weakness) || ''
+        const nextPlan = (r && r.nextPlan) || ''
         return {
           stuId: s.id,
           rating,
-          verdict: VERDICT[rating] || '',
+          verdict: VERDICT[rating] || '非常出色',
+          ptsText: PTS_MAP[rating] || '+1 分',
+          ptsCls: PTS_CLS[rating] || 'pos',
+          hasFlower: !!(r && r.hasFlower),
           summary: (r && r.summary) || '',
           recordId: r ? r.id : null,
-          // 写过的人先收起：版面留给还没写的，点一下能重新展开
           open: !r,
-          // 这几栏管理端可能写过，原样带回去 —— PUT 是整体覆盖，不带就等于清空
-          performance: (r && r.performance) || '',
-          weakness: (r && r.weakness) || '',
-          nextPlan: (r && r.nextPlan) || '',
-          tags: ((r && r.tags) || []).map((t) => t.id),
-          last: null
+          detailOpen: Boolean(performance || weakness || nextPlan),
+          performance,
+          weakness,
+          nextPlan,
+          tags: ((r && r.tags) || []).map((t) => t.id)
         }
       })
 
+      // 如果全班都写过了，默认展开第一位方便直接查看/修改
+      if (notes.length && notes.every((n) => !n.open)) {
+        notes[0].open = true
+      }
+
       const start = A.toLocal(d.startTime) || new Date()
+      const firstOpen = Math.max(0, notes.findIndex((n) => n.open))
 
       this.setData({
         picked: {
@@ -394,24 +422,19 @@ Page({
         },
         roster,
         notes,
-        chipGroups: notes.map((n) => buildChips(n.summary)),
+        activeStuIdx: firstOpen,
         charCounts: notes.map((n) => (n.summary || '').length),
+        extCounts: notes.map((n) => filledExtCount(n)),
         editStat: this.statOfNotes(notes),
         prefilled: recs.length > 0,
         loading: false
       })
-
-      this.loadLastForAll(seq)
     } catch (e) {
       if (!this._alive || seq !== this._editSeq) return
       this.setData({ loading: false, error: (e && e.message) || '课次加载失败' })
     }
   },
 
-  /**
-   * 每位学员的历史反馈（「沿用上次」用）。
-   * 要排除**当前课次自己的记录** —— 否则「沿用上次」变成把刚写的抄一遍。
-   */
   async _runPool(items, limit, worker) {
     let idx = 0
     const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
@@ -435,28 +458,8 @@ Page({
     } catch (e) {}
   },
 
-  async loadLastForAll(seq) {
-    if (!this.data.picked) return
-    const cur = this.data.picked.id
-    await this._runPool(this.data.roster, 4, async (s, i) => {
-      try {
-        const r = await study.list({ studentId: s.id, page: 1, pageSize: 5 }, { loading: false })
-        if (!this._alive || seq !== this._editSeq || !this.data.picked || this.data.picked.id !== cur) return
-        if (!this.data.notes[i]) return
-        const items = ((r && r.items) || []).filter((x) => x && x.scheduleId !== cur)
-        const hit = items[0]
-        if (!hit || !(hit.summary || '').trim()) return
-        const t = A.toLocal(hit.createdTime)
-        const patch = {}
-        patch['notes[' + i + '].last'] = { md: t ? mdOf(t) : '', text: hit.summary.trim() }
-        this.setData(patch)
-      } catch (e) { /* 历史拿不到就不显示入口，不挡写 */ }
-    })
-  },
-
   /* ---------- 草稿 ---------- */
 
-  /** 把某一位的草稿并回 notes，返回新数组（不改 this.data） */
   mergeDraft(notes, i) {
     const v = this._draft[i]
     if (v === undefined) return notes
@@ -465,47 +468,80 @@ Page({
     return out
   },
 
-  /** 只读合并所有草稿用于统计：不删除任何 _draft，彻底避免多学员连续输入丢草稿 */
   peekMergedNotes() {
-    let out = this.data.notes
-    Object.keys(this._draft).forEach((k) => {
+    let out = this.data.notes.slice()
+    Object.keys(this._draft || {}).forEach((k) => {
       const i = Number(k)
       if (out[i]) out = this.mergeDraft(out, i)
+    })
+    Object.keys(this._fieldDraft || {}).forEach((k) => {
+      const i = Number(k)
+      if (out[i]) out[i] = Object.assign({}, out[i], this._fieldDraft[k])
     })
     return out
   },
 
-  /**
-   * 全部草稿并回并清空 _draft（仅在调用方立即 setData({ notes }) 时使用）。
-   */
   mergeAll() {
     const out = this.peekMergedNotes()
     this._draft = {}
+    this._fieldDraft = {}
     return out
   },
 
-  /** 取当前编辑值（优先草稿） */
-  textOf(i) {
-    const v = this._draft[i]
-    return v !== undefined ? v : ((this.data.notes[i] && this.data.notes[i].summary) || '')
-  },
+  /* ---------- 学员快跳 / 卡片展开 / 补充维度 ---------- */
 
-  /* ---------- 卡片展开 / 收起 ---------- */
-
-  toggleCard(e) {
+  focusStudent(e) {
     const i = Number(e.currentTarget.dataset.idx)
     if (!this.data.notes[i]) return
+    haptic.light()
     const notes = this.mergeAll()
-    notes[i] = Object.assign({}, notes[i], { open: !notes[i].open })
+    notes[i] = Object.assign({}, notes[i], { open: true })
     this.setData({
       notes,
+      activeStuIdx: i,
       charCounts: notes.map((n) => (n.summary || '').length),
-      chipGroups: notes.map((n) => buildChips(n.summary)),
+      extCounts: notes.map((n) => filledExtCount(n)),
       editStat: this.statOfNotes(notes)
     })
   },
 
-  /** 封头 KPI：已写 / 待写 / 均分（均分只算写过的） */
+  stepStudent(e) {
+    const delta = Number(e.currentTarget.dataset.delta || 0)
+    const next = (this.data.activeStuIdx || 0) + delta
+    if (next < 0 || next >= (this.data.roster || []).length) return
+    this.focusStudent({ currentTarget: { dataset: { idx: next } } })
+  },
+
+  toggleCard(e) {
+    const i = Number(e.currentTarget.dataset.idx)
+    if (!this.data.notes[i]) return
+    haptic.light()
+    const notes = this.mergeAll()
+    const nextOpen = !notes[i].open
+    notes[i] = Object.assign({}, notes[i], { open: nextOpen })
+    this.setData({
+      notes,
+      activeStuIdx: nextOpen ? i : this.data.activeStuIdx,
+      charCounts: notes.map((n) => (n.summary || '').length),
+      extCounts: notes.map((n) => filledExtCount(n)),
+      editStat: this.statOfNotes(notes)
+    })
+  },
+
+  toggleDetail(e) {
+    const i = Number(e.currentTarget.dataset.idx)
+    if (!this.data.notes[i]) return
+    haptic.light()
+    const notes = this.mergeAll()
+    notes[i] = Object.assign({}, notes[i], { detailOpen: !notes[i].detailOpen })
+    this.setData({
+      notes,
+      charCounts: notes.map((n) => (n.summary || '').length),
+      extCounts: notes.map((n) => filledExtCount(n)),
+      editStat: this.statOfNotes(notes)
+    })
+  },
+
   statOfNotes(list) {
     const arr = list || this.data.notes
     const wrote = arr.filter((n) => (n.summary || '').trim())
@@ -513,22 +549,39 @@ Page({
     return {
       done: wrote.length,
       todo: arr.length - wrote.length,
-      avg: wrote.length ? (sum / wrote.length).toFixed(1) : '—'
+      avg: wrote.length ? (sum / wrote.length).toFixed(1) : '—',
+      pct: arr.length ? Math.round((wrote.length * 100) / arr.length) : 0
     }
   },
 
-  /* ---------- 星级 ---------- */
+  /* ---------- 星级与小红花 ---------- */
 
   pickRating(e) {
     const i = Number(e.currentTarget.dataset.idx)
     const v = Number(e.currentTarget.dataset.v)
+    haptic.light()
     const notes = this.mergeAll()
-    notes[i] = Object.assign({}, notes[i], { rating: v, verdict: VERDICT[v] || '' })
+    notes[i] = Object.assign({}, notes[i], {
+      rating: v,
+      verdict: VERDICT[v] || '',
+      ptsText: PTS_MAP[v] || '0 分',
+      ptsCls: PTS_CLS[v] || 'zero'
+    })
     this.setData({
       notes,
       charCounts: notes.map((n) => (n.summary || '').length),
       editStat: this.statOfNotes(notes)
     })
+  },
+
+  toggleFlower(e) {
+    const i = Number(e.currentTarget.dataset.idx)
+    const notes = this.mergeAll()
+    if (!notes[i]) return
+    const next = !notes[i].hasFlower
+    haptic.light()
+    notes[i] = Object.assign({}, notes[i], { hasFlower: next })
+    this.setData({ notes })
   },
 
   /* ---------- 输入 ---------- */
@@ -537,98 +590,30 @@ Page({
     this._syncLeaveAlert(true)
     const i = Number(e.currentTarget.dataset.idx)
     const v = e.detail.value || ''
-    // 只记草稿，不回写 notes：每敲一个字就重设 value 会把光标顶到末尾。
-    // 但字数、短语高亮、封头统计要跟着动，所以只按路径更新「这一位」的字段。
     this._draft[i] = v
-    // 使用只读合并计算统计，绝不删除其他学员的未落盘草稿
     const merged = this.peekMergedNotes()
     const patch = {}
     patch['charCounts[' + i + ']'] = v.length
-    patch['chipGroups[' + i + ']'] = buildChips(v)
     patch.editStat = this.statOfNotes(merged)
     this.setData(patch)
   },
 
-  /* ---------- 快捷短语 ---------- */
-
-  tapChip(e) {
+  onField(e) {
     const i = Number(e.currentTarget.dataset.idx)
-    const w = e.currentTarget.dataset.w
-    const notes = this.mergeAll()
-    const cur = notes[i].summary || ''
-    const on = cur.indexOf(w) >= 0
-    let next
-
-    if (on) {
-      // 取消：按逗号逐段比对，只删掉我们加的那一段，手打的内容不动
-      const segs = cur.split(/[，,]/)
-      const left = []
-      let hit = false
-      segs.forEach((s) => {
-        if (!hit && s.trim() === w) { hit = true; return }
-        left.push(s)
-      })
-      next = left.join('，').replace(/^[，,\s]+/, '').replace(/[，,\s]+$/, '')
-    } else {
-      const base = cur.replace(/[，,\s]+$/, '')
-      next = base ? base + '，' + w : w
-      if (next.length > 300) {
-        wx.showToast({ title: '已达到 300 字上限', icon: 'none' })
-        return
-      }
-    }
-
-    notes[i] = Object.assign({}, notes[i], { summary: next, open: true })
-    this.setData({
-      notes,
-      charCounts: notes.map((n) => (n.summary || '').length),
-      chipGroups: notes.map((n) => buildChips(n.summary)),
-      editStat: this.statOfNotes(notes)
-    })
-  },
-
-  /* ---------- 沿用上次 ---------- */
-
-  reuse(e) {
-    const i = Number(e.currentTarget.dataset.idx)
-    const note = this.data.notes[i]
-    const last = note && note.last
-    if (!last || !last.text) {
-      wx.showToast({ title: '这位学员还没有历史反馈', icon: 'none' })
-      return
-    }
-    const apply = () => {
-      const notes = this.mergeAll()
-      notes[i] = Object.assign({}, notes[i], { summary: last.text, open: true })
-      this.setData({
-        notes,
-        charCounts: notes.map((n) => (n.summary || '').length),
-        chipGroups: notes.map((n) => buildChips(n.summary)),
-        editStat: this.statOfNotes(notes)
-      })
-    }
-    // 已经写了一半再点「沿用」＝覆盖，先问一句
-    if ((this.textOf(i) || '').trim()) {
-      wx.showModal({
-        title: '覆盖现在的内容？',
-        content: '会换成 ' + (last.md ? last.md + ' ' : '') + '那次写的反馈',
-        confirmText: '覆盖',
-        // 原生弹层不吃 CSS 变量，必须由 JS 取当前主题下的真实色值
-        confirmColor: theme.token('red'),
-        success: (r) => { if (r.confirm) apply() }
-      })
-    } else {
-      apply()
-    }
+    const field = e.currentTarget.dataset.field
+    if (!field || !this.data.notes[i]) return
+    if (!this._fieldDraft) this._fieldDraft = {}
+    if (!this._fieldDraft[i]) this._fieldDraft[i] = {}
+    this._fieldDraft[i][field] = e.detail.value || ''
+    this._syncLeaveAlert(true)
+    const merged = this.peekMergedNotes()
+    const patch = {}
+    patch['extCounts[' + i + ']'] = filledExtCount(merged[i])
+    this.setData(patch)
   },
 
   /* ---------- 保存 ---------- */
 
-  /**
-   * 只保存「写了内容」的学员。
-   * 不要求全班都写 —— 今天张三有问题就只写张三，李四没来就不写。
-   * 一条都没写时才拦，因为那叫误触，不叫选择。
-   */
   async saveAll() {
     const d = this.data
     if (d.saving || !d.picked) return
@@ -654,7 +639,6 @@ Page({
           failed.push(d.roster[i].name)
         }
       })
-      // 只要有成功的就补一次 recordId，免得下次保存又 insert 一条
       if (failed.length < targets.length) await this.refreshRecords()
     } finally {
       wx.hideLoading()
@@ -675,41 +659,38 @@ Page({
     haptic.medium()
     wx.showToast({ title: '已同步给 ' + targets.length + ' 位家长', icon: 'none' })
     this._backTimer = setTimeout(() => {
-      if (this._alive) wx.navigateBack()
+      if (!this._alive) return
+      if (!this._directEntry) {
+        this._draft = {}
+        this._fieldDraft = {}
+        this.setData({ saving: false, mode: 'pick', picked: null, roster: [], notes: [], charCounts: [], extCounts: [] })
+        this.loadCandidates()
+      } else {
+        wx.navigateBack()
+      }
     }, 700)
   },
 
   async persist(note, stu, scheduleId) {
     const text = (note.summary || '').trim()
+    const payload = {
+      studentId: stu.id,
+      scheduleId,
+      summary: text,
+      performance: (note.performance || '').trim(),
+      weakness: (note.weakness || '').trim(),
+      nextPlan: (note.nextPlan || '').trim(),
+      rating: Number(note.rating) || 5,
+      hasFlower: !!note.hasFlower,
+      tagIds: note.tags || []
+    }
     if (note.recordId) {
-      // 已有档案 → 覆盖，不然学员档案里会多出一条重复的课堂反馈
-      await study.update(note.recordId, {
-        studentId: stu.id,
-        scheduleId,
-        summary: text,
-        performance: note.performance || '',
-        weakness: note.weakness || '',
-        nextPlan: note.nextPlan || '',
-        rating: note.rating,
-        tagIds: note.tags || []
-      })
+      await study.update(note.recordId, payload)
     } else {
-      await study.classRecord(scheduleId, {
-        studentIds: [stu.id],
-        summary: text,
-        performance: '',
-        weakness: '',
-        nextPlan: '',
-        rating: note.rating
-      })
+      await study.create(payload)
     }
   },
 
-  /**
-   * 新建之后把 recordId 补上。
-   * class-record 只返回条数、不返回新 id，所以重拉一次按学员对；
-   * 不补的话第二次点保存会再 insert 一条 —— 库里那些重复档案就是这么来的。
-   */
   async refreshRecords() {
     try {
       const r = await study.list(
@@ -722,14 +703,14 @@ Page({
         if (!rec) return n
         return Object.assign({}, n, {
           recordId: rec.id,
-          // 只补元数据，不动 summary —— 老师可能已经改了还没保存
+          hasFlower: !!rec.hasFlower,
           performance: rec.performance || '',
           weakness: rec.weakness || '',
           nextPlan: rec.nextPlan || '',
           tags: (rec.tags || []).map((t) => t.id)
         })
       })
-      this.setData({ notes })
-    } catch (e) { /* 补不上最多是下次再建一条，不打断保存流程 */ }
+      this.setData({ notes, extCounts: notes.map((n) => filledExtCount(n)) })
+    } catch (e) {}
   }
 })

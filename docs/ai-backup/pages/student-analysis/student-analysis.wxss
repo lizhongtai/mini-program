@@ -192,10 +192,10 @@
 .an-axis {
   position: absolute;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--sk-r-sm);
   background: var(--sk-warm-4);
   border: 1px solid var(--sk-x-line-ink-20);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink2);
   letter-spacing: .4px;
@@ -238,7 +238,7 @@
   min-height: 30px;
   padding: 0 8px;
   margin-top: 2px;
-  border-radius: 7px;
+  border-radius: var(--sk-r-md);
   transition: background .25s var(--ease);
 }
 
@@ -276,7 +276,7 @@
 .an-step-t {
   flex: 1;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
   letter-spacing: .2px;
@@ -295,7 +295,7 @@
 .an-step-v {
   flex: none;
   font-family: 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   color: var(--sk-green-text);
 }
@@ -305,14 +305,14 @@
   position: relative;
   margin-top: 12px;
   height: 6px;
-  border-radius: 4px;
+  border-radius: var(--sk-r-pill);
   background: var(--sk-x-fill-ink-10);
   overflow: hidden;
 }
 
 .an-prog-i {
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--sk-r-pill);
   background: linear-gradient(90deg, var(--sk-yellow-text), var(--sk-red-solid));
   transition: width .52s var(--ease);
 }
@@ -320,7 +320,7 @@
 .an-scan-label {
   margin-top: 8px;
   text-align: center;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .3px;
   color: var(--ink3-text);
@@ -368,7 +368,7 @@
   flex-shrink: 0;
   background: var(--card);
   border: 1.5px solid var(--sk-x-line-ink-22);
-  border-radius: 3px;
+  border-radius: var(--sk-r-md);
   padding: 4px;
   transform: rotate(-2deg);
   box-sizing: border-box;
@@ -393,7 +393,7 @@
   height: 100%;
   display: block;
   border: 1.5px solid var(--sk-x-line-ink-20);
-  border-radius: 2px;
+  border-radius: var(--sk-r-sm);
   background: var(--sk-warm);
 }
 
@@ -401,7 +401,7 @@
   width: 100%;
   height: 100%;
   border: 1.5px solid var(--sk-x-line-ink-20);
-  border-radius: 2px;
+  border-radius: var(--sk-r-sm);
   background: linear-gradient(160deg, var(--sk-warm), var(--sk-warm-7));
   display: flex;
   align-items: center;
@@ -434,9 +434,9 @@
   max-width: 132px;
   padding: 1px 7px;
   border: 1.2px solid var(--sk-x-line-ink-22);
-  border-radius: 5px;
+  border-radius: var(--sk-r-sm);
   background: var(--sk-warm-4);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.5;
   color: var(--ink2);
@@ -448,7 +448,7 @@
 .an-no {
   margin-top: 5px;
   font-family: 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .3px;
   color: var(--ink3-text);
@@ -526,7 +526,7 @@
   height: 22px;
   background: var(--sk-red-solid);
   color: var(--sk-on-red);
-  border-radius: 4px;
+  border-radius: var(--sk-r-sm);
   font-family: var(--sk-kai);
   font-size: 12px;
   font-weight: 900;
@@ -555,7 +555,7 @@
 }
 
 .rp-head-t {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 1.2px;
   color: var(--ink);
@@ -563,7 +563,7 @@
 
 .rp-head-r {
   margin-left: auto;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .2px;
   color: var(--ink3-text);
@@ -585,7 +585,7 @@
 
 .rp-k {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1px;
   color: var(--ink3-text);
@@ -606,7 +606,7 @@
 }
 
 .rp-unit {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   margin-left: 2px;
   color: var(--ink3-text);
@@ -624,9 +624,9 @@
   align-items: center;
   height: 21px;
   padding: 0 8px;
-  border-radius: 5px;
+  border-radius: var(--sk-r-sm);
   border: 1px solid transparent;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .6px;
 }
@@ -658,7 +658,7 @@
 .rp-sub {
   display: block;
   margin-top: 5px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
 }
@@ -692,7 +692,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 4px;
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--sk-line-strong);
 }
@@ -730,7 +730,7 @@
 
 .rp-cell-k {
   margin-top: 2px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .3px;
   color: var(--ink3-text);
@@ -761,14 +761,14 @@
   position: relative;
   height: 5px;
   margin-top: 6px;
-  border-radius: 3px;
+  border-radius: var(--sk-r-pill);
   background: var(--sk-x-fill-ink-10);
   overflow: hidden;
 }
 
 .rp-bar-i {
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--sk-r-pill);
   background: var(--ink2);
   transition: width .68s var(--ease);
 }
@@ -801,14 +801,14 @@
 }
 
 .rp-trend-t {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1px;
   color: var(--ink3-text);
 }
 
 .rp-trend-m {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
 }
@@ -838,14 +838,14 @@
 
 .rp-stat-u {
   margin-left: 2px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink3-text);
 }
 
 .rp-stat-k {
   margin-top: 4px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .3px;
   color: var(--ink3-text);
@@ -866,7 +866,7 @@
 }
 
 .rp-pulse-t {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .5px;
   color: var(--ink3-text);
@@ -880,8 +880,8 @@
 
 .rp-lg {
   padding: 1px 5px;
-  border-radius: 4px;
-  font-size: 8.5px;
+  border-radius: var(--sk-r-sm);
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.35;
 }
@@ -910,7 +910,7 @@
 .rp-bar-track {
   width: 100%;
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--sk-r-sm);
   background: var(--sk-x-fill-ink-10);
   display: flex;
   align-items: flex-end;
@@ -919,7 +919,7 @@
 
 .rp-bar-v {
   width: 100%;
-  border-radius: 4px 4px 2px 2px;
+  border-radius: var(--sk-r-sm) var(--sk-r-sm) 2px 2px;
   transition: height .52s var(--spring);
 }
 
@@ -933,7 +933,7 @@
   justify-content: space-between;
   margin-top: 4px;
   font-family: 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
 }
@@ -944,7 +944,7 @@
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1.5px dashed var(--sk-x-line-ink-16);
-  font-size: 9.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--ink3-text);
 }
@@ -989,7 +989,7 @@
 .an-sum {
   margin-top: 11px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--sk-r-md);
   border-left: 3px solid var(--sk-red-solid);
   background: var(--sk-warm-3);
   font-family: var(--sk-kai);
@@ -1002,7 +1002,7 @@
 .an-li-box {
   margin-top: 11px;
   padding: 10px 12px 9px;
-  border-radius: 9px;
+  border-radius: var(--sk-r-md);
   border: 1px dashed var(--sk-x-line-ink-16);
 }
 
@@ -1017,7 +1017,7 @@
 }
 
 .an-li-h {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .8px;
   color: var(--ink3-text);
@@ -1047,7 +1047,7 @@
   border: 1.2px solid var(--sk-red-line-light);
   background: var(--card);
   color: var(--sk-red-text);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 900;
   display: flex;
   align-items: center;
@@ -1163,7 +1163,7 @@
 
 .an-course-s {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
 }
@@ -1171,14 +1171,14 @@
 .an-course-bar {
   margin-top: 7px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: var(--sk-r-pill);
   background: var(--sk-x-fill-ink-10);
   overflow: hidden;
 }
 
 .an-course-bar-i {
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--sk-r-pill);
   background: var(--ink2);
   transition: width .68s var(--ease);
 }
@@ -1202,7 +1202,7 @@
 
 .an-course-u {
   font-family: var(--sk-sans);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink3-text);
   margin-left: 2px;
@@ -1229,7 +1229,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink3-text);
   letter-spacing: .3px;
@@ -1279,4 +1279,55 @@
   .an-prog-i {
     transition: none;
   }
+}
+
+
+/* ═══ 现代轻手账 v2 统一覆写与交互补丁 ═══ */
+.an-stu,
+.an-report,
+.an-card,
+.an-course,
+.an-fb {
+  border-radius: var(--sk-r-lg);
+  border-width: 1px;
+  box-shadow: var(--sk-elev-1);
+}
+.rp-num,
+.rp-cell-v,
+.rp-stat-v,
+.an-head-r {
+  font-family: var(--sk-sans);
+  font-variant-numeric: tabular-nums;
+}
+.an-act {
+  min-height: 44px;
+  border-radius: var(--sk-r-md);
+}
+
+
+/* ---------- 深度合成合规：AI 档案分析显著「AI生成」标识（全语义变量） ---------- */
+.an-ai-badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--sk-blue-face);
+  border: 1px solid var(--sk-blue-line);
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--sk-blue-text);
+}
+
+.an-ai-disclaimer {
+  margin-top: 12px;
+  padding: 7px 10px;
+  border-radius: var(--sk-r-sm);
+  background: var(--sk-warm-3);
+  border: 1px dashed var(--sk-x-line-ink-20);
+  font-family: var(--sk-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink3-text);
 }

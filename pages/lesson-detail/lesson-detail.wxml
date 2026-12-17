@@ -1,17 +1,26 @@
 <page-meta page-style="{{(qrToken || rsShow || cxShow) ? 'overflow:hidden;' : ''}}"></page-meta>
 <sk-theme>
 <sk-shell title="课次详情" back="{{true}}" corner="bell">
-  <view wx:if="{{loading}}" class="sk-skel-wrap">
-    <view class="sk-skel-card">
-      <view class="sk-skel-line lg"></view>
-      <view class="sk-skel-line md"></view>
-      <view class="sk-skel-line sm"></view>
+  <!-- ── 骨架屏：贴合新骨架（档案主卡 + 指挥台 + 学员墙） ── -->
+  <view wx:if="{{loading}}" class="ld-skel">
+    <view class="ld-skel-hero">
+      <view class="ld-skel-row">
+        <view class="ld-skel-pill"></view>
+        <view class="ld-skel-pill sm"></view>
+      </view>
+      <view class="ld-skel-line lg"></view>
+      <view class="ld-skel-bar"></view>
+      <view class="ld-skel-line md"></view>
     </view>
-    <view class="sk-skel-card">
-      <view class="sk-skel-line lg"></view>
-      <view class="sk-skel-line md"></view>
+    <view class="ld-skel-dock">
+      <view class="ld-skel-btn"></view>
+      <view class="ld-skel-grid">
+        <view class="ld-skel-tile"></view>
+        <view class="ld-skel-tile"></view>
+      </view>
     </view>
   </view>
+
   <view wx:elif="{{error}}" class="sk-empty">
     <text class="t">加载失败</text>
     <text class="s">{{error}}</text>
@@ -19,146 +28,411 @@
   </view>
 
   <block wx:elif="{{lesson}}">
-    <view class="ld-head">
-      <text class="sk-tag {{lesson.cls}}">{{lesson.lb}}</text>
-      <view class="ld-title">{{lesson.n}}</view>
-      <view class="ld-meta">{{lesson.date}} · {{lesson.s}} — {{lesson.e}}</view>
-      <view class="ld-meta">{{lesson.r}} · {{lesson.cnt}} 名学生</view>
+    <!-- ═══════════ 区域 1：课程档案主卡 ═══════════ -->
+    <view class="ld-hero st-{{lesson.stKey}}">
+      <view class="ld-hero-accent"></view>
+
+      <view class="ld-hero-body">
+        <!-- 顶行：状态胶囊 + 学科胶囊 + 时长标 -->
+        <view class="ld-hero-top">
+          <view class="ld-hero-tags">
+            <view class="ld-st-pill st-{{lesson.stKey}}">
+              <view class="ld-st-dot {{lesson.st === 2 ? 'is-pulse' : ''}}"></view>
+              <text>{{lesson.lb}}</text>
+            </view>
+            <text wx:if="{{lesson.subject}}" class="ld-subj-pill">{{lesson.subject}}</text>
+          </view>
+          <text wx:if="{{lesson.durationText}}" class="ld-dur-pill">{{lesson.durationText}}</text>
+        </view>
+
+        <!-- 课程标题 -->
+        <view class="ld-hero-title">{{lesson.n}}</view>
+
+        <!-- 暖纸槽时间条 -->
+        <view class="ld-time-bar">
+          <view class="ld-cal-ico">
+            <view class="ld-cal-top"></view>
+            <view class="ld-cal-dots">
+              <view class="ld-cal-d"></view>
+              <view class="ld-cal-d"></view>
+            </view>
+          </view>
+          <text class="ld-time-date">{{lesson.date}}</text>
+          <view class="ld-time-sep"></view>
+          <text class="ld-time-range st-{{lesson.stKey}}">{{lesson.s}} — {{lesson.e}}</text>
+        </view>
+
+        <!-- 轻指标行：任课老师 / 上课教室 / （学生端）剩余课时 -->
+        <view class="ld-facts">
+          <view class="ld-fact">
+            <text class="ld-fact-k">任课老师</text>
+            <text class="ld-fact-v">{{lesson.teacher}}</text>
+          </view>
+          <view class="ld-fact">
+            <text class="ld-fact-k">上课教室</text>
+            <text class="ld-fact-v">{{lesson.r}}</text>
+          </view>
+          <view wx:if="{{role !== 'teacher' && lesson.remainingHours !== null}}" class="ld-fact {{lesson.lowHours ? 'is-warn' : 'is-hl'}}">
+            <text class="ld-fact-k">剩余课时</text>
+            <text class="ld-fact-v">{{lesson.remainingHours}}<text class="ld-fact-u"> 节</text></text>
+          </view>
+        </view>
+
+        <!-- 可视化签到进度条 -->
+        <view class="ld-att-panel">
+          <view class="ld-att-hd">
+            <view class="ld-att-l">
+              <text class="ld-att-lb">课堂签到</text>
+              <text class="ld-att-num">{{lesson.signed}} / {{lesson.cnt}} 人</text>
+            </view>
+            <text class="ld-att-stat {{lesson.cnt > 0 && lesson.unsigned === 0 ? 'is-all' : (lesson.st === 2 && lesson.unsigned > 0 ? 'is-warn' : '')}}">
+              {{lesson.cnt === 0 ? '暂无学员' : (lesson.unsigned === 0 ? '全员已签' : ('尚有 ' + lesson.unsigned + ' 人未签'))}}
+            </text>
+          </view>
+          <view class="ld-att-track">
+            <view class="ld-att-fill st-{{lesson.stKey}}" style="width:{{lesson.signedPct}}%"></view>
+          </view>
+        </view>
+      </view>
     </view>
 
-    <!-- 操作区：主操作通栏实心 → 次操作描边方章 → 低频芯片，层层退后 -->
-    <view class="ld-ops">
-      <!-- ① 主操作：推进课次状态机的动作（按课次状态切换，全屏唯一实心红） -->
-      <view wx:if="{{role === 'teacher' && lesson.st === 1}}" class="ld-btn ld-btn--primary" hover-class="ld-btn--press" bindtap="startLesson">
-        <text class="ld-btn__tx">{{starting ? '开始中…' : '开始上课'}}</text>
-      </view>
-      <view wx:elif="{{role === 'teacher' && lesson.st === 2}}" class="ld-btn ld-btn--primary" hover-class="ld-btn--press" bindtap="completeLesson">
-        <text class="ld-btn__tx">{{completing ? '结束中…' : '结束上课'}}</text>
-      </view>
-      <view wx:elif="{{role === 'teacher' && lesson.st === 3}}" class="ld-btn ld-btn--primary" hover-class="ld-btn--press" bindtap="goNote">
-        <text class="ld-btn__tx">写反馈</text>
-      </view>
-      <view wx:elif="{{role !== 'teacher' && (lesson.st === 1 || lesson.st === 2)}}" class="ld-btn ld-btn--primary" hover-class="ld-btn--press" bindtap="goLeave">
-        <text class="ld-btn__tx">请假申请</text>
-      </view>
-
-      <!-- ② 次操作：描边方章（老师专属，等宽两列）
-           签到码只在「待上课 / 进行中」出现：已完成的课次考勤已归档，
-           再发签到码没有接收对象（学生无法再签），只会误导操作。 -->
-      <view wx:if="{{role === 'teacher' && (lesson.st === 1 || lesson.st === 2)}}" class="ld-ops__row">
-        <view class="ld-btn ld-btn--ghost" hover-class="ld-btn--press" bindtap="makeQr">
-          <text class="ld-btn__tx">签到码</text>
+    <!-- ═══════════ 区域 2：课堂指挥台（状态推进 + 精致操作面板） ═══════════ -->
+    <view class="ld-dock">
+      <!-- 3 步状态微时间轴（正常课次显示） -->
+      <view wx:if="{{lesson.stepIdx >= 0}}" class="ld-stepper">
+        <view class="ld-step {{lesson.stepIdx === 0 ? 'is-cur' : 'is-done'}}">
+          <view class="ld-step-dot">{{lesson.stepIdx > 0 ? '✓' : '1'}}</view>
+          <text class="ld-step-tx">待上课</text>
         </view>
-        <view class="ld-btn ld-btn--ghost" hover-class="ld-btn--press" bindtap="goNote">
-          <text class="ld-btn__tx">写反馈</text>
+        <view class="ld-step-line {{lesson.stepIdx >= 1 ? 'is-on' : ''}}"></view>
+        <view class="ld-step {{lesson.stepIdx === 1 ? 'is-cur is-live' : (lesson.stepIdx > 1 ? 'is-done' : '')}}">
+          <view class="ld-step-dot">{{lesson.stepIdx > 1 ? '✓' : '2'}}</view>
+          <text class="ld-step-tx">进行中</text>
+        </view>
+        <view class="ld-step-line {{lesson.stepIdx >= 2 ? 'is-on' : ''}}"></view>
+        <view class="ld-step {{lesson.stepIdx === 2 ? 'is-cur is-finish' : ''}}">
+          <view class="ld-step-dot">{{lesson.stepIdx === 2 ? '✓' : '3'}}</view>
+          <text class="ld-step-tx">已结束</text>
         </view>
       </view>
 
-      <!-- ③ 低频操作：无阴影芯片，破坏性操作靠右 -->
-      <view wx:if="{{role === 'teacher' && lesson.st === 1}}" class="ld-ops__row ld-ops__row--chip">
-        <view class="ld-btn ld-btn--chip" hover-class="ld-btn--press" bindtap="goReschedule">
-          <text class="ld-btn__tx">挪课</text>
+      <!-- ① 主操作大按钮（全屏唯一高权重卡式按钮） -->
+      <view
+        wx:if="{{role === 'teacher' && lesson.st === 1}}"
+        class="ld-act-primary tone-start"
+        hover-class="ld-act--press"
+        bindtap="startLesson"
+      >
+        <view class="ld-act-ico">
+          <view class="ico-play"></view>
         </view>
-        <view class="ld-btn ld-btn--chip ld-btn--danger" hover-class="ld-btn--press" bindtap="cancelLesson">
-          <text class="ld-btn__tx">取消排课</text>
+        <view class="ld-act-txt">
+          <text class="ld-act-t">{{starting ? '正在开课…' : '开始上课'}}</text>
+          <text class="ld-act-s">开启本节课堂计时与实时考勤</text>
+        </view>
+        <text class="ld-act-arw">›</text>
+      </view>
+
+      <view
+        wx:elif="{{role === 'teacher' && lesson.st === 2}}"
+        class="ld-act-primary tone-end"
+        hover-class="ld-act--press"
+        bindtap="completeLesson"
+      >
+        <view class="ld-act-ico">
+          <view class="ico-stop"></view>
+        </view>
+        <view class="ld-act-txt">
+          <text class="ld-act-t">{{completing ? '正在结束…' : '结束上课'}}</text>
+          <text class="ld-act-s">{{lesson.unsigned > 0 ? ('还有 ' + lesson.unsigned + ' 人未签到 · 结束将归档考勤') : '全员已签到 · 点击结课并归档考勤'}}</text>
+        </view>
+        <text class="ld-act-arw">›</text>
+      </view>
+
+      <view
+        wx:elif="{{role === 'teacher' && lesson.st === 3}}"
+        class="ld-act-primary tone-done"
+        hover-class="ld-act--press"
+        bindtap="goNote"
+      >
+        <view class="ld-act-ico">
+          <view class="ico-pen"></view>
+        </view>
+        <view class="ld-act-txt">
+          <text class="ld-act-t">写课后反馈</text>
+          <text class="ld-act-s">记录本节课堂表现、评星与小红花</text>
+        </view>
+        <text class="ld-act-arw">›</text>
+      </view>
+
+      <view
+        wx:elif="{{role !== 'teacher' && (lesson.st === 1 || lesson.st === 2)}}"
+        class="ld-act-primary tone-start"
+        hover-class="ld-act--press"
+        bindtap="goLeave"
+      >
+        <view class="ld-act-ico">
+          <view class="ico-pen"></view>
+        </view>
+        <view class="ld-act-txt">
+          <text class="ld-act-t">申请本节请假</text>
+          <text class="ld-act-s">提交后将第一时间同步给任课老师</text>
+        </view>
+        <text class="ld-act-arw">›</text>
+      </view>
+
+      <!-- ② 次操作功能砖（老师专属：签到码 + 写反馈，仅待上课 / 进行中显示） -->
+      <view wx:if="{{role === 'teacher' && (lesson.st === 1 || lesson.st === 2)}}" class="ld-tool-grid">
+        <view class="ld-tool-card" hover-class="ld-tool--press" bindtap="makeQr">
+          <view class="ld-tool-ico is-green">
+            <view class="ico-qr">
+              <view class="iq"></view><view class="iq"></view>
+              <view class="iq"></view><view class="iq sm"></view>
+            </view>
+          </view>
+          <view class="ld-tool-body">
+            <text class="ld-tool-t">出示签到码</text>
+            <text class="ld-tool-s">5 分钟动态码</text>
+          </view>
+        </view>
+
+        <view class="ld-tool-card" hover-class="ld-tool--press" bindtap="goNote">
+          <view class="ld-tool-ico is-blue">
+            <view class="ico-doc">
+              <view class="id-l"></view>
+              <view class="id-l short"></view>
+            </view>
+          </view>
+          <view class="ld-tool-body">
+            <text class="ld-tool-t">写课后反馈</text>
+            <text class="ld-tool-s">评星与小红花</text>
+          </view>
         </view>
       </view>
 
-      <!-- 引导行：讲清此刻能做什么、为什么某些操作此刻不在 -->
-      <view wx:if="{{opsNote}}" class="ld-ops__note">{{opsNote}}</view>
+      <!-- ③ 低频管理栏（待上课专属：挪课 / 取消排课） -->
+      <view wx:if="{{role === 'teacher' && lesson.st === 1}}" class="ld-minor-bar">
+        <view class="ld-minor-btn" hover-class="ld-minor--press" bindtap="goReschedule">
+          <text>挪课改期</text>
+        </view>
+        <view class="ld-minor-btn is-danger" hover-class="ld-minor--press" bindtap="cancelLesson">
+          <text>取消排课</text>
+        </view>
+      </view>
+
+      <!-- 规则边界说明 -->
+      <view wx:if="{{opsNote}}" class="ld-dock-note">
+        <view class="ld-note-dot"></view>
+        <text class="ld-note-tx">{{opsNote}}</text>
+      </view>
     </view>
 
-    <view class="sk-lbl">这节课的人 <text class="sm">点照片看档案</text></view>
-    <view class="wall">
+    <!-- ═══════════ 区域 3：这节课的人（现代轻手账考勤名册卡） ═══════════ -->
+    <view class="ld-sec-hd">
+      <view class="ld-sec-l">
+        <view class="ld-sec-bar"></view>
+        <text class="ld-sec-t">这节课的人</text>
+        <text class="ld-sec-cnt">{{roster.length}} 人</text>
+      </view>
+      <text wx:if="{{role === 'teacher'}}" class="ld-sec-sub">点姓名看档案 · 一键签到</text>
+    </view>
+
+    <view wx:if="{{roster.length}}" class="ld-roster-card">
       <view
         wx:for="{{roster}}"
         wx:key="id"
-        class="pola"
-        style="transform:rotate({{item.tilt}}deg);z-index:{{item.z}}"
+        class="ld-stu-row"
         data-id="{{item.id}}"
-        bindtap="goStudent"
-        hover-class="pola--h"
+        bindtap="{{role === 'teacher' ? 'goStudent' : ''}}"
+        hover-class="{{role === 'teacher' ? 'ld-stu--h' : ''}}"
       >
-        <view class="pola-tape" style="left:{{item.tapeL}}%;width:{{item.tapeW}}px;top:{{item.tapeY}}px;transform:rotate({{item.tapeR}}deg)"></view>
-        <view class="pola-photo" style="background:linear-gradient(160deg, hsl({{item.hue}}, 62%, 84%), hsl({{item.hue}}, 55%, 68%))">
-          <text class="pola-av">{{item.ini}}</text>
-          <text class="pola-att {{item.attStatus === 1 || item.attStatus === 2 ? 'on' : (item.attStatus === 3 ? 'leave' : (item.attStatus === 4 ? 'miss' : ''))}}">{{item.att}}</text>
+        <view class="ld-stu-av-wrap">
+          <view class="ld-stu-av" style="background:linear-gradient(155deg, hsl({{item.hue}}, 58%, 85%), hsl({{item.hue}}, 50%, 70%))">
+            <text class="ld-stu-ini">{{item.ini}}</text>
+          </view>
+          <view class="ld-stu-dot {{item.attStatus === 1 || item.attStatus === 2 ? 'on' : (item.attStatus === 3 ? 'leave' : (item.attStatus === 4 ? 'miss' : ''))}}"></view>
         </view>
-        <view class="pola-foot">
-          <view class="pola-name">{{item.name}}</view>
-          <!-- 手动签到：教师专属且仅待上课/进行中可签（学生/家长只看照片右上角的状态徽标） -->
-          <view
-            wx:if="{{role === 'teacher' && (lesson.st === 1 || lesson.st === 2)}}"
-            class="pola-sign {{item.attStatus === 1 || item.attStatus === 2 ? 'on' : ''}}"
-            hover-class="pola-sign--h"
-            data-id="{{item.id}}"
-            data-name="{{item.name}}"
-            catchtap="signStudent"
-          >{{item.attStatus === 1 || item.attStatus === 2 ? '已签' : (item.attStatus === 3 ? '请假' : (item.attStatus === 4 ? '缺勤' : '签到'))}}</view>
+
+        <view class="ld-stu-body">
+          <view class="ld-stu-top">
+            <text class="ld-stu-name">{{item.name}}</text>
+            <text class="ld-stu-att {{item.attStatus === 1 || item.attStatus === 2 ? 'on' : (item.attStatus === 3 ? 'leave' : (item.attStatus === 4 ? 'miss' : ''))}}">{{item.att}}</text>
+            <text wx:if="{{item.hasFeedback}}" class="ld-stu-fb">已反馈{{item.feedbackHasFlower ? ' ❀' : ''}}</text>
+          </view>
+          <view class="ld-stu-sub">
+            <text class="{{item.lowHours ? 'is-low' : ''}}">{{item.remainingHours !== null ? ('剩余 ' + item.remainingHours + ' 课时') : lesson.r}}</text>
+            <text wx:if="{{item.totalHours}}" class="ld-stu-tot"> / 共 {{item.totalHours}}</text>
+          </view>
         </view>
-        <view class="pola-sub">{{lesson.r}}</view>
+
+        <view
+          wx:if="{{role === 'teacher' && (lesson.st === 1 || lesson.st === 2)}}"
+          class="ld-sign-btn {{item.attStatus === 1 || item.attStatus === 2 ? 'on' : ''}}"
+          hover-class="ld-sign--h"
+          data-id="{{item.id}}"
+          data-name="{{item.name}}"
+          catchtap="signStudent"
+        >{{item.attStatus === 1 || item.attStatus === 2 ? '✓ 已签' : (item.attStatus === 3 ? '请假' : (item.attStatus === 4 ? '缺勤' : '签到'))}}</view>
+        <text wx:elif="{{role === 'teacher'}}" class="ld-stu-arw">›</text>
       </view>
-      <view wx:if="{{!roster.length}}" class="sk-empty"><text class="t">这节课还没有学员</text></view>
+    </view>
+    <view wx:else class="ld-empty-card">
+      <text class="ld-empty-t">这节课还没有学员</text>
     </view>
 
-    <view wx:if="{{lesson.note}}" class="sk-card note-card">
+    <!-- ═══════════ 区域 4：本节关联作业直达卡 ═══════════ -->
+    <view wx:if="{{lesson.homework}}" class="ld-hw-card" hover-class="ld-hw--press" bindtap="goHomework">
+      <view class="ld-hw-ico">
+        <text class="ld-hw-ico-t">作</text>
+      </view>
+      <view class="ld-hw-l">
+        <view class="ld-hw-top">
+          <text class="ld-hw-badge">本节作业</text>
+          <text wx:if="{{lesson.homework.deadline}}" class="ld-hw-ddl">截止 {{lesson.homework.deadline}}</text>
+        </view>
+        <view class="ld-hw-t">{{lesson.homework.title}}</view>
+        <view class="ld-hw-s">
+          <text>已交 {{lesson.homework.submittedCount}}/{{lesson.homework.studentCount}}</text>
+          <text wx:if="{{lesson.homework.reviewedCount}}"> · 已批 {{lesson.homework.reviewedCount}}</text>
+        </view>
+      </view>
+      <view class="ld-hw-go">查看 ›</view>
+    </view>
+
+    <!-- ═══════════ 区域 5：本节课后学习反馈 ═══════════ -->
+    <view class="ld-sec-hd">
+      <view class="ld-sec-l">
+        <view class="ld-sec-bar is-blue"></view>
+        <text class="ld-sec-t">本节课后反馈</text>
+        <text wx:if="{{feedbacks.length}}" class="ld-sec-cnt">{{feedbacks.length}} 份</text>
+      </view>
+      <text wx:if="{{!feedbacks.length}}" class="ld-sec-sub">老师提交后同步展示</text>
+    </view>
+
+    <view wx:if="{{feedbacks.length}}" class="ld-fb-list">
+      <view class="ld-fb-card" wx:for="{{feedbacks}}" wx:key="id">
+        <view class="ld-fb-hd">
+          <view class="ld-fb-who">
+            <view class="ld-fb-av">{{item.ini}}</view>
+            <view class="ld-fb-meta">
+              <view class="ld-fb-name-row">
+                <text class="ld-fb-name">{{role === 'teacher' ? item.studentName : (item.teacherName + '老师')}}</text>
+                <text wx:if="{{role === 'teacher'}}" class="ld-fb-by">{{item.teacherName}}评</text>
+              </view>
+              <text wx:if="{{item.time}}" class="ld-fb-tm">{{item.time}}</text>
+            </view>
+          </view>
+          <view class="ld-fb-stars">
+            <text wx:for="{{item.stars}}" wx:for-item="st" wx:key="v" class="ld-star {{st.on ? 'on' : ''}}">{{st.on ? '★' : '☆'}}</text>
+            <text wx:if="{{item.rateWord}}" class="ld-star-w">{{item.rateWord}}</text>
+          </view>
+        </view>
+
+        <!-- 立体小红花荣誉勋章 -->
+        <view wx:if="{{item.hasFlower}}" class="flower-medal compact">
+          <view class="fm-badge">
+            <view class="sk-flw-emblem">
+              <view class="flw-p p1"></view><view class="flw-p p2"></view><view class="flw-p p3"></view><view class="flw-p p4"></view><view class="flw-p p5"></view>
+              <view class="flw-c"></view>
+            </view>
+            <view class="fm-ribbon-l"></view>
+            <view class="fm-ribbon-r"></view>
+          </view>
+          <view class="fm-body">
+            <view class="fm-title">获赠本节课小红花</view>
+            <view class="fm-sub">{{item.teacherName}}老师特别表扬 · 课堂表现非常出色</view>
+          </view>
+          <view class="fm-seal">赞</view>
+        </view>
+
+        <view wx:if="{{item.performance}}" class="ld-fb-row">
+          <text class="ld-fb-k">课堂表现</text>
+          <text class="ld-fb-v">{{item.performance}}</text>
+        </view>
+        <view wx:if="{{item.summary}}" class="ld-fb-row main">
+          <text class="ld-fb-k">本节总结</text>
+          <text class="ld-fb-v">{{item.summary}}</text>
+        </view>
+        <view wx:if="{{item.weakness}}" class="ld-fb-row">
+          <text class="ld-fb-k">薄弱环节</text>
+          <text class="ld-fb-v">{{item.weakness}}</text>
+        </view>
+        <view wx:if="{{item.nextPlan}}" class="ld-fb-row">
+          <text class="ld-fb-k">下节计划</text>
+          <text class="ld-fb-v">{{item.nextPlan}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:else class="ld-fb-empty">
+      <text class="ld-fbe-t">{{role === 'teacher' ? '这节课还没有写反馈' : '老师暂未提交本节课后反馈'}}</text>
+      <text class="ld-fbe-s">{{role === 'teacher' ? '记录本节表现、评分与小红花，提交后会自动同步家长' : '老师提交后，评分、小红花与学习建议会第一时间出现在这里'}}</text>
+      <view wx:if="{{role === 'teacher'}}" class="ld-fbe-btn" hover-class="ld-minor--press" bindtap="goNote">去写第一份反馈 ›</view>
+    </view>
+
+    <!-- 课次备注 -->
+    <view wx:if="{{lesson.note}}" class="note-card">
       <view class="nc-t">课次备注</view>
       <view class="nc-b">{{lesson.note}}</view>
     </view>
   </block>
 </sk-shell>
 
-<view wx:if="{{qrToken}}" class="qr-mask" bindtap="closeQr">
+<!-- ═══════════ 签到码浮层（支持右上角/遮罩/收起直接关闭，不影响有效二维码） ═══════════ -->
+<view wx:if="{{qrToken}}" class="qr-mask" catchtap="noop" catchtouchmove="noop">
   <view class="qr-sheet" catchtap="noop">
-    <!-- 弹窗 = 纸面桌面；里面贴一张 scan 同款白卡（墨线 + 硬阴影 + 胶带探出卡顶） -->
+    <view class="qr-bar"></view>
     <view class="qr-card2">
       <view class="sk-tape qr-tape"></view>
       <view class="qr-hd2">
-        <text class="qr-course2">{{qrCourse}}</text>
-        <text class="sk-tag r">有效期 5 分钟</text>
+        <view class="qr-hd-l">
+          <text class="qr-course2">{{qrCourse}}</text>
+          <text class="sk-tag r">有效期 5 分钟</text>
+        </view>
       </view>
       <view class="qr-time2">{{lesson.s}} — {{lesson.e}}</view>
 
       <view class="qr-box2">
-        <canvas wx:if="{{!qrImage}}" canvas-id="qrcanvas" class="qr-stage-cv" style="width:{{qrSize}}px;height:{{qrSize}}px"></canvas>
         <image wx:if="{{qrImage}}" class="qr-stage-img" src="{{qrImage}}" mode="aspectFit" style="width:{{qrSize}}px;height:{{qrSize}}px"></image>
-        <view wx:if="{{!qrImage}}" class="qr-stage-tip">二维码生成中…</view>
+        <view wx:else class="qr-stage-tip">二维码生成中…</view>
         <view wx:if="{{qrLeft <= 0}}" class="qr-mask2">
           <text class="qr-mask-t">签到码已失效</text>
           <text class="qr-mask-s">点下方「刷新」重新生成</text>
         </view>
       </view>
 
-      <view class="qr-left2">{{qrLeft > 0 ? '剩 ' + qrLeftMin + ' 分 ' + qrLeftSec + ' 秒' : '已失效'}}</view>
+      <view class="qr-left2">{{qrLeft > 0 ? '剩 ' + qrLeftMin + ' 分 ' + (qrLeftSec < 10 ? '0' + qrLeftSec : qrLeftSec) + ' 秒' : '已失效'}}</view>
       <view class="qr-hint2">让学生打开「扫码签到」扫这个码</view>
       <view class="qr-acts2">
-        <view class="sk-btn" hover-class="sk-btn--h" bindtap="refreshQr">{{qrRefreshing ? '刷新中…' : '刷新'}}</view>
-        <view class="sk-btn solid" hover-class="sk-btn--h" bindtap="disableQr">停用</view>
+        <view class="sk-btn" hover-class="sk-btn--h" catchtap="refreshQr">{{qrRefreshing ? '刷新中…' : '刷新'}}</view>
+        <view class="sk-btn solid" hover-class="sk-btn--h" catchtap="disableQr">停用</view>
       </view>
     </view>
   </view>
 </view>
+<canvas wx:if="{{qrToken && !qrImage}}" canvas-id="qrcanvas" class="qr-offscreen" style="width:{{qrSize}}px;height:{{qrSize}}px"></canvas>
 
-<view wx:if='{{rsShow}}' class='qr-mask' bindtap='closeRs'>
+<!-- ═══════════ 挪课弹层 ═══════════ -->
+<view wx:if='{{rsShow}}' class='qr-mask' bindtap='closeRs' catchtouchmove='noop'>
   <view class='qr-sheet rs-sheet' catchtap='noop'>
-
+    <view class='qr-bar'></view>
     <view class='qr-t'>挪课 · {{rsCourse}}</view>
     <view class='rs-row'>
       <text class='rs-lb'>新日期</text>
-      <picker mode='date' value='{{rsDate}}' bindchange='onRsDate'>
-        <view class='rs-val'>{{rsDate}}</view>
+      <picker class='rs-pk' mode='date' value='{{rsDate}}' bindchange='onRsDate'>
+        <view class='rs-val' hover-class='rs-val--h'><text>{{rsDate}}</text><text class='rs-arw'>▾</text></view>
       </picker>
     </view>
     <view class='rs-row'>
       <text class='rs-lb'>开始时间</text>
-      <picker mode='time' value='{{rsStart}}' bindchange='onRsStart'>
-        <view class='rs-val'>{{rsStart}}</view>
+      <picker class='rs-pk' mode='time' value='{{rsStart}}' bindchange='onRsStart'>
+        <view class='rs-val' hover-class='rs-val--h'><text>{{rsStart}}</text><text class='rs-arw'>▾</text></view>
       </picker>
     </view>
     <view class='rs-row'>
       <text class='rs-lb'>结束时间</text>
-      <picker mode='time' value='{{rsEnd}}' bindchange='onRsEnd'>
-        <view class='rs-val'>{{rsEnd}}</view>
+      <picker class='rs-pk' mode='time' value='{{rsEnd}}' bindchange='onRsEnd'>
+        <view class='rs-val' hover-class='rs-val--h'><text>{{rsEnd}}</text><text class='rs-arw'>▾</text></view>
       </picker>
     </view>
     <textarea class='rs-reason' value='{{rsReason}}' placeholder='请填写调课原因（必填）'
@@ -170,9 +444,10 @@
   </view>
 </view>
 
-<!-- 取消排课：纸面弹层。先讲清后果，再要求填原因（必填，后端会同步通知家长） -->
-<view wx:if="{{cxShow}}" class="qr-mask" bindtap="closeCx">
+<!-- ═══════════ 取消排课弹层 ═══════════ -->
+<view wx:if="{{cxShow}}" class="qr-mask" bindtap="closeCx" catchtouchmove="noop">
   <view class="qr-sheet cx-sheet" catchtap="noop">
+    <view class="qr-bar"></view>
     <view class="cx-t">取消这节课？</view>
     <view class="cx-course">{{cxCourse}} · {{cxWhen}}</view>
     <view class="cx-note">取消后该课次会从排课表中移除，{{cxCnt}} 名学员与家长会收到取消通知；填写的原因会一并同步给家长。</view>
@@ -185,7 +460,6 @@
   </view>
 </view>
 
-<!-- 当天最后一节课结束后的收工动画（一天一次） -->
+<!-- 当天最后一节课结束后的收工动画 -->
 <sk-lamp show="{{lampShow}}" bind:close="onLampClose" />
 </sk-theme>
-

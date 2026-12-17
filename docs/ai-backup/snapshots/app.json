@@ -1,0 +1,50 @@
+{
+  "pages": [
+    "pages/auth/login/login",
+    "pages/home/home",
+    "pages/schedule/schedule",
+    "pages/schedule-range/schedule-range",
+    "pages/homework/homework",
+    "pages/notice/notice",
+    "pages/mine/mine",
+    "pages/scan/scan",
+    "pages/hw-publish/hw-publish",
+    "pages/hw-detail/hw-detail",
+    "pages/lesson-detail/lesson-detail",
+    "pages/lesson-note/lesson-note",
+    "pages/students/students",
+    "pages/student-detail/student-detail",
+    "pages/student-analysis/student-analysis",
+    "pages/leave-list/leave-list",
+    "pages/profile-edit/profile-edit",
+    "pages/leave-apply/leave-apply",
+    "pages/notice-publish/notice-publish",
+    "pages/confirm/confirm",
+    "pages/ai-chat/ai-chat",
+    "pages/points/points",
+    "pages/course-stats/course-stats"
+  ],
+  "darkmode": true,
+  "themeLocation": "theme.json",
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "@bgColor",
+    "navigationBarTextStyle": "@navTxtStyle",
+    "backgroundTextStyle": "@bgTxtStyle",
+    "enablePullDownRefresh": false
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "usingComponents": {
+    "sk-corner-anim": "/components/sk-corner-anim/sk-corner-anim"
+  },
+  "sitemapLocation": "sitemap.json",
+  "__usePrivacyCheck__": true,
+  "requiredPrivateInfos": [
+    "getFuzzyLocation"
+  ],
+  "permission": {
+    "scope.userFuzzyLocation": {
+      "desc": "用于首页展示所在城市的实时天气"
+    }
+  }
+}

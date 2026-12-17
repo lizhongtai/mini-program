@@ -1,4 +1,5 @@
 const { getRole } = require('../../utils/role')
+const tabNav = require('../../utils/tab-nav')
 const haptic = require('../../utils/haptic')
 const { confirmApi } = require('../../utils/api')
 const aiIntent = require('../../utils/ai-intent')
@@ -108,6 +109,6 @@ Page({
   },
 
   goHome() {
-    wx.switchTab({ url: '/pages/home/home' })
+    tabNav.go('/pages/home/home')
   }
 })

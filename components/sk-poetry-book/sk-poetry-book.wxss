@@ -1589,7 +1589,7 @@
 .gp-card-punch {
   width: 24px;
   height: 7px;
-  border-radius: 4px;
+  border-radius: var(--sk-r-sm);
   background: var(--paper);
   border: 1.5px solid var(--ink);
 }
@@ -1780,7 +1780,7 @@
   width: 20px;
   height: 20px;
   flex: 0 0 20px;
-  border-radius: 4px;
+  border-radius: var(--sk-r-sm);
   border: 1.3px solid var(--red);
   background: var(--sk-red-soft);
   color: var(--red);
@@ -1806,7 +1806,7 @@
 .gp-act-again,
 .gp-act-keep {
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--sk-r-md);
   display: flex;
   align-items: center;
   justify-content: center;

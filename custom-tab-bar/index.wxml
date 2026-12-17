@@ -1,31 +1,106 @@
-<!-- 主题载体 class：跟随系统时为空串（交给 @media 媒体查询）；
-     手动深/浅色时为 sk-tb-dark / sk-tb-light（底栏自持变量表 custom-tab-bar/tokens.wxss）。 -->
+<!-- Apple Liquid Glass 液态玻璃悬浮坞 + 5 套独立叙事机械微动效图标 -->
 <view class="tabs {{themeCls}}">
-  <!-- ① 手账暖纸贴纸滑块背板（跨 Tab 真实从上一栏弹性滑向当前栏） -->
-  <view class="tab-pill-track {{noAnim ? 'no-anim' : ''}}" style="transform: translateX({{indicatorIdx * 100}}%)">
-    <view class="tab-pill-card"></view>
-  </view>
-  <!-- ② 红铅笔笔迹滑行指示器（比背板慢一拍形成双层视差） -->
-  <view class="tab-ink-track {{noAnim ? 'no-anim' : ''}}" style="transform: translateX({{indicatorIdx * 100}}%)">
-    <view class="tab-ink-stroke"></view>
-  </view>
-  <view
-    wx:for="{{list}}"
-    wx:key="pagePath"
-    class="tab {{selected === index ? 'on' : ''}} {{bounceIdx === index ? 'bounce' : ''}}"
-    data-i="{{index}}"
-    bindtap="onTap"
-    hover-class="tab--h"
-    hover-stay-time="80"
-  >
-    <view class="ti ti-{{index}}">
-      <view class="ic-off"></view>
-      <view class="ic-on"></view>
-      <!-- 角标：常驻显示（数量来自全局共享态，见 utils/badge.js）。
-           未选中该 tab 时用 tb-badge--dim 降低视觉突出度（缩小 + 淡化），
-           选中时才用实心红底高亮，避免未读数在全局持续抢视线。 -->
-      <view wx:if="{{badges[index]}}" class="tb-badge {{selected === index ? 'tb-badge--on' : 'tb-badge--dim'}}">{{badges[index] > 99 ? '99+' : badges[index]}}</view>
+  <view class="dock-shell">
+    <!-- 光学玻璃折射高光层（严格裁在胶囊内，不遮挡图标溢出） -->
+    <view class="dock-glass-fx">
+      <view class="dock-glass-sheen"></view>
+      <view class="dock-glass-rim"></view>
     </view>
-    <text class="tl">{{item.text}}</text>
+
+    <!-- 液态水滴透镜滑块（支持左/右方向表面张力拉伸 + 顶部折射高光） -->
+    <view class="dock-slider {{noAnim ? 'no-anim' : ''}}" style="transform: translateX({{indicatorIdx * 100}}%)">
+      <view class="dock-slider-pill {{bounceIdx >= 0 ? (slideDir === 'l' ? 'is-liquid-l' : 'is-liquid-r') : ''}}">
+        <view class="dock-pill-glint"></view>
+        <view class="dock-pill-caustic"></view>
+      </view>
+    </view>
+
+    <view
+      wx:for="{{list}}"
+      wx:key="pagePath"
+      class="dock-tab {{selected === index ? 'on' : ''}} {{bounceIdx === index ? 'anim' : ''}}"
+      data-i="{{index}}"
+      bindtap="onTap"
+      hover-class="dock-tab--h"
+      hover-stay-time="60"
+    >
+      <view class="dock-ti">
+        <!-- Tab 0 · 今日：地平线破晓日出（太阳自海平线下方升起 + 放射光环旋转 + 晨星隐退） -->
+        <view wx:if="{{index === 0}}" class="dk-ic dk-dawn">
+          <view class="dk-dawn-sky">
+            <view class="dk-dawn-rays"></view>
+            <view class="dk-dawn-sun"></view>
+            <view class="dk-dawn-star"></view>
+          </view>
+          <view class="dk-dawn-horizon"></view>
+          <view class="dk-dawn-glow"></view>
+        </view>
+
+        <!-- Tab 1 · 课表：3D 立体翻页撕日历（顶页绕装订环 3D 向上翻开 + 露出当日朱红印记） -->
+        <view wx:elif="{{index === 1}}" class="dk-ic dk-flipcal">
+          <view class="dk-fc-rings">
+            <view class="dk-fc-ring rl"></view>
+            <view class="dk-fc-ring rr"></view>
+          </view>
+          <view class="dk-fc-base">
+            <view class="dk-fc-head"></view>
+            <view class="dk-fc-under">
+              <view class="dk-fc-dot d1"></view>
+              <view class="dk-fc-dot d2"></view>
+              <view class="dk-fc-bar"></view>
+            </view>
+          </view>
+          <view class="dk-fc-flap">
+            <view class="dk-fc-flap-line"></view>
+          </view>
+        </view>
+
+        <!-- Tab 2 · 作业：钢笔落纸实时书写（笔尖左右走笔两行 + 两条墨迹同步逐段绘出 + 落笔星芒） -->
+        <view wx:elif="{{index === 2}}" class="dk-ic dk-quill">
+          <view class="dk-q-pad">
+            <view class="dk-q-ink i1"></view>
+            <view class="dk-q-ink i2"></view>
+          </view>
+          <view class="dk-q-nib"></view>
+          <view class="dk-q-spark"></view>
+        </view>
+
+        <!-- Tab 3 · 通知：信封 3D 启封弹信笺（封口三角盖 3D 掀开 + 信笺从信封袋滑出展示字行） -->
+        <view wx:elif="{{index === 3}}" class="dk-ic dk-letter">
+          <view class="dk-lt-back"></view>
+          <view class="dk-lt-slot">
+            <view class="dk-lt-sheet">
+              <view class="dk-lt-row r1"></view>
+              <view class="dk-lt-row r2"></view>
+            </view>
+          </view>
+          <view class="dk-lt-front"></view>
+          <view class="dk-lt-flap"></view>
+          <view class="dk-lt-seal"></view>
+        </view>
+
+        <!-- Tab 4 · 我：探头眨眼小猫（自口袋弧沿探身 + 双耳依次轻抖 + 单眼俏皮眨眼 + 弧线飞心） -->
+        <view wx:else class="dk-ic dk-kitty">
+          <view class="dk-kt-stage">
+            <view class="dk-kt-body">
+              <view class="dk-kt-ear el"></view>
+              <view class="dk-kt-ear er"></view>
+              <view class="dk-kt-face">
+                <view class="dk-kt-eye left"></view>
+                <view class="dk-kt-eye right"></view>
+                <view class="dk-kt-nose"></view>
+                <view class="dk-kt-mouth"></view>
+              </view>
+            </view>
+          </view>
+          <view class="dk-kt-rim"></view>
+          <view class="dk-kt-heart"></view>
+        </view>
+
+        <!-- 角标 -->
+        <view wx:if="{{badges[index]}}" class="dock-badge {{selected === index ? 'dock-badge--on' : 'dock-badge--dim'}}">{{badges[index] > 99 ? '99+' : badges[index]}}</view>
+      </view>
+      <text class="dock-tl">{{item.text}}</text>
+    </view>
   </view>
 </view>

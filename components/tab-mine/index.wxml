@@ -1,0 +1,304 @@
+<sk-navbar>
+  <view slot="left" class="tb-date">我的 · {{role === 'teacher' ? '教师档案' : role === 'parent' ? '家长档案' : '学生档案'}}</view>
+</sk-navbar>
+
+<view class="sk-veil" style="height:{{veilH}}px"></view>
+
+<view class="sk-body sk-in" style="padding-top:{{topPad}}px;padding-bottom:{{bottomPad}}px">
+
+  <!-- ═══ ① 档案头：左侧挂绳识别证 + 中间档案信息 + 右侧每日诗笺精装书 ═══ -->
+  <view class="prof-lanyard">
+    <view class="prof-lanyard-wrap {{lanyardRaised ? 'dragging' : ''}}">
+      <sk-lanyard
+        initial="{{initial}}"
+        name="{{name}}"
+        role="{{role}}"
+        meta="{{meta}}"
+        meta2="{{meta2}}"
+        ready="{{ready}}"
+        bind:dragchange="onLanyardDrag"
+      ></sk-lanyard>
+    </view>
+    <view class="prof-right">
+      <view class="prof-info">
+        <view wx:if="{{ready}}" class="sk-ht prof-name">{{name}}</view>
+        <view wx:else class="sd" style="width:92px;height:24px"></view>
+        <view class="prof-role-tag">{{role === 'teacher' ? '在册教师' : role === 'parent' ? '在册家长' : '在册学员'}}</view>
+        <view wx:if="{{meta}}" class="prof-meta">{{meta}}</view>
+        <view wx:if="{{meta2}}" class="prof-meta">{{meta2}}</view>
+      </view>
+      <view class="prof-book-slot">
+        <sk-poetry-book bind:toggle="onPoetryToggle"></sk-poetry-book>
+      </view>
+    </view>
+  </view>
+
+  <!-- ═══ 读不出来：说清原因 + 给一条真实出路 ═══ -->
+  <view wx:if="{{loadError}}" class="sk-card err-card">
+    <view class="er-t">档案没读出来</view>
+    <view class="er-s">{{loadError}}</view>
+    <view class="sk-btn solid er-b" hover-class="sk-btn--h" bindtap="retryLoad">重试</view>
+    <view class="er-h">或者下拉刷新这一页</view>
+  </view>
+
+  <block wx:else>
+
+    <!-- ═══ ② 二合一「本周教学/学习仪表卡」：本周出勤率 + 本周打卡 ═══ -->
+    <view class="wk-hero-card sk-st-2">
+      <!-- 上半区：本周出勤率主读数 + 高对比进度条 + 紧凑明细 -->
+      <view wx:if="{{!ready}}" class="wh-top">
+        <view class="hero-hd">
+          <view class="sd" style="width:82px;height:30px"></view>
+          <view class="sd" style="width:88px;height:22px"></view>
+        </view>
+        <view class="hero-bar"><view class="sd sd-fill"></view></view>
+      </view>
+      <view wx:elif="{{hero}}" class="wh-top">
+        <view class="hero-hd">
+          <view class="hero-main">
+            <text class="hero-k">{{hero.k}}</text>
+            <view class="hero-val-row">
+              <text class="hero-v tone-{{hero.tone || 'green'}}">{{hero.v}}</text>
+              <text wx:if="{{hero.u}}" class="hero-u tone-{{hero.tone || 'green'}}">{{hero.u}}</text>
+            </view>
+          </view>
+          <view class="hero-x">
+            <text class="hero-x1">{{hero.a}}</text>
+            <text class="hero-x2">{{hero.b}}</text>
+          </view>
+        </view>
+        <view wx:if="{{hero.bar}}" class="hero-bar">
+          <view class="hero-fill tone-{{hero.tone || 'green'}}" style="width:{{hero.pct || 0}}%"></view>
+        </view>
+        <view wx:if="{{hero.emptyHint}}" class="hero-empty-hint">{{hero.emptyHint}}</view>
+        <view wx:if="{{hero.notes && hero.notes.length}}" class="hero-note-inline">
+          <view class="hni-item" wx:for="{{hero.notes}}" wx:key="k">
+            <text class="hni-k">{{item.k}}</text>
+            <text class="hni-v">{{item.v}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 虚线分隔 + 下半区：本周打卡 7 天日历 -->
+      <view class="wh-sep"></view>
+      <view class="wh-week">
+        <view class="wk-h">
+          <text class="wk-t">本周打卡</text>
+          <text wx:if="{{weekSum}}" class="wk-s">{{weekSum}}</text>
+        </view>
+        <view class="wk-row {{ready ? '' : 'ghost'}}">
+          <view class="wk-c {{item.s}}" wx:for="{{week}}" wx:key="k">
+            <text class="wk-d">{{item.d}}</text>
+            <text class="wk-w">{{item.w}}</text>
+            <text wx:if="{{item.n > 1}}" class="wk-n">{{item.n}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ═══ ③ 全可见活页工作台（默认先展示「课程与课时」，零横滑、零抖动） ═══ -->
+    <view class="mine-tabs sk-st-3">
+      <view
+        class="mt-tab {{mineTab === 'courses' ? 'on' : ''}}"
+        hover-class="mt-tab--h"
+        data-t="courses"
+        bindtap="switchMineTab"
+      >
+        <text class="mt-lbl">{{role === 'teacher' ? '课程与课时' : '我的课时'}}</text>
+        <text class="mt-cnt">{{courses.length}}</text>
+      </view>
+      <view
+        class="mt-tab {{mineTab === 'duties' ? 'on' : ''}}"
+        hover-class="mt-tab--h"
+        data-t="duties"
+        bindtap="switchMineTab"
+      >
+        <text class="mt-lbl">现在要做</text>
+        <text class="mt-cnt">{{duties.length}}</text>
+      </view>
+      <view
+        wx:if="{{role !== 'student'}}"
+        class="mt-tab {{mineTab === 'students' ? 'on' : ''}}"
+        hover-class="mt-tab--h"
+        data-t="students"
+        bindtap="switchMineTab"
+      >
+        <text class="mt-lbl">{{role === 'teacher' ? '我的学员' : '我的孩子'}}</text>
+        <text class="mt-cnt">{{total || students.length}}</text>
+      </view>
+    </view>
+
+    <!-- 页签 A：课程与课时（默认展开） -->
+    <view wx:if="{{mineTab === 'courses'}}" class="mine-pane">
+      <view wx:if="{{role === 'parent' && students.length > 1}}" class="kid-tabs">
+        <view
+          wx:for="{{students}}"
+          wx:key="id"
+          class="kid-tab {{item.id === activeChildId ? 'on' : ''}}"
+          hover-class="kid-tab--h"
+          data-id="{{item.id}}"
+          data-name="{{item.name}}"
+          bindtap="switchChildCourses"
+        >{{item.name}}</view>
+      </view>
+
+      <view wx:if="{{!ready}}" class="sk-card crs-card">
+        <view class="sd-line" wx:for="{{[1,2]}}" wx:key="*this">
+          <view class="sd-col">
+            <view class="sd sd-t" style="width:128px"></view>
+            <view class="sd sd-s" style="width:92px"></view>
+          </view>
+          <view class="sd" style="width:48px;height:22px"></view>
+        </view>
+      </view>
+      <view wx:elif="{{courses.length}}" class="sk-card crs-card">
+        <view
+          class="crs-row {{index === courses.length - 1 ? 'last' : ''}}"
+          wx:for="{{courses}}"
+          wx:key="id"
+        >
+          <view class="crs-main">
+            <view class="crs-name">{{item.name}}</view>
+            <view class="crs-sub">{{role === 'teacher' ? item.teacher : ('任课老师 · ' + item.teacher)}}<text wx:if="{{item.subject}}"> · {{item.subject}}</text></view>
+            <view wx:if="{{item.hasBar}}" class="crs-bar">
+              <view class="crs-fill {{item.low ? 'low' : ''}}" style="width:{{item.pct}}%"></view>
+            </view>
+          </view>
+          <view class="crs-hrs {{item.low ? 'low' : ''}}">
+            <text class="crs-num">{{item.left}}</text>
+            <text class="crs-unit">课时</text>
+            <text wx:if="{{item.low}}" class="crs-low">{{role === 'teacher' && item.lowCount ? item.lowCount + '人低课时' : '余量少'}}</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="msg-empty">
+        <text class="me-t">{{role === 'teacher' ? '还没有在教课程' : '还没有在读课程'}}</text>
+        <text class="me-s">{{role === 'teacher' ? '创建课程并关联学员后会在这里展示每门课的剩余课时' : '报名排课后会在这里展示每门课的剩余课时'}}</text>
+      </view>
+
+      <!-- 学生端同屏附带：下一节课 + 成长档案直达卡 -->
+      <block wx:if="{{role === 'student'}}">
+        <view wx:if="{{next}}" class="sk-card next-card mt-gap" hover-class="sk-card--h" bindtap="goLesson">
+          <view class="nc-bar"></view>
+          <view class="nc-b">
+            <view class="nc-t">下一节 · {{next.n}}</view>
+            <view class="nc-s">{{next.d}} {{next.s}} — {{next.e}} · {{next.r || '教室待定'}}</view>
+          </view>
+          <text class="nc-a">›</text>
+        </view>
+        <view class="sk-card stu-file-card mt-gap" hover-class="stu-file-card--h" bindtap="openMyProfile">
+          <view class="sfc-ic">档</view>
+          <view class="sfc-b">
+            <view class="sfc-t">我的成长档案与积分</view>
+            <view class="sfc-s">查看课后反馈、作业批阅、出勤统计与积分明细</view>
+          </view>
+          <text class="sfc-a">›</text>
+        </view>
+      </block>
+    </view>
+
+    <!-- 页签 B：现在要做（2 列紧凑手账功能格，一屏扫清全部状态） -->
+    <view wx:elif="{{mineTab === 'duties'}}" class="mine-pane">
+      <view wx:if="{{!ready}}" class="sk-card duty-card">
+        <view class="sd-line" wx:for="{{[1,2]}}" wx:key="*this">
+          <view class="sd-ic"></view>
+          <view class="sd-col">
+            <view class="sd sd-t"></view>
+            <view class="sd sd-s"></view>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="duty-grid">
+        <view
+          class="dg-card {{item.row}}"
+          wx:for="{{duties}}"
+          wx:key="id"
+          data-act="{{item.act}}"
+          bindtap="openDuty"
+          hover-class="dg-card--h"
+        >
+          <view class="dg-top">
+            <view class="duty-ic dg-ic" style="background:{{item.bg}}">
+              <image wx:if="{{item.img}}" class="duty-img" src="/assets/icons/{{item.img}}.png"></image>
+              <text wx:else>{{item.ic}}</text>
+            </view>
+            <text class="dg-arw">›</text>
+          </view>
+          <view class="dg-title">{{item.t}}</view>
+          <view class="dg-st {{item.chip}}">{{item.st || '点击进入'}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 页签 C：我的学员 / 我的孩子（拍立得照片墙 + 查看全部） -->
+    <view wx:elif="{{mineTab === 'students' && role !== 'student'}}" class="mine-pane">
+      <view wx:if="{{students.length}}" class="wall-wrap wall-wrap--pane">
+        <scroll-view class="wall-s" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="wall-in">
+            <view
+              class="pola-s {{item.low ? 'low' : ''}}"
+              wx:for="{{students}}"
+              wx:key="id"
+              hover-class="pola--h"
+              data-id="{{item.id}}"
+              data-name="{{item.name}}"
+              bindtap="openStudent"
+            >
+              <view class="sk-tape tp"></view>
+              <text wx:if="{{item.flag}}" class="pola-flag">{{item.flag}}</text>
+              <view class="ph" style="background:{{item.bg}};color:{{item.color}}">{{item.ch}}</view>
+              <view class="pn">{{item.name}}</view>
+              <view wx:if="{{item.sub}}" class="ps">{{item.sub}}</view>
+              <view wx:if="{{item.hasAtt}}" class="pa">
+                <view class="pa-t"><view class="pa-f" style="width:{{item.att}}%"></view></view>
+                <text class="pa-v">{{item.att}}%</text>
+              </view>
+            </view>
+            <view wx:if="{{role === 'teacher'}}" class="pola-add" hover-class="pola--h" bindtap="allStudents">
+              <text class="pa-a">＋ 全部</text>
+              <text class="pa-b">{{total}} 位</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+      <view wx:if="{{students.length}}" class="pane-foot-row">
+        <text class="pane-foot-note">{{rest > 0 ? ('展示最近 ' + students.length + ' 位 · 共 ' + total + ' 位') : ('共 ' + students.length + ' 位，左右滑查看')}}</text>
+        <text wx:if="{{role === 'teacher'}}" class="pane-foot-link" bindtap="allStudents">查看全部 ›</text>
+      </view>
+
+      <view wx:else class="sk-card wall-empty">
+        <view class="we-mark"></view>
+        <view class="we-t">{{role === 'teacher' ? '学员墙还是空的' : '还没有绑定孩子'}}</view>
+        <view class="we-s">{{role === 'teacher' ? '在「学员」页建档后，这里会出现照片墙' : '老师发起绑定后，孩子的课次会出现在这里'}}</view>
+      </view>
+    </view>
+
+  </block>
+
+  <!-- ═══ ④ 底部双列大按钮区：深浅色主题切换 + 退出登录 ═══ -->
+  <view class="mine-bottom-acts">
+    <view
+      class="mba-btn mba-theme {{themeMode === 'dark' ? 'is-dark' : ''}}"
+      hover-class="mba-btn--h"
+      bindtap="toggleThemeMode"
+    >
+      <view class="mba-ico mba-ico--theme">
+        <view wx:if="{{themeMode === 'dark'}}" class="mba-sun"></view>
+        <view wx:else class="mba-moon"></view>
+      </view>
+      <text class="mba-txt">{{themeMode === 'dark' ? '浅色模式' : '深色模式'}}</text>
+    </view>
+
+    <view
+      class="mba-btn mba-logout"
+      hover-class="mba-btn--h"
+      bindtap="doLogout"
+    >
+      <view class="mba-ico mba-ico--logout">
+        <view class="mba-door"></view>
+        <view class="mba-arrow"></view>
+      </view>
+      <text class="mba-txt">退出登录</text>
+    </view>
+  </view>
+</view>

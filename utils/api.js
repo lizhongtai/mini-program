@@ -39,15 +39,28 @@ function normalizeReason(v) {
 const auth = {
   /** 账号密码登录：{ account, password } → { accessToken, refreshToken, roles[], userType, teacherId, studentId, nickname, avatarUrl } */
   accountLogin: (account, password) => http.post('/api/auth/login', { account, password }),
-  /** 微信登录：必须传 wx.login 拿到的 code */
-  wechatLogin: (code, nickname, avatarUrl) =>
-    http.post('/api/auth/wechat-login', { code, nickname, avatarUrl }),
+  /** 微信登录：支持传对象 { code, phoneCode, nickname, avatarUrl } 或位置参数 (code, phoneCode, nickname, avatarUrl) */
+  wechatLogin: (codeOrPayload, phoneCode, nickname, avatarUrl) => {
+    const body = (codeOrPayload && typeof codeOrPayload === 'object')
+      ? {
+        code: codeOrPayload.code,
+        phoneCode: codeOrPayload.phoneCode,
+        nickname: codeOrPayload.nickname,
+        avatarUrl: codeOrPayload.avatarUrl
+      }
+      : { code: codeOrPayload, phoneCode, nickname, avatarUrl }
+    return http.post('/api/auth/wechat-login', body)
+  },
   refresh: (refreshToken) => http.post('/api/auth/refresh', { refreshToken }, { loading: false }),
   logout: () => http.post('/api/auth/logout', {}, { loading: false }),
   /** 当前登录用户（含 roles/roleNames/userType/teacherId/studentId/nickname/avatarUrl） */
   me: () => http.get('/api/auth/me', null, { loading: false }),
   /** 修改本人资料（仅昵称 / 头像） */
   updateProfile: (payload) => http.put('/api/auth/profile', payload),
+  /** 当前账号名下所有可切换的所属机构 */
+  myTenants: () => http.get('/api/auth/my-tenants', null, { silent: true }),
+  /** 切换当前所属机构：{ tenantId } → LoginResultDto */
+  switchTenant: (tenantId) => http.post('/api/auth/switch-tenant', { tenantId }),
   // 兼容旧调用
   getMe: () => auth.me()
 }
@@ -72,9 +85,9 @@ const schedule = {
   complete: (id) => http.post('/api/schedules/' + id + '/complete', {}),
   /** 请假记录：家长看自己孩子，老师看待审批 */
   leaveRequests: (query, status) => http.get('/api/schedules/leave-requests', Object.assign({ status }, query)),
-  /** 请假审批（老师 / 管理员）：{ approved, remark } */
+  /** 请假审批（老师 / 管理员）：{ approved, approveRemark } */
   approveLeave: (requestId, approved, remark) =>
-    http.post('/api/schedules/leave-requests/' + requestId + '/approve', { approved, remark }),
+    http.post('/api/schedules/leave-requests/' + requestId + '/approve', { approved, approveRemark: remark }),
   rescheduleRecords: (query) => http.get('/api/schedules/reschedule-records', query),
   rules: () => http.get('/api/schedules/rules', null, { loading: false }),
   createRule: (payload) => http.post('/api/schedules/rules', payload),
@@ -168,6 +181,11 @@ const course = {
   list: (query) => http.get('/api/courses', query),
   /** 下拉选项 [{ id, courseName, durationMinutes }]（排课 / 布置作业用） */
   options: () => http.get('/api/courses/options', null, { loading: false }),
+  /** 课程统计（授课课次/出勤率/消耗课时等）；兼容 (from, to) 与 ({ from, to }) */
+  statistics: (from, to) => {
+    const query = (from && typeof from === 'object') ? from : { from, to }
+    return http.get('/api/courses/statistics', query, { loading: false })
+  },
   detail: (id) => http.get('/api/courses/' + id)
 }
 
@@ -452,8 +470,21 @@ const poetry = {
   }, { loading: false })
 }
 
+const points = {
+  /** 学生积分总览：{ keyword?, onlyRedeemable? } */
+  overview: (query) => http.get('/api/points/students', query, { loading: false }),
+  /** 单个学生积分明细：{ page, pageSize } */
+  records: (studentId, query) => http.get('/api/points/students/' + studentId + '/records', query, { loading: false }),
+  /** 全部学员积分明细：{ studentId?, sourceType?, keyword?, page, pageSize } */
+  allRecords: (query) => http.get('/api/points/records', query, { loading: false }),
+  /** 手动加减分：{ studentId, points, remark } */
+  adjust: (payload) => http.post('/api/points/adjust', payload),
+  /** 兑换礼物（固定扣30分 + 学生签名）：{ studentId, giftName?, remark?, signatureUrl } */
+  redeem: (payload) => http.post('/api/points/redeem', payload)
+}
+
 module.exports = {
   auth, schedule, student, dashboard, homework, confirmApi,
   message, notice, parent, attendance, study, file, course,
-  weather, poetry, ai
+  weather, poetry, ai, points
 }

@@ -1,5 +1,12 @@
 <sk-theme>
 <sk-shell title="档案分析" back="{{true}}" corner="note">
+  <view wx:if="{{denied}}" class="sk-empty denied">
+    <text class="t">AI 档案分析是老师专属</text>
+    <text class="s">该功能面向任课老师提供教学诊断，返回档案页可查看学习记录</text>
+    <view class="sk-btn denied-btn" style="margin-top:14px" hover-class="sk-btn--h" bindtap="goHome">回首页</view>
+  </view>
+
+  <block wx:else>
   <view class="an-wrap">
     <!-- ══════ 扫描态：暖色手账多维扫描罗盘 ══════
          与结果页统一采用暖纸手账语言，避免扫描切结果时的黑→白视觉硬闪。 -->
@@ -70,8 +77,52 @@
         <view class="an-stamp">{{s.active ? '在读' : '已停用'}}</view>
       </view>
 
-      <!-- 2. 体检报告卡 -->
-      <view class="an-report an-in an-in-2">
+      <!-- 2. AI 教学解读卡（核心决策结论置顶，首屏直达，附显著 AI 生成标识） -->
+      <view class="an-card an-in an-in-2">
+        <view class="an-card-h">
+          <view class="an-card-bot">
+            <sk-ai-bot size="sm" mood="{{ai.available ? 'happy' : 'error'}}" />
+          </view>
+          <text class="an-card-t">AI 教学解读</text>
+          <text class="an-ai-badge">AI生成</text>
+          <view class="an-card-rule"></view>
+        </view>
+
+        <block wx:if="{{ai.available}}">
+          <view class="an-sum">{{ai.summary}}</view>
+
+          <view wx:if="{{ai.risks.length}}" class="an-li-box risk">
+            <view class="an-li-h risk">主要风险</view>
+            <view wx:for="{{ai.risks}}" wx:key="*this" class="an-li">
+              <text class="an-li-n">{{index + 1}}</text>
+              <text class="an-li-t">{{item}}</text>
+            </view>
+          </view>
+
+          <view wx:if="{{ai.actions.length}}" class="an-li-box act">
+            <view class="an-li-h act">下一步建议</view>
+            <view wx:for="{{ai.actions}}" wx:key="*this" class="an-li act">
+              <text class="an-li-n">{{index + 1}}</text>
+              <text class="an-li-t">{{item}}</text>
+            </view>
+          </view>
+
+          <view class="an-ai-disclaimer">※ 以上教学解读与建议由人工智能（AI）生成，仅供参考，请结合实际教学情况判断。</view>
+        </block>
+
+        <view wx:else class="an-fallback">
+          本次没有生成解读（模型未响应或超时）。下方的指标是真实统计，可直接用于判断；
+          稍后可以点「重新分析」再试一次。
+        </view>
+
+        <view class="an-acts">
+          <view class="an-act copy" hover-class="an-act--h" bindtap="copyReport">{{ai.available ? '复制解读' : '复制指标'}}</view>
+          <view class="an-act again" hover-class="an-act--h" bindtap="reload">重新分析</view>
+        </view>
+      </view>
+
+      <!-- 3. 体检报告卡 -->
+      <view class="an-report an-in an-in-3">
         <view class="rp-head">
           <view class="rp-seal">报</view>
           <text class="rp-head-t">分析完成</text>
@@ -192,47 +243,6 @@
         <view class="rp-note">出勤率 =（出勤 + 迟到）÷（总课次 − 请假），请假不计入分母</view>
       </view>
 
-      <!-- 3. AI 教学解读卡 -->
-      <view class="an-card an-in an-in-3">
-        <view class="an-card-h">
-          <view class="an-card-bot">
-            <sk-ai-bot size="sm" mood="{{ai.available ? 'happy' : 'error'}}" />
-          </view>
-          <text class="an-card-t">AI 教学解读</text>
-          <view class="an-card-rule"></view>
-        </view>
-
-        <block wx:if="{{ai.available}}">
-          <view class="an-sum">{{ai.summary}}</view>
-
-          <view wx:if="{{ai.risks.length}}" class="an-li-box risk">
-            <view class="an-li-h risk">主要风险</view>
-            <view wx:for="{{ai.risks}}" wx:key="*this" class="an-li">
-              <text class="an-li-n">{{index + 1}}</text>
-              <text class="an-li-t">{{item}}</text>
-            </view>
-          </view>
-
-          <view wx:if="{{ai.actions.length}}" class="an-li-box act">
-            <view class="an-li-h act">下一步建议</view>
-            <view wx:for="{{ai.actions}}" wx:key="*this" class="an-li act">
-              <text class="an-li-n">{{index + 1}}</text>
-              <text class="an-li-t">{{item}}</text>
-            </view>
-          </view>
-        </block>
-
-        <view wx:else class="an-fallback">
-          本次没有生成解读（模型未响应或超时）。上面的指标是真实统计，可直接用于判断；
-          稍后可以点「重新分析」再试一次。
-        </view>
-
-        <view class="an-acts">
-          <view class="an-act copy" hover-class="an-act--h" bindtap="copyReport">{{ai.available ? '复制解读' : '复制指标'}}</view>
-          <view class="an-act again" hover-class="an-act--h" bindtap="reload">重新分析</view>
-        </view>
-      </view>
-
       <!-- 4. 课程与课时 -->
       <view wx:if="{{courses.length}}" class="an-in an-in-4">
         <view class="an-sec">
@@ -275,5 +285,6 @@
       </view>
     </block>
   </view>
+  </block>
 </sk-shell>
 </sk-theme>

@@ -2,9 +2,10 @@
 // 源：miniapp/candy-cloud/dist/build/mp-weixin/pages/auth/login.js
 // 保留原版全部行为：时间轴驱动动画、随机闲置循环、settle 溶解、记住密码持久化、
 // 跳转前清空账号密码（防真机转场期间泄露）、管理端账号拦截弹窗。
-const { setRole } = require('../../../utils/role')
+const { setRole, clearActiveChildId } = require('../../../utils/role')
 const { auth: authApi } = require('../../../utils/api')
 const { resetAuthState } = require('../../../utils/request')
+const badge = require('../../../utils/badge')
 const haptic = require('../../../utils/haptic')
 
 const REMEMBER_KEY = 'cc-remember'   // 与原版一致
@@ -67,7 +68,7 @@ Page({
     blush: false, tuftBounce: false, shakeHead: false,
     closeup: false, buddyStyle: '', sbh: 40,
     account: '', password: '', showPwd: false, pwdFocus: false,
-    submitting: false, submittingType: '', remember: false, showDemo: true
+    submitting: false, submittingType: '', remember: false, showDemo: false
   },
 
   onLoad() {
@@ -83,7 +84,7 @@ Page({
       sbh = (win && win.statusBarHeight) || 40
       winW = (win && (win.screenWidth || win.windowWidth)) || 375
     } catch (e) {}
-    let showDemo = true
+    let showDemo = false
     try {
       const info = wx.getAccountInfoSync && wx.getAccountInfoSync()
       if (info && info.miniProgram && info.miniProgram.envVersion === 'release') {
@@ -110,6 +111,7 @@ Page({
     if (this._saved && this._saved.account) {
       this.setData({ remember: true })
     }
+    this._warmWxLoginCode()
   },
 
   onReady() {
@@ -172,6 +174,7 @@ Page({
       const patch = { fieldsOn: true }
       if (this._saved && this._saved.account && !this.data.account) {
         patch.account = this._saved.account
+        patch.password = this._saved.password || ''
       }
       this.setData(patch)
     }, 2260)
@@ -208,9 +211,10 @@ Page({
       lookX: 0, lookY: .8, phase: 'final', settled: true, warm: true, reveal: true,
       fieldsOn: true, buddyStyle: this.buddyStyleOf('final')
     }
-    // 回填记住的账号（仅当用户尚未抢先输入时回填，不落盘/回填明文密码）
+    // 回填记住的账号密码（仅当用户尚未抢先输入时回填，避免覆盖）
     if (this._saved && this._saved.account && !this.data.account) {
       patch.account = this._saved.account
+      patch.password = this._saved.password || ''
     }
     this.setData(patch)
     this.startIdle()
@@ -293,6 +297,7 @@ Page({
 
   onShow() {
     if (this._done && !this._unloaded) this.startIdle()
+    this._warmWxLoginCode()
   },
   rnd(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a },
   loopBlink() {
@@ -528,13 +533,13 @@ Page({
     }, 1150, { bounce: true })
   },
 
-  _showErrorMood(msg) {
+  _showErrorMood(msg, silentToast) {
     haptic.light()
     this._focusField = ''
     this._holdReaction({
       eye: 'open', brow: 'sad', mouth: 'pout', blush: false, lookX: 0, lookY: .2
     }, 1150, { shake: true })
-    wx.showToast({ title: msg, icon: 'none' })
+    if (!silentToast) wx.showToast({ title: msg, icon: 'none' })
   },
 
   handleAccountLogin() {
@@ -571,11 +576,20 @@ Page({
     const d = (res && (res.accessToken || res.userType || res.roles)) ? res : ((res && res.data) || {})
     const role = roleOf(d)
     if (!role) return ''
+    // 切换账号前清理旧账号业务缓存（角标、选中孩子、天气/搜索等）
+    try {
+      badge.clear()
+      clearActiveChildId()
+      wx.removeStorageSync('sk_weather_cache_v3')
+    } catch (e) {}
     const at = d.accessToken || d.access_token || d.token
     const rt = d.refreshToken || d.refresh_token
     if (at) wx.setStorageSync('access_token', at)
     if (rt) wx.setStorageSync('refresh_token', rt)
     wx.setStorageSync('user_info', {
+      userId: d.userId != null ? d.userId : (d.id != null ? d.id : 0),
+      tenantId: d.tenantId != null ? d.tenantId : 0,
+      phone: d.phone || '',
       userType: d.userType != null ? d.userType : 0,
       teacherId: d.teacherId != null ? d.teacherId : 0,
       studentId: d.studentId != null ? d.studentId : 0,
@@ -584,41 +598,116 @@ Page({
       roles: d.roles || []
     })
     setRole(role)
+    try {
+      const app = getApp()
+      if (app && app.globalData) {
+        app.globalData.authed = true
+      }
+    } catch (e) {}
     resetAuthState()
     return role
   },
 
+  /** 静默预热 wx.login code（仅作降级兜底，真正提交时优先取最新 code 避免过期） */
+  _warmWxLoginCode() {
+    const now = Date.now()
+    if (this._wxCode && this._wxCodeAt && now - this._wxCodeAt < 240000) return
+    if (typeof wx.login !== 'function') return
+    wx.login({
+      success: (r) => {
+        if (!this._unloaded && r && r.code) {
+          this._wxCode = r.code
+          this._wxCodeAt = Date.now()
+        }
+      }
+    })
+  },
+
+  /** 微信快捷登录：通过 button[open-type=getPhoneNumber] 唤起官方手机号选择并免密登录 */
+  onWechatPhoneLogin(e) {
+    if (this.data.submitting) return
+    const detail = (e && e.detail) || {}
+    const phoneCode = detail.code || ''
+    const errMsg = String(detail.errMsg || '')
+    if (!phoneCode) {
+      if (/deny|cancel/i.test(errMsg)) {
+        wx.showToast({ title: '已取消手机号授权', icon: 'none' })
+        return
+      }
+      if (/fail/i.test(errMsg)) {
+        wx.showToast({ title: '已取消手机号授权', icon: 'none' })
+        return
+      }
+      this._showErrorMood('未能获取微信手机号，请使用账号密码登录')
+      return
+    }
+    this._doWechatLogin(phoneCode)
+  },
+
+  /** 兼容旧事件名 */
+  handleWechatPhoneLogin(e) {
+    this.onWechatPhoneLogin(e)
+  },
+
   handleWechatLogin() {
     if (this.data.submitting) return
+    this._doWechatLogin('')
+  },
+
+  _doWechatLogin(phoneCode) {
     this._focusField = ''
     this.setData({
       submitting: true,
       submittingType: 'wechat',
       eye: 'open', brow: 'raise', mouth: 'oh', blush: false, lookX: 0, lookY: -.25
     })
+    const submitWithCode = (code) => {
+      if (!code) {
+        if (this._unloaded) return
+        this._showErrorMood('微信登录失败，请稍后重试')
+        this.setData({ submitting: false, submittingType: '' })
+        return
+      }
+      // code 为一次性凭证，使用后立即清空预热缓存
+      this._wxCode = ''
+      this._wxCodeAt = 0
+      authApi.wechatLogin({ code, phoneCode })
+        .then((res) => {
+          const role = this.saveSession(res)
+          const ok = this.gotoHome(role, false)
+          if (!ok && !this._unloaded) this.setData({ submitting: false, submittingType: '' })
+        })
+        .catch((err) => {
+          if (this._unloaded) return
+          const msg = (err && err.message) || '该手机号未在系统中注册，无法快捷登录'
+          this._showErrorMood(msg, true)
+          wx.showModal({
+            title: '快捷登录失败',
+            content: msg,
+            showCancel: false
+          })
+          this.setData({ submitting: false, submittingType: '' })
+          this._warmWxLoginCode()
+        })
+    }
     wx.login({
       success: (r) => {
-        const code = r && r.code
-        if (!code) {
-          this._showErrorMood('微信登录失败')
-          this.setData({ submitting: false, submittingType: '' })
+        const freshCode = r && r.code
+        if (freshCode) {
+          submitWithCode(freshCode)
           return
         }
-        authApi.wechatLogin(code)
-          .then((res) => {
-            const role = this.saveSession(res)
-            const ok = this.gotoHome(role, false)
-            if (!ok && !this._unloaded) this.setData({ submitting: false, submittingType: '' })
-          })
-          .catch((err) => {
-            if (this._unloaded) return
-            this._showErrorMood((err && err.message) || '微信登录失败')
-            this.setData({ submitting: false, submittingType: '' })
-          })
+        const fallbackCode = (this._wxCode && this._wxCodeAt && Date.now() - this._wxCodeAt < 240000) ? this._wxCode : ''
+        submitWithCode(fallbackCode)
       },
       fail: () => {
+        const fallbackCode = (this._wxCode && this._wxCodeAt && Date.now() - this._wxCodeAt < 240000) ? this._wxCode : ''
+        if (fallbackCode) {
+          submitWithCode(fallbackCode)
+          return
+        }
         if (this._unloaded) return
-        this._showErrorMood('微信登录失败')
+        this._showErrorMood('微信登录失败，请稍后重试')
         this.setData({ submitting: false, submittingType: '' })
       }
     })
@@ -648,7 +737,7 @@ Page({
     if (isAccountLogin) {
       if (this.data.remember && this.data.account) {
         try {
-          wx.setStorageSync(REMEMBER_KEY, { account: this.data.account })
+          wx.setStorageSync(REMEMBER_KEY, { account: this.data.account, password: this.data.password })
         } catch (e) {}
       } else if (!this.data.remember) {
         try { wx.removeStorageSync(REMEMBER_KEY) } catch (e) {}

@@ -1,6 +1,6 @@
-const { getRole } = require('../../utils/role')
+const { getRole, getActiveChildId } = require('../../utils/role')
 const haptic = require('../../utils/haptic')
-const { homework } = require('../../utils/api')
+const { homework, parent } = require('../../utils/api')
 const A = require('../../utils/adapter')
 
 const QUICK_COMMENTS = ['完成认真', '书写工整', '思路清晰', '记得订正']
@@ -106,10 +106,13 @@ Page({
   data: {
     role: 'student',
     id: null,
+    studentId: null,
     loading: true,
     error: '',
     hw: null,
     req: '',
+    hwImgs: [],
+    hwOthers: [],
     mySubmission: null,
     content: '',
     files: [],
@@ -130,6 +133,7 @@ Page({
     scoreOn: true,
     maxScore: null,
     rating: 0,
+    hasFlower: false,
     rateList: rateView(0).rateList,
     rateWord: rateView(0).rateWord,
     comment: '',
@@ -143,11 +147,32 @@ Page({
     this._reqId = 0
     this._uploadingCount = 0
     this._drafts = {}
+    this._initRecorder()
     this.setData({
       role: getRole() || 'student',
-      id: q && q.id ? Number(q.id) : null
+      id: q && q.id ? Number(q.id) : null,
+      studentId: q && q.studentId ? Number(q.studentId) : null
     })
     this.load()
+  },
+
+  _initRecorder() {
+    if (this._recBound) return
+    try {
+      const rec = wx.getRecorderManager()
+      this._rec = rec
+      this._recBound = true
+      rec.onStop((r) => {
+        if (!this._alive) return
+        this.setData({ recording: false })
+        if (r && r.tempFilePath) this.upload(r.tempFilePath, 'audio')
+      })
+      rec.onError(() => {
+        if (!this._alive) return
+        this.setData({ recording: false })
+        wx.showToast({ title: '录音失败', icon: 'none' })
+      })
+    } catch (e) {}
   },
 
   onHide() {
@@ -182,10 +207,26 @@ Page({
     this._drafts = {}
     this.setData({ loading: true, error: '' })
     try {
+      let sid = this.data.studentId || null
+      let parentKids = []
+      if (this.data.role === 'parent') {
+        const kids = await parent.children().catch(() => [])
+        if (!this._alive || reqId !== this._reqId) return
+        parentKids = Array.isArray(kids) ? kids : ((kids && kids.items) || [])
+        if (!sid) {
+          const activeId = getActiveChildId()
+          const hitActive = activeId && parentKids.find((k) => Number(k.studentId || k.id) === Number(activeId))
+          sid = (hitActive && (hitActive.studentId || hitActive.id)) ||
+            activeId ||
+            (parentKids.length && (parentKids[0].studentId || parentKids[0].id)) ||
+            null
+          if (sid) this.setData({ studentId: sid })
+        }
+      }
       if (!this.data.id) {
         const res = this.data.role === 'teacher'
           ? await homework.list({ page: 1, pageSize: 1 })
-          : await homework.todo({})
+          : await homework.todo(sid ? { studentId: sid } : {})
         if (!this._alive || reqId !== this._reqId) return
         const items = (res && res.items) || []
         if (!items.length) {
@@ -194,32 +235,73 @@ Page({
         }
         this.setData({ id: items[0].id })
       }
-      const d = (await homework.detail(this.data.id)) || {}
+      let d = (await homework.detail(this.data.id, sid || undefined)) || {}
       if (!this._alive || reqId !== this._reqId) return
+      // 家长多孩容错：若当前孩子不在该作业分配名单内，尝试匹配在名单内的其他孩子
+      if (this.data.role === 'parent' && parentKids.length > 1) {
+        const assigned = d.assignedStudents || d.students || d.studentIds || []
+        if (Array.isArray(assigned) && assigned.length) {
+          const idSet = assigned.map((x) => Number(typeof x === 'object' ? (x.studentId || x.id) : x)).filter(Boolean)
+          if (idSet.length && (!sid || idSet.indexOf(Number(sid)) === -1)) {
+            const alt = parentKids.find((k) => idSet.indexOf(Number(k.studentId || k.id)) !== -1)
+            const altId = alt && (alt.studentId || alt.id)
+            if (altId && Number(altId) !== Number(sid)) {
+              sid = altId
+              this.setData({ studentId: sid })
+              d = (await homework.detail(this.data.id, sid)) || d
+              if (!this._alive || reqId !== this._reqId) return
+            }
+          }
+        }
+      }
       const isTeacher = this.data.role === 'teacher'
       const hw = A.toHomework(d, this.data.role)
       const cd = countdownText(d.deadline)
+      const hwAllFiles = (d.files || []).map(mapFile)
+      const hwImgs = hwAllFiles.filter((f) => f.type === 'image')
+      const hwOthers = hwAllFiles.filter((f) => f.type !== 'image')
+      const maxScoreVal = d.maxScore !== null && d.maxScore !== undefined ? Number(d.maxScore) : null
       // 学生/家长看自己的截止倒计时；老师的倒计时只挂在「还没交」那条提醒上
       const hwView = Object.assign({}, hw, {
-        countdown: !isTeacher && (d.myStatus || 0) < 2 ? cd : ''
+        countdown: !isTeacher && (d.myStatus || 0) < 2 ? cd : '',
+        maxScore: d.scoreEnabled !== false && maxScoreVal ? maxScoreVal : null
       })
 
       if (!isTeacher) {
         const sub = d.mySubmission
         const stars = sub ? starsOf(sub.score, d.maxScore) : 0
+        const mappedFiles = sub ? (sub.files || []).map(mapFile) : []
+        const imgs = mappedFiles.filter((f) => f.type === 'image')
+        const others = mappedFiles.filter((f) => f.type !== 'image')
+        const hasScore = sub && sub.score !== null && sub.score !== undefined
+        const scoreText = hasScore
+          ? (maxScoreVal && maxScoreVal > 5 ? (sub.score + ' / ' + maxScoreVal + ' 分') : (sub.score + ' 星'))
+          : ''
         this.setData({
           hw: hwView,
           req: d.content || '',
+          hwImgs,
+          hwOthers,
           mySubmission: sub ? {
             content: sub.content || '',
             time: A.ymdhm(sub.submitTime),
+            isLate: !!sub.isLate,
             score: sub.score,
+            scoreText,
             rating: stars,
             stars: rateView(stars).rateList,
             rateWord: RATE_WORDS[stars],
-            hasReview: (sub.score !== null && sub.score !== undefined) || !!sub.comment,
+            hasReview: hasScore || !!sub.comment || !!sub.signatureData || !!sub.hasFlower,
+            hasFlower: !!sub.hasFlower,
             comment: sub.comment || '',
-            files: (sub.files || []).map(mapFile)
+            commentIsHtml: /<[a-z][\s\S]*>/i.test(sub.comment || ''),
+            commentHtml: (sub.comment || '').replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, ''),
+            signatureData: sub.signatureData || '',
+            teacherName: sub.teacherName || '任课老师',
+            reviewedTime: sub.reviewedTime ? A.ymdhm(sub.reviewedTime) : '',
+            files: mappedFiles,
+            imgs,
+            others
           } : null,
           loading: false
         })
@@ -237,6 +319,8 @@ Page({
       this.setData({
         hw: hwView,
         req: d.content || '',
+          hwImgs,
+          hwOthers,
         mySubmission: null,
         loading: false,
         scoreOn: d.scoreEnabled !== false,
@@ -279,6 +363,7 @@ Page({
         others: files.filter((f) => f.type !== 'image'),
         fileLabel: fileSummary(files),
         score: s.score !== null && s.score !== undefined ? s.score : null,
+        hasFlower: !!s.hasFlower,
         comment: s.comment || ''
       }
     })
@@ -316,6 +401,7 @@ Page({
     const nextIdx = cur ? nextPending(queue, idx) : -1
     const draft = cur && this._drafts ? this._drafts[String(cur.submissionId)] : null
     const rating = draft ? draft.rating : (cur ? starsOf(cur.score, this.data.maxScore) : 0)
+    const hasFlower = draft ? !!draft.hasFlower : (cur ? !!cur.hasFlower : false)
     const rate = rateView(rating)
     const comment = draft ? draft.comment : (cur ? cur.comment || '' : '')
 
@@ -334,6 +420,7 @@ Page({
       pendingCount,
       ctaText,
       rating,
+      hasFlower,
       rateList: rate.rateList,
       rateWord: rate.rateWord,
       comment,
@@ -374,11 +461,22 @@ Page({
     }, 16)
   },
 
-  rememberDraft(rating, comment) {
+  rememberDraft(rating, comment, hasFlower) {
     const cur = this.data.cur
     if (!cur) return
     this._drafts = this._drafts || {}
-    this._drafts[String(cur.submissionId)] = { rating, comment }
+    this._drafts[String(cur.submissionId)] = {
+      rating,
+      comment,
+      hasFlower: hasFlower !== undefined ? !!hasFlower : !!this.data.hasFlower
+    }
+  },
+
+  toggleFlower() {
+    const next = !this.data.hasFlower
+    haptic.medium()
+    this.setData({ hasFlower: next })
+    this.rememberDraft(this.data.rating, this.data.comment, next)
   },
 
   pickStar(e) {
@@ -426,12 +524,12 @@ Page({
     const comment = (d.comment || '').trim()
     this.setData({ saving: true })
     try {
-      await homework.review(cur.submissionId, { score, comment: comment || null })
+      await homework.review(cur.submissionId, { score, comment: comment || null, hasFlower: !!d.hasFlower })
       if (this._drafts) delete this._drafts[String(cur.submissionId)]
 
       // 服务端已写回，本地同步队列状态即可；下拉刷新再从服务端取一次
       const queue = d.queue.map((item) => item.submissionId === cur.submissionId
-        ? Object.assign({}, item, { reviewed: true, score, comment })
+        ? Object.assign({}, item, { reviewed: true, score, comment, hasFlower: !!d.hasFlower })
         : item)
       const from = queue.findIndex((item) => item.submissionId === cur.submissionId)
       const next = nextPending(queue, from)
@@ -468,19 +566,12 @@ Page({
 
   recordStart() {
     if (this.data.recording) return
-    const rec = wx.getRecorderManager()
-    this._rec = rec
-    rec.onStop((r) => {
-      if (!this._alive) return
-      this.setData({ recording: false })
-      if (r && r.tempFilePath) this.upload(r.tempFilePath, 'audio')
-    })
-    rec.onError(() => {
-      if (!this._alive) return
-      this.setData({ recording: false })
-      wx.showToast({ title: '录音失败', icon: 'none' })
-    })
-    rec.start({ duration: 60000, format: 'mp3' })
+    this._initRecorder()
+    if (!this._rec) {
+      wx.showToast({ title: '录音初始化失败', icon: 'none' })
+      return
+    }
+    this._rec.start({ duration: 60000, format: 'mp3' })
     this.setData({ recording: true })
   },
 
@@ -539,10 +630,12 @@ Page({
     }
     this.setData({ submitting: true })
     try {
-      await homework.submit(d.id, {
+      const payload = {
         content: d.content.trim(),
         fileIds: d.files.map((f) => f.id).filter(Boolean)
-      })
+      }
+      if (d.role === 'parent' && d.studentId) payload.studentId = d.studentId
+      await homework.submit(d.id, payload)
       this.setData({ submitting: false })
       wx.showToast({ title: '已提交', icon: 'none' })
       this.load()
@@ -553,16 +646,34 @@ Page({
   },
 
   /* ---------- 附件预览（图/影/音） ---------- */
+  previewSignature() {
+    const url = this.data.mySubmission && this.data.mySubmission.signatureData
+    if (!url) return
+    wx.previewImage({ urls: [url], current: url, fail: () => {} })
+  },
+
   previewOne(e) {
-    const { url, type, name, fid } = e.currentTarget.dataset
+    const { url, type, name, fid, pool: poolKind } = e.currentTarget.dataset
     if (!url) return
     if (type === 'image') {
-      // 只在当前这份提交里翻页，避免把不同学员的作业混在一起
-      const pool = []
-      const src = (this.data.cur && this.data.cur.files) ||
-        (this.data.mySubmission && this.data.mySubmission.files) || []
-      src.forEach((f) => { if (f.type === 'image' && f.url) pool.push(f.url) })
-      wx.previewImage({ urls: pool.length ? pool : [url], current: url, fail: () => this.failHint() })
+      // 按图片来源构建同源预览池，避免题干资料图、待提交图与学生已提交图错配
+      const pickImgs = (list) => (list || []).filter((f) => f && f.type === 'image' && f.url).map((f) => f.url)
+      const hwPool = pickImgs(this.data.hwImgs)
+      const draftPool = pickImgs(this.data.files)
+      const curPool = pickImgs(this.data.cur && this.data.cur.files)
+      const subPool = pickImgs(this.data.mySubmission && this.data.mySubmission.files)
+
+      let urls = []
+      if (poolKind === 'hw') urls = hwPool
+      else if (poolKind === 'draft') urls = draftPool
+      else if (poolKind === 'cur') urls = curPool
+      else if (poolKind === 'sub') urls = subPool
+      else {
+        const candidates = [hwPool, draftPool, curPool, subPool]
+        urls = candidates.find((p) => p.indexOf(url) !== -1) || []
+      }
+      if (!urls.length || urls.indexOf(url) === -1) urls = [url]
+      wx.previewImage({ urls, current: url, fail: () => this.failHint() })
       return
     }
     if (type === 'video') {

@@ -244,6 +244,7 @@ Component({
       this._clearTimers()
       this._stopImpactLoop()
       this._knobDeg = 0
+      this.triggerEvent('toggle', { open: true })
       this.setData(Object.assign({
         visible: true,
         open: false,
@@ -267,6 +268,7 @@ Component({
       this._stopDomeLoop()
       this._stopImpactLoop()
       this.setData({ open: false })
+      this.triggerEvent('toggle', { open: false })
       this._tClose = setTimeout(() => {
         if (!this._alive) return
         this.setData({

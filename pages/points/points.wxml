@@ -1,0 +1,459 @@
+<page-meta page-style="{{(ledgerOpen || adjustOpen || redeemOpen) ? 'overflow:hidden;' : ''}}"></page-meta>
+<sk-theme>
+<sk-shell title="积分管理" back="{{true}}" corner="stamp">
+  <view slot="actions" wx:if="{{!denied}}" class="tb-acts">
+    <view class="tb-ic wide">{{overview.totalStudents}} 位</view>
+  </view>
+
+  <view wx:if="{{denied}}" class="sk-empty denied">
+    <text class="t">积分管理是老师专属</text>
+    <text class="s">学员与家长可在学员档案中查看个人剩余积分与明细</text>
+    <view class="sk-btn denied-btn" style="margin-top:14px" hover-class="sk-btn--h" bindtap="goHome">回首页</view>
+  </view>
+
+  <block wx:else>
+  <view class="sk-ht page-t">翻一翻，<view class="em">学员积分册</view></view>
+  <view class="greet-sub">5★+1 · 4★+0.5 · 3★0 · 2★-0.5 · 1★-1 · 满 {{threshold}} 分签名兑礼</view>
+
+  <!-- 顶部精简手账便签汇总条 -->
+  <view class="pt-strip">
+    <view class="pt-strip-item">
+      <text class="pt-strip-k">可兑礼物</text>
+      <text class="pt-strip-v gold">{{overview.redeemableCount}} 位</text>
+    </view>
+    <view class="pt-strip-sep"></view>
+    <view class="pt-strip-item">
+      <text class="pt-strip-k">剩余总分</text>
+      <text class="pt-strip-v">{{overview.totalPointsText}} 分</text>
+    </view>
+    <view class="pt-strip-sep"></view>
+    <view class="pt-strip-item">
+      <text class="pt-strip-k">累计已兑</text>
+      <text class="pt-strip-v accent">{{overview.totalRedeemedCount}} 次</text>
+    </view>
+  </view>
+
+  <!-- 双分段标签 -->
+  <view class="tabs">
+    <view
+      class="tab-pill {{tab === index ? 'on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="*this"
+      data-i="{{index}}"
+      bindtap="switchTab"
+      hover-class="tab-pill--h"
+    >{{item}}<text wx:if="{{tabCounts[index] != null}}" class="tab-n">{{tabCounts[index]}}</text></view>
+  </view>
+
+  <!-- 搜索条 -->
+  <view class="search">
+    <view class="search-ic">⌕</view>
+    <input
+      class="search-in"
+      value="{{keyword}}"
+      placeholder="{{tab === 1 ? '搜学员 / 课程 / 老师 / 备注' : '搜学员姓名 / 学号'}}"
+      placeholder-class="sk-ph"
+      confirm-type="search"
+      bindinput="onKeyword"
+      bindconfirm="onSearch"
+    />
+    <view wx:if="{{keyword}}" class="search-cl" hover-class="search-cl--h" bindtap="clearKeyword">×</view>
+    <view class="search-btn" hover-class="search-btn--h" bindtap="onSearch">搜</view>
+  </view>
+
+  <!-- 二级轻量筛选条 -->
+  <view wx:if="{{tab === 0}}" class="sub-pills">
+    <view
+      wx:for="{{statusFilters}}"
+      wx:key="v"
+      class="sub-pill {{statusFilter === item.v ? 'on' : ''}}"
+      data-v="{{item.v}}"
+      hover-class="sub-pill--h"
+      bindtap="onStatusFilter"
+    >{{item.t}}</view>
+  </view>
+  <view wx:else class="sub-pills">
+    <view
+      wx:for="{{sourceFilters}}"
+      wx:key="v"
+      class="sub-pill {{sourceFilter === item.v ? 'on' : ''}}"
+      data-v="{{item.v}}"
+      hover-class="sub-pill--h"
+      bindtap="onSourceFilter"
+    >{{item.t}}</view>
+  </view>
+
+  <!-- 骨架屏 -->
+  <view wx:if="{{loading}}" class="pt-skel">
+    <view class="skel-card" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="skel-hd">
+        <view class="skel-av"></view>
+        <view class="skel-body">
+          <view class="skel-l1"></view>
+          <view class="skel-l2"></view>
+        </view>
+      </view>
+      <view class="skel-note"></view>
+    </view>
+  </view>
+
+  <!-- 错误态 -->
+  <view wx:elif="{{error}}" class="sk-card err-card">
+    <view class="er-t">积分册没读出来</view>
+    <view class="er-s">{{error}}</view>
+    <view class="sk-btn solid er-b" hover-class="sk-btn--h" bindtap="retry">重试</view>
+    <view class="er-h">或者下拉刷新这一页</view>
+  </view>
+
+  <!-- ═══ Tab 0：学员积分 ═══ -->
+  <block wx:elif="{{tab === 0}}">
+    <view wx:if="{{!displayItems.length}}" class="sk-empty">
+      <text class="t">{{statusFilter !== 'all' ? '该筛选下暂无学员' : '暂无学员积分记录'}}</text>
+      <text class="s">{{statusFilter !== 'all' ? '切换上面的筛选条件看看全部学员' : '完成课后反馈打分或手动调分后会显示在这里'}}</text>
+    </view>
+
+    <view wx:else>
+      <view class="sk-card pt-card {{item.canRedeem ? 'is-ready' : ''}}" wx:for="{{displayItems}}" wx:key="studentId">
+        <view wx:if="{{item.canRedeem}}" class="sk-tape pt-tape"></view>
+
+        <view class="pt-hd" hover-class="pt-hd--h" data-id="{{item.studentId}}" bindtap="openLedger">
+          <view class="pt-av {{item.genderClass}}">{{item.initial}}</view>
+          <view class="pt-b">
+            <view class="pt-name-row">
+              <text class="pt-name">{{item.realName}}</text>
+              <text wx:if="{{item.genderLabel}}" class="pt-g {{item.genderClass}}">{{item.genderLabel}}</text>
+              <text wx:if="{{item.canRedeem}}" class="sk-tag ok">可兑礼</text>
+            </view>
+            <view class="pt-sub">
+              反馈 {{item.feedbackText}} · 调分 {{item.manualText}}<text wx:if="{{item.redeemedCount > 0}}"> · 已兑 {{item.redeemedCount}} 次</text>
+            </view>
+          </view>
+          <view class="pt-score">
+            <text class="pt-score-n {{item.canRedeem ? 'gold' : (item.totalPoints < 0 ? 'neg' : '')}}">{{item.totalText}}</text>
+            <text class="pt-score-u">分</text>
+          </view>
+        </view>
+
+        <view class="pt-foot">
+          <view class="pt-prog-wrap">
+            <view class="pt-prog-bar">
+              <view class="pt-prog-fill {{item.canRedeem ? 'gold' : ''}}" style="width: {{item.progressPercent}}%;"></view>
+            </view>
+            <text class="pt-prog-t">{{item.canRedeem ? '已满 ' + threshold + ' 分' : item.progressText}}</text>
+          </view>
+          <view class="pt-go" hover-class="pt-go--h" data-id="{{item.studentId}}" bindtap="openLedger">
+            看明细<text class="pt-arw">›</text>
+          </view>
+        </view>
+
+        <view class="pt-acts">
+          <view class="sk-btn pt-btn" hover-class="sk-btn--h" data-id="{{item.studentId}}" bindtap="openAdjust">手动调分</view>
+          <view
+            class="sk-btn {{item.canRedeem ? 'solid' : 'pt-btn-off'}} pt-btn"
+            hover-class="sk-btn--h"
+            data-id="{{item.studentId}}"
+            bindtap="openRedeem"
+          >兑换礼物</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ═══ Tab 1：全部明细（纯流水，突出哪天哪节什么课 + 评星 + 备注） ═══ -->
+  <block wx:else>
+    <view wx:if="{{!allRecords.length}}" class="sk-empty">
+      <text class="t">还没有积分明细</text>
+      <text class="s">课后反馈打分、手动调分与兑换礼物记录都会完整留在这里</text>
+    </view>
+
+    <view wx:else>
+      <view class="sk-card rec-card" wx:for="{{allRecords}}" wx:key="id">
+        <view class="rec-bar {{item.srcBar}}"></view>
+        <view class="rec-inner">
+          <view class="rec-hd">
+            <view class="pt-av sm {{item.genderClass}}">{{item.initial}}</view>
+            <view class="rec-b">
+              <view class="rec-top-line">
+                <text class="rec-stu" hover-class="rec-stu--h" data-id="{{item.studentId}}" bindtap="openLedger">{{item.studentName}}</text>
+                <text class="sk-tag {{item.srcTag}}">{{item.sourceTypeName}}</text>
+              </view>
+              <view class="rec-stars-row" wx:if="{{item.ratingStars}}">
+                <text class="rec-stars">{{item.ratingStars}}</text>
+                <text class="rec-stars-dim">{{item.ratingDim}}</text>
+              </view>
+              <view wx:else class="rec-sub">{{item.studentNo || '积分流水'}}</view>
+            </view>
+            <view class="rec-r">
+              <text class="rec-delta {{item.points > 0 ? 'pos' : (item.points < 0 ? 'neg' : 'zero')}}">{{item.deltaText}}</text>
+              <text class="rec-bal">余 {{item.balanceText}} 分</text>
+            </view>
+          </view>
+
+          <!-- 突出展示：哪天的哪节什么课 -->
+          <view wx:if="{{item.courseName || item.lessonSlot}}" class="rec-lesson">
+            <view class="rec-lesson-top">
+              <text class="rec-course">{{item.courseName || '课堂学习'}}</text>
+              <text wx:if="{{item.subject}}" class="rec-subj">{{item.subject}}</text>
+              <text wx:if="{{item.teacherName}}" class="rec-teacher">· {{item.teacherName}}</text>
+            </view>
+            <view wx:if="{{item.lessonSlot}}" class="rec-slot">上课时间：{{item.lessonSlot}}</view>
+          </view>
+
+          <view class="rec-reason">{{item.remark || '积分变动'}}</view>
+
+          <view wx:if="{{item.signatureUrl}}" class="rec-sig" hover-class="rec-sig--h" data-url="{{item.signatureUrl}}" bindtap="previewSig">
+            <text class="rec-sig-lab">学生签名凭证（点开看大图）</text>
+            <image class="rec-sig-img" src="{{item.signatureUrl}}" mode="aspectFit" />
+          </view>
+
+          <view class="rec-foot">
+            <text class="rec-meta">操作人：{{item.operatorName}}</text>
+            <text class="rec-meta">{{item.timeText}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+  </block>
+</sk-shell>
+
+<!-- 弹层 1：单学员积分明细（纯流水，突出哪天哪节什么课） -->
+<view wx:if="{{ledgerOpen}}" class="pt-mask" catchtap="closeModals" catchtouchmove="noop">
+  <view class="pt-sheet tall" catchtap="noop">
+    <view class="pt-sheet-bar"></view>
+    <view class="pt-sheet-hd">
+      <view class="pt-sheet-stu">
+        <view wx:if="{{ledger}}" class="pt-av sm {{ledger.genderClass}}">{{ledger.initial}}</view>
+        <view>
+          <view class="pt-sheet-t">{{ledger ? ledger.realName + '的积分明细' : '积分明细'}}</view>
+          <view class="pt-sheet-s" wx:if="{{ledger}}">当前 {{ledger.totalText}} 分 · 共 {{ledger.total}} 条 · 已兑 {{ledger.redeemedCount}} 次</view>
+        </view>
+      </view>
+      <view class="pt-sheet-x" hover-class="pt-sheet-x--h" bindtap="closeModals">×</view>
+    </view>
+
+    <scroll-view scroll-y class="pt-scroll">
+      <view wx:if="{{ledgerLoading}}" class="sk-empty sm"><text class="s">正在翻阅积分流水…</text></view>
+      <view wx:elif="{{!ledger || !ledger.items.length}}" class="sk-empty sm">
+        <text class="t">还没有积分记录</text>
+        <text class="s">课后反馈打分、手动调分和兑换礼物都会记在这里</text>
+      </view>
+      <view wx:else class="pt-ledger-list">
+        <view class="sk-card rec-card" wx:for="{{ledger.items}}" wx:key="id">
+          <view class="rec-bar {{item.srcBar}}"></view>
+          <view class="rec-inner">
+            <view class="rec-hd">
+              <view class="rec-b">
+                <view class="rec-top-line">
+                  <text class="sk-tag {{item.srcTag}}">{{item.sourceTypeName}}</text>
+                  <text wx:if="{{item.ratingStars}}" class="rec-stars">{{item.ratingStars}}</text>
+                  <text wx:if="{{item.ratingDim}}" class="rec-stars-dim">{{item.ratingDim}}</text>
+                </view>
+              </view>
+              <view class="rec-r">
+                <text class="rec-delta {{item.points > 0 ? 'pos' : (item.points < 0 ? 'neg' : 'zero')}}">{{item.deltaText}}</text>
+                <text class="rec-bal">余 {{item.balanceText}} 分</text>
+              </view>
+            </view>
+
+            <view wx:if="{{item.courseName || item.lessonSlot}}" class="rec-lesson">
+              <view class="rec-lesson-top">
+                <text class="rec-course">{{item.courseName || '课堂学习'}}</text>
+                <text wx:if="{{item.subject}}" class="rec-subj">{{item.subject}}</text>
+                <text wx:if="{{item.teacherName}}" class="rec-teacher">· {{item.teacherName}}</text>
+              </view>
+              <view wx:if="{{item.lessonSlot}}" class="rec-slot">上课时间：{{item.lessonSlot}}</view>
+            </view>
+
+            <view class="rec-reason">{{item.remark || '积分变动'}}</view>
+
+            <view wx:if="{{item.signatureUrl}}" class="rec-sig" hover-class="rec-sig--h" data-url="{{item.signatureUrl}}" bindtap="previewSig">
+              <text class="rec-sig-lab">学生签名凭证（点开看大图）</text>
+              <image class="rec-sig-img" src="{{item.signatureUrl}}" mode="aspectFit" />
+            </view>
+
+            <view class="rec-foot">
+              <text class="rec-meta">操作人：{{item.operatorName}}</text>
+              <text class="rec-meta">{{item.timeText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<!-- 弹层 2：手动调分（Motion Prompt #1-253 里程表进位计数器：-5.0 ~ +5.0，步长 0.5） -->
+<view wx:if="{{adjustOpen}}" class="pt-mask" catchtap="closeModals" catchtouchmove="noop">
+  <view class="pt-sheet" catchtap="noop">
+    <view class="pt-sheet-bar"></view>
+    <view class="pt-sheet-hd">
+      <view class="pt-sheet-stu">
+        <view wx:if="{{activeStudent}}" class="pt-av sm {{activeStudent.genderClass}}">{{activeStudent.initial}}</view>
+        <view>
+          <view class="pt-sheet-t">手动调分 · {{activeStudent.realName}}</view>
+          <view class="pt-sheet-s">每次 ±0.5 分，上限 ±5 分，支持长按连发</view>
+        </view>
+      </view>
+      <view class="pt-sheet-x" hover-class="pt-sheet-x--h" bindtap="closeModals">×</view>
+    </view>
+
+    <!-- 里程表进位计数器 -->
+    <view class="od-wrap">
+      <view class="od-slab">
+        <view
+          class="od-key od-key-minus {{odPress === -1 ? 'pressed' : ''}} {{adjustDelta <= -5 ? 'disabled' : ''}}"
+          data-dir="-1"
+          catchtouchstart="onOdTouchStart"
+          catchtouchend="onOdTouchEnd"
+          catchtouchcancel="onOdTouchEnd"
+        >−</view>
+
+        <view class="od-win">
+          <!-- 符号列（320ms 弹性展开） -->
+          <view class="od-sign {{odSign ? 'on' : ''}} {{adjustDelta > 0 ? 'pos' : (adjustDelta < 0 ? 'neg' : '')}}">
+            {{odSign}}
+          </view>
+
+          <!-- 整数位滚筒（晚 45ms 进位） -->
+          <view class="od-col {{adjustDelta > 0 ? 'pos' : (adjustDelta < 0 ? 'neg' : '')}}">
+            <view
+              class="od-drum od-drum-int {{odFast ? 'fast' : ''}}"
+              style="transform: translateY(-{{odIntIndex * 46}}px);"
+            >
+              <view class="od-cell" wx:for="{{odDigits}}" wx:key="*this">{{item}}</view>
+            </view>
+          </view>
+
+          <view class="od-dot {{adjustDelta > 0 ? 'pos' : (adjustDelta < 0 ? 'neg' : '')}}">.</view>
+
+          <!-- 小数位滚筒（先转） -->
+          <view class="od-col {{adjustDelta > 0 ? 'pos' : (adjustDelta < 0 ? 'neg' : '')}}">
+            <view
+              class="od-drum od-drum-dec {{odFast ? 'fast' : ''}}"
+              style="transform: translateY(-{{odDecIndex * 46}}px);"
+            >
+              <view class="od-cell" wx:for="{{odDigits}}" wx:key="*this">{{item}}</view>
+            </view>
+          </view>
+
+          <view class="od-fade-t"></view>
+          <view class="od-fade-b"></view>
+        </view>
+
+        <view
+          class="od-key od-key-plus {{odPress === 1 ? 'pressed' : ''}} {{adjustDelta >= 5 ? 'disabled' : ''}}"
+          data-dir="1"
+          catchtouchstart="onOdTouchStart"
+          catchtouchend="onOdTouchEnd"
+          catchtouchcancel="onOdTouchEnd"
+        >+</view>
+      </view>
+
+      <view class="od-scale">
+        <text class="od-scale-min">−5.0</text>
+        <text class="od-scale-mid">单次 ±0.5 · 长按加速</text>
+        <text class="od-scale-max">+5.0</text>
+      </view>
+    </view>
+
+    <!-- 实时变动预览 -->
+    <view class="adj-preview">
+      <text class="adj-pv-k">当前 {{activeStudent.totalText}} 分</text>
+      <view class="adj-pv-r">
+        <text class="adj-pv-delta {{adjustDelta > 0 ? 'pos' : (adjustDelta < 0 ? 'neg' : '')}}">{{adjustDeltaText}} 分</text>
+        <text class="adj-pv-arw">→</text>
+        <text class="adj-pv-after {{adjustDelta > 0 ? 'pos' : (adjustDelta < 0 ? 'neg' : '')}}">{{adjustAfterText}} 分</text>
+      </view>
+    </view>
+
+    <view class="fld-lab">备注说明（必填）</view>
+    <textarea
+      class="fld-ta"
+      placeholder="写明加分或扣分的原因…"
+      placeholder-class="sk-ph"
+      value="{{adjustRemark}}"
+      maxlength="200"
+      bindinput="onAdjustRemark"
+    />
+
+    <view class="pt-sheet-foot">
+      <view class="sk-btn pt-btn" hover-class="sk-btn--h" bindtap="closeModals">取消</view>
+      <view
+        class="sk-btn {{adjustDelta !== 0 ? 'solid' : 'pt-btn-off'}} pt-btn flex2"
+        hover-class="sk-btn--h"
+        bindtap="submitAdjust"
+      >
+        {{submitting ? '提交中…' : (adjustDelta > 0 ? '确认加 ' + adjustDeltaAbs + ' 分' : (adjustDelta < 0 ? '确认扣 ' + adjustDeltaAbs + ' 分' : '请拨动选择分值'))}}
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 弹层 3：兑换礼物（扣 30 分 + 学生手写签名） -->
+<view wx:if="{{redeemOpen}}" class="pt-mask" catchtap="closeModals" catchtouchmove="noop">
+  <view class="pt-sheet tall" catchtap="noop">
+    <view class="pt-sheet-bar"></view>
+    <view class="pt-sheet-hd">
+      <view class="pt-sheet-stu">
+        <view wx:if="{{activeStudent}}" class="pt-av sm {{activeStudent.genderClass}}">{{activeStudent.initial}}</view>
+        <view>
+          <view class="pt-sheet-t">兑换礼物 · {{activeStudent.realName}}</view>
+          <view class="pt-sheet-s">固定扣减 {{threshold}} 分，需学生本人手写签名</view>
+        </view>
+      </view>
+      <view class="pt-sheet-x" hover-class="pt-sheet-x--h" bindtap="closeModals">×</view>
+    </view>
+
+    <view class="redeem-box">
+      <view class="rb-col">
+        <text class="rb-k">当前积分</text>
+        <text class="rb-v">{{activeStudent.totalText}}</text>
+      </view>
+      <view class="rb-tag">−{{threshold}} 分</view>
+      <view class="rb-col right">
+        <text class="rb-k">兑换后余</text>
+        <text class="rb-v gold">{{redeemAfterText}}</text>
+      </view>
+    </view>
+
+    <view class="fld-lab">礼物名称（选填）</view>
+    <input
+      class="fld-in"
+      placeholder="默认「课堂礼物」，可填写具体名称"
+      placeholder-class="sk-ph"
+      value="{{giftName}}"
+      maxlength="60"
+      bindinput="onGiftName"
+    />
+
+    <view class="sig-hd">
+      <text class="fld-lab no-mt">学生手写签名确认（必填）</text>
+      <text class="sig-cl" hover-class="sig-cl--h" bindtap="clearSignCanvas">重写</text>
+    </view>
+    <view class="sig-pad">
+      <canvas
+        type="2d"
+        id="studentSignCanvas"
+        class="sig-canvas"
+        disable-scroll="{{true}}"
+        bindtouchstart="onSignStart"
+        bindtouchmove="onSignMove"
+        bindtouchend="onSignEnd"
+      ></canvas>
+      <text wx:if="{{!hasSigned}}" class="sig-hint">请让学生本人用手指在此签名</text>
+    </view>
+
+    <view class="pt-sheet-foot">
+      <view class="sk-btn pt-btn" hover-class="sk-btn--h" bindtap="closeModals">取消</view>
+      <view
+        class="sk-btn {{hasSigned ? 'solid' : 'pt-btn-off'}} pt-btn flex2"
+        hover-class="sk-btn--h"
+        bindtap="submitRedeem"
+      >
+        {{submitting ? '兑换中…' : '确认兑换（扣 ' + threshold + ' 分）'}}
+      </view>
+    </view>
+  </view>
+</view>
+</sk-theme>

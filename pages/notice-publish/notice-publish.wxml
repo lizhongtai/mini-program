@@ -1,6 +1,13 @@
 <page-meta page-style="{{edOn ? 'overflow:hidden;' : ''}}"></page-meta>
 <sk-theme>
-<sk-shell title="发布公告" back="{{true}}" footbar="{{true}}" corner="mail">
+<sk-shell title="发布公告" back="{{true}}" footbar="{{!denied}}" corner="mail">
+  <view wx:if="{{denied}}" class="sk-empty denied">
+    <text class="t">发布公告是老师专属</text>
+    <text class="s">只有老师可以向班级发布公告，请在通知页查看已发公告</text>
+    <view class="sk-btn denied-btn" style="margin-top:14px" hover-class="sk-btn--h" bindtap="goHome">回首页</view>
+  </view>
+
+  <block wx:else>
   <view class="sk-ht page-t">贴一张，<view class="em">给全班的公告</view></view>
   <view class="greet-sub">发布后按所选对象推到对方的通知里</view>
 
@@ -71,7 +78,7 @@
     </view>
     <view wx:else class="chips">
       <view class="chip {{item.sel ? 'on' : ''}} {{item.allowed ? '' : 'lock'}}" wx:for="{{audience}}" wx:key="code"
-            hover-class="chip--h" data-code="{{item.code}}" bindtap="toggleAud">{{item.label}}</view>
+            hover-class="{{item.allowed ? 'chip--h' : 'none'}}" data-code="{{item.code}}" bindtap="toggleAud">{{item.label}}</view>
       <view wx:if="{{!audience.length}}" class="chip-empty">暂无可选对象</view>
     </view>
   </view>
@@ -89,9 +96,10 @@
 
   <view wx:if="{{errText}}" class="err">{{errText}}</view>
 
+  </block>
 </sk-shell>
 
-<view class="sk-footbar">
+<view wx:if="{{!denied}}" class="sk-footbar">
   <view class="np-foot">
     <view class="sk-btn solid {{submitting ? 'off' : ''}}" hover-class="{{submitting ? 'none' : 'sk-btn--h'}}" bindtap="submit">
       {{submitting ? '发布中…' : (targetRoles.length ? '发布给 ' + targetRoles.length + ' 类对象' : '发布这条公告')}}

@@ -1,4 +1,6 @@
+const { getRole } = require('../../utils/role')
 const { student } = require('../../utils/api')
+const tabNav = require('../../utils/tab-nav')
 const haptic = require('../../utils/haptic')
 
 /** 课次状态 → 柱子的颜色与高度：出勤最高，迟到居中，缺勤与请假压低 */
@@ -39,6 +41,7 @@ function verdictOf(rate) {
 
 Page({
   data: {
+    denied: false,
     id: null,
     loading: true,
     error: '',
@@ -90,6 +93,10 @@ Page({
   onLoad(q) {
     this._alive = true
     this._reqSeq = 0
+    if ((getRole() || 'student') !== 'teacher') {
+      this.setData({ loading: false, denied: true })
+      return
+    }
     const id = q && q.id ? q.id : null
     if (!id) {
       this.setData({ loading: false, error: '缺少学员 id' })
@@ -390,5 +397,9 @@ Page({
 
   onAvatarError() {
     this.setData({ 's.avatar': '', avatarBad: true })
+  },
+
+  goHome() {
+    tabNav.go('/pages/home/home')
   }
 })

@@ -193,23 +193,27 @@ transition:opacity 240ms ease,transform 320ms cubic-bezier(.34,1.56,.64,1);point
 background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2080%2076'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%2326262e'/%3E%3Cstop%20offset='1'%20stop-color='%230d0d12'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='%230A144F'%20stroke-opacity='0.22'%20stroke-width='15'%20stroke-linecap='round'%20transform='translate%281.5%202.5%29'/%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='12'%20stroke-linecap='round'/%3E%3Cpath%20d='M17%2052%20C20%2049%2022%2044%2023%2040%20C23.5%2038%2024%2037%2024%2036%20C23%2029%2022%2023%2021%2018%20M24%2036%20C37%2038%2051%2040%2066%2043'%20fill='none'%20stroke='%23FFFFFF'%20stroke-opacity='0.22'%20stroke-width='3.5'%20stroke-linecap='round'%20transform='translate%28-1.8%20-2.2%29'/%3E%3C/svg%3E");
 background-size:100% 100%;background-repeat:no-repeat}
 
-/* 特写态：手工哑光软陶/黏土质感 —— 饱满暖白大眼白 + 超大哑光炭黑瞳孔（无玻璃珠高光点）+ 紧贴眼缘的粗圆软陶眉与侧 Y 嘴 */
+/* 特写态：全五官统一 3D 手工软陶/潮玩黏土立体质感 —— 眼白、眼珠、眉毛与嘴巴同源顶光高光 + 底部环境光遮蔽 + 紫色脸面投影 */
 .mood--closeup .mood__eye{top:28rpx;left:calc(50% - 152rpx);width:146rpx;height:146rpx;
 overflow:hidden;
-background:radial-gradient(circle at 46% 30%,#fdfdfd 0%,#f5f5f7 56%,#e6e7ed 86%,#d7d8e1 100%);
-box-shadow:inset 0 6rpx 10rpx rgba(255,255,255,.90),inset 0 -10rpx 15rpx rgba(54,48,102,.22),
-0 12rpx 22rpx rgba(20,14,82,.36),0 3rpx 6rpx rgba(20,14,82,.22)}
+background:radial-gradient(circle at 38% 24%,#ffffff 0%,#f8f8fb 42%,#e5e6ef 78%,#cdd0df 100%);
+box-shadow:inset 0 8rpx 12rpx rgba(255,255,255,.96),inset -4rpx -14rpx 18rpx rgba(48,40,104,.28),inset 0 -4rpx 6rpx rgba(25,20,76,.18),
+0 16rpx 26rpx rgba(18,12,78,.42),0 5rpx 9rpx rgba(18,12,78,.28)}
 .mood--closeup .mood__eye--r{left:auto;right:calc(50% - 152rpx)}
 .mood--closeup .mood__pupil{width:124rpx;height:124rpx;
-background:radial-gradient(circle at 46% 28%,#2f2f32 0%,#222225 48%,#18181b 84%,#131316 100%);
-box-shadow:0 3rpx 8rpx rgba(0,0,0,.22),inset 0 4rpx 8rpx rgba(255,255,255,.045),inset 0 -6rpx 10rpx rgba(0,0,0,.32)}
-.mood--closeup .mood__glint{opacity:0}
-.mood--closeup .mood__brow{top:14rpx;width:68rpx;height:16rpx;border-radius:5.5rpx;
-background:linear-gradient(180deg,#333338 0%,#1d1d21 52%,#111114 100%);
-box-shadow:inset 0 2rpx 3rpx rgba(255,255,255,.12),inset 0 -3rpx 5rpx rgba(0,0,0,.42),
-0 6rpx 12rpx rgba(16,12,72,.38),0 2rpx 4rpx rgba(16,12,72,.24)}
+background:#000000;
+box-shadow:0 8rpx 14rpx rgba(16,14,56,.26),0 2rpx 5rpx rgba(0,0,0,.22)}
+.mood--closeup .mood__glint,
+.mood--closeup .mood__glint--lg,
+.mood--closeup .mood__glint--sm{display:none;opacity:0}
+.mood--closeup .mood__brow{top:13rpx;width:68rpx;height:19rpx;border-radius:9.5rpx;overflow:hidden;
+background:linear-gradient(180deg,#4c4c56 0%,#2a2a31 34%,#17171c 74%,#0d0d11 100%);
+box-shadow:inset 0 4rpx 5rpx rgba(255,255,255,.26),inset 0 -5rpx 7rpx rgba(0,0,0,.58),
+0 11rpx 16rpx rgba(16,10,74,.46),0 4rpx 6rpx rgba(16,10,74,.32)}
+.mood--closeup .mood__brow::after{content:"";position:absolute;left:10rpx;right:10rpx;top:3rpx;height:4rpx;border-radius:999rpx;
+background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.32) 50%,rgba(255,255,255,.04));pointer-events:none}
 .mood--closeup .mood__brow--l{left:calc(50% - 101rpx);transform:rotate(19deg)}
-.mood--closeup .mood__brow--r{left:auto;right:calc(50% - 86rpx);width:36rpx;height:17rpx;transform:rotate(-28deg)}
+.mood--closeup .mood__brow--r{left:auto;right:calc(50% - 86rpx);width:38rpx;height:19rpx;transform:rotate(-28deg)}
 .mood--closeup .mood__brow--l.mood__brow--raise{transform:rotate(16deg) translateY(-5rpx)}
 .mood--closeup .mood__brow--r.mood__brow--raise{transform:rotate(-25deg) translateY(-5rpx)}
 .mood--closeup .mood__brow--l.mood__brow--frown{transform:rotate(23deg) translateY(3.5rpx)}

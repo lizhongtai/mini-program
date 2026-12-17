@@ -1,289 +1,974 @@
-/* ⚠️ 底栏自持变量表必须在这里引入 —— 缺这一行，底栏内所有 var() 全部解析失败：
-      · .tabs 的 background 被丢弃 → 整条毛玻璃底栏**变透明**（看起来就是「导航栏消失了」）
-      · .tab 的 color 被丢弃 → 文字色回退成继承值
-      · .tb-badge 的 border / color 被丢弃 → 角标失去红底白字
-   custom-tab-bar 是独立于 page 节点的组件实例，app.wxss 里 `page{--xxx}`
-   的令牌到不了它（page 元素上的自定义属性只沿自己的后代树继承），
-   所以必须由 tokens.wxss 在这棵子树里重新声明一遍。
-   tokens.wxss 由 tools/_gen-theme-carriers.py 从 styles/sk-theme.wxss 真值派生。 */
 @import "tokens.wxss";
 
-/* ═══ 底部导航（手绘线稿图标 + 淡入换色/微缩放动效）═══
-   图标：内联 SVG（22×22 视口、1.7 描边、圆头线帽）→ 与页面手账墨线语言一致
-   换色：灰/墨两层叠加，选中时 opacity 交叉淡入（SVG 内部颜色无法 transition，用双层实现）
-   动效：仅 opacity 与 transform（合成层，无重排）；带 prefers-reduced-motion 降级
-*/
+/* ═══════════════════════════════════════════════════════════════════
+   Apple iOS 26 Liquid Glass 液态玻璃悬浮坞（1:1 光学折射质感）
+   ═══════════════════════════════════════════════════════════════════ */
 .tabs {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 60;
-  display: flex;
-  background: var(--sk-tab-bg);
-  border-top: 1.5px dashed var(--sk-x-line-ink-30);
-  height: calc(52px + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  backdrop-filter: blur(14px) saturate(1.1);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  padding: 0 14px calc(6px + env(safe-area-inset-bottom));
+  pointer-events: none;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
-.tab {
-  flex: 1;
-  display: block;
-  text-align: center;
-  padding-top: 9px;
-  box-sizing: border-box;
-  font-size: 10.5px;
-  font-weight: 800;
-  /* 未选中：三级正文（4.70:1 on paper ✓）—— 原为写死 #bcb2a2（1.94:1） */
-  color: var(--ink3-text);
-  font-family: var(--sk-kai);
-  letter-spacing: 1px;
-  transition: color .18s ease;
+.dock-shell {
   position: relative;
-}
-
-/* 图标容器：22×22 固定盒（块级 + 自动居中，间距物理固定） */
-.tab .ti {
-  position: relative;
-  width: 22px;
-  height: 22px;
-  margin: 0 auto;
-  transition: transform .24s cubic-bezier(.34, 1.56, .64, 1);
-}
-
-.tab .ic-off,
-.tab .ic-on {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  transition: opacity .22s ease;
-}
-
-.tab .ic-on {
-  opacity: 0;
-}
-
-/* 选中：墨色线稿淡入 + 图标微放大上浮（像被按起来的手账贴纸） */
-.tab.on .ic-on {
-  opacity: 1;
-}
-
-.tab.on .ic-off {
-  opacity: 0;
-}
-
-.tab.on .ti {
-  transform: translateY(-2.5px) scale(1.12);
-}
-
-.tab.bounce .ti {
-  animation: tabStickerBounce .48s cubic-bezier(.34, 1.56, .64, 1);
-}
-
-@keyframes tabStickerBounce {
-  0% { transform: translateY(1px) scale(.86) rotate(0deg); }
-  35% { transform: translateY(-5px) scale(1.22) rotate(-10deg); }
-  68% { transform: translateY(-1px) scale(1.06) rotate(6deg); }
-  100% { transform: translateY(-2.5px) scale(1.12) rotate(0deg); }
-}
-
-/* 文字：块级 + 选中微浮显墨 */
-.tab .tl {
-  display: block;
-  margin-top: 4px;
-  line-height: 1;
-  transform: translateY(1px);
-  transition: transform .26s cubic-bezier(.34, 1.56, .64, 1), color .2s ease;
-}
-
-.tab.on .tl {
-  transform: translateY(-1px);
-}
-
-/* 高亮 tab（如「我的」）：次要正文（5.15:1）+ 微缩放按压反馈 */
-.tab--h {
-  color: var(--ink2);
-}
-
-.tab--h .ti {
-  transform: scale(.92);
-}
-
-/* 选中：主墨色（11.40:1） */
-.tab.on {
-  color: var(--ink);
-}
-
-/* 角标：真实待办数（红底白字，右上角；>99 折叠为 99+） */
-.tb-badge {
-  position: absolute;
-  right: -9px;
-  top: -6px;
-  min-width: 15px;
-  height: 15px;
-  box-sizing: border-box;
-  padding: 0 4px;
-  background: var(--red, #d9634a);
-  border: 1.5px solid var(--sk-warm-13);
-  border-radius: 999px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 9.5px;
-  font-weight: 900;
-  color: var(--sk-on-red);
-  line-height: 1;
-  font-family: var(--sk-sans);
-  letter-spacing: 0;
-  transition: transform .22s ease, opacity .22s ease;
+  height: 58px;
+  border-radius: 29px;
+  background: var(--lg-shell-bg);
+  border: 1px solid var(--lg-shell-border);
+  box-shadow: var(--lg-shell-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+  pointer-events: auto;
+  box-sizing: border-box;
+  overflow: visible;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 
-.tb-badge--on {
-  transform: scale(1);
-  opacity: 1;
+/* 玻璃内腔光学层（严格裁在胶囊弧边内） */
+.dock-glass-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
 }
 
-.tb-badge--dim {
-  transform: scale(.86);
-  opacity: .76;
+.dock-glass-sheen {
+  position: absolute;
+  inset: 0;
+  background: var(--lg-sheen);
 }
 
-/* ① 手账暖纸贴纸滑块背板（跨 Tab 真实滑行） */
-.tab-pill-track {
+.dock-glass-rim {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 1.5px;
+  background: var(--lg-rim-top);
+  opacity: .92;
+}
+
+/* ═══ 液态水滴透镜滑块（方向性表面张力形变 + 顶部高光 + 底部焦散光晕）═══ */
+.dock-slider {
   position: absolute;
   left: 0;
   top: 4px;
   width: 20%;
-  height: 42px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  z-index: 0;
-  transition: transform .34s cubic-bezier(.22, 1.24, .36, 1);
+  z-index: 1;
+  transition: transform .42s cubic-bezier(.22, 1.22, .34, 1);
+  will-change: transform;
 }
 
-.tab-pill-card {
-  width: 54px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--sk-warm-4);
-  border: 1px dashed var(--sk-x-line-ink-30);
-  transform: rotate(-1.4deg);
-  box-sizing: border-box;
-}
-
-/* ② 选中下的手绘红铅笔滑行笔迹（比背板慢 60ms 形成双层视差） */
-.tab-ink-track {
-  position: absolute;
-  left: 0;
-  bottom: calc(4px + env(safe-area-inset-bottom));
-  width: 20%;
-  height: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  z-index: 2;
-  transition: transform .40s cubic-bezier(.22, 1.32, .36, 1);
-}
-
-.tab-pill-track.no-anim,
-.tab-ink-track.no-anim {
+.dock-slider.no-anim {
   transition: none !important;
 }
 
-.tab-ink-stroke {
-  width: 24px;
-  height: 3px;
-  background: var(--sk-brand-red);
-  border-radius: 3px;
-  transform: rotate(-1.6deg);
+.dock-slider-pill {
+  position: relative;
+  width: 86%;
+  height: 100%;
+  border-radius: 24px;
+  background: var(--lg-pill-bg);
+  border: 1px solid var(--lg-pill-border);
+  box-shadow: var(--lg-pill-shadow);
+  box-sizing: border-box;
+  overflow: hidden;
+  transform-origin: center center;
+}
+
+.dock-pill-glint {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 1px;
+  height: 42%;
+  border-radius: 999px;
+  background: var(--lg-pill-glint);
+  pointer-events: none;
+}
+
+.dock-pill-caustic {
+  position: absolute;
+  inset: 0;
+  background: var(--lg-pill-caustic);
+  pointer-events: none;
+}
+
+/* 向右滑行：液滴前冲拉长 + 微前倾 + 表面张力回弹 */
+.dock-slider-pill.is-liquid-r {
+  animation: liquidGlideR .56s cubic-bezier(.22, 1.24, .36, 1);
+}
+/* 向左滑行：反向液滴拉伸 + 表面张力回弹 */
+.dock-slider-pill.is-liquid-l {
+  animation: liquidGlideL .56s cubic-bezier(.22, 1.24, .36, 1);
+}
+
+@keyframes liquidGlideR {
+  0%   { transform: scaleX(.92) scaleY(1.04) skewX(0deg); }
+  28%  { transform: scaleX(1.24) scaleY(.86) skewX(-6deg); }
+  62%  { transform: scaleX(.94) scaleY(1.06) skewX(2.5deg); }
+  84%  { transform: scaleX(1.03) scaleY(.98) skewX(-.8deg); }
+  100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
+}
+
+@keyframes liquidGlideL {
+  0%   { transform: scaleX(.92) scaleY(1.04) skewX(0deg); }
+  28%  { transform: scaleX(1.24) scaleY(.86) skewX(6deg); }
+  62%  { transform: scaleX(.94) scaleY(1.06) skewX(-2.5deg); }
+  84%  { transform: scaleX(1.03) scaleY(.98) skewX(.8deg); }
+  100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
+}
+
+/* ═══ Tab 项与文字 ═══ */
+.dock-tab {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--lg-icon-off);
+  font-family: var(--sk-sans);
+  box-sizing: border-box;
+  transition: color .24s ease;
+}
+
+.dock-tab--h {
+  opacity: .74;
+}
+
+.dock-tab.on {
+  color: var(--lg-icon-on);
+}
+
+.dock-ti {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.dock-tl {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .3px;
+  transition: transform .28s cubic-bezier(.22, 1.32, .36, 1), color .22s ease, opacity .22s ease;
+  opacity: .88;
+}
+
+.dock-tab.on .dock-tl {
+  font-weight: 700;
+  opacity: 1;
+  transform: translateY(-0.5px);
+}
+
+.dock-badge {
+  position: absolute;
+  right: -7px;
+  top: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--sk-on-red);
+  border: 1.5px solid var(--lg-badge-ring);
+  font-size: 9.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  line-height: 1;
+  z-index: 8;
+  box-shadow: 0 2px 6px rgba(217, 88, 62, .32);
+}
+
+.dock-badge--dim {
+  transform: scale(.88);
+  opacity: .88;
+}
+
+.dk-ic {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ① 今日 · 地平线破晓日出（Horizon Sunrise）
+   非缩放设计：太阳从地平线裁切槽下方物理升起 + 光芒钟表式旋展 + 晨星隐退 + 海面金辉扫过
+   ═══════════════════════════════════════════════════════════════════ */
+.dk-dawn-sky {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 1px;
+  height: 17px;
+  overflow: hidden;
+}
+
+.dk-dawn-rays {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%236d6355' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transform-origin: center center;
+  opacity: .66;
+  transition: opacity .26s ease;
+}
+
+.dk-dawn-sun {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  border: 1.9px solid currentColor;
+  background: transparent;
+  box-sizing: border-box;
+  transition: background .26s ease, border-color .26s ease;
+}
+
+.dk-dawn-star {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--yellow);
+  opacity: 0;
+}
+
+.dk-dawn-horizon {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.dk-dawn-glow {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 21.5px;
+  height: 1.6px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .42;
+  transition: opacity .24s ease, background .24s ease;
+}
+
+.dock-tab.on .dk-dawn-rays {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23d9583e' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 1;
+}
+
+.dock-tab.on .dk-dawn-sun {
+  background: var(--lg-icon-fill);
+  border-color: var(--lg-icon-on);
+}
+
+.dock-tab.on .dk-dawn-glow {
+  background: var(--lg-icon-fill);
+  opacity: .92;
+}
+
+.dock-tab.anim .dk-dawn-sun {
+  animation: dawnSunRise .68s cubic-bezier(.22, 1.24, .36, 1);
+}
+.dock-tab.anim .dk-dawn-rays {
+  animation: dawnRaysFan .76s cubic-bezier(.22, 1.18, .36, 1);
+}
+.dock-tab.anim .dk-dawn-star {
+  animation: dawnStarFade .62s ease-out;
+}
+.dock-tab.anim .dk-dawn-glow {
+  animation: dawnReflect .64s ease-out;
+}
+
+@keyframes dawnSunRise {
+  0%   { transform: translateY(11px); }
+  58%  { transform: translateY(-2px); }
+  100% { transform: translateY(0); }
+}
+@keyframes dawnRaysFan {
+  0%   { transform: translateY(10px) rotate(-55deg); opacity: 0; }
+  45%  { opacity: 1; }
+  100% { transform: translateY(0) rotate(45deg); opacity: 1; }
+}
+@keyframes dawnStarFade {
+  0%   { opacity: 1; transform: translate(0, 0); }
+  60%  { opacity: .9; transform: translate(3px, -3px); }
+  100% { opacity: 0; transform: translate(5px, -5px); }
+}
+@keyframes dawnReflect {
+  0%   { transform: scaleX(.35); opacity: .2; }
+  55%  { transform: scaleX(1.25); opacity: 1; }
+  100% { transform: scaleX(1); opacity: .92; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ② 课表 · 3D 立体翻页撕日历（3D Flip-Page Tear Calendar）
+   非缩放设计：顶层日历页绕顶部装订环 3D 向上掀翻（rotateX），露出当日朱红底页
+   ═══════════════════════════════════════════════════════════════════ */
+.dk-flipcal {
+  perspective: 90px;
+}
+
+.dk-fc-rings {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 5px;
+  z-index: 4;
+}
+
+.dk-fc-ring {
+  position: absolute;
+  top: 0;
+  width: 2.2px;
+  height: 5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.dk-fc-ring.rl { left: 8px; }
+.dk-fc-ring.rr { right: 8px; }
+
+.dk-fc-base {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 5px;
+  bottom: 3px;
+  border-radius: 4px;
+  border: 1.8px solid currentColor;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+.dk-fc-head {
+  height: 4.5px;
+  border-bottom: 1.5px solid currentColor;
+  background: transparent;
+  transition: background .24s ease;
+}
+
+.dk-fc-under {
+  position: relative;
+  height: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+}
+
+.dk-fc-dot {
+  position: absolute;
+  top: 2.5px;
+  width: 2.6px;
+  height: 2.6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dk-fc-dot.d1 { left: 3.5px; }
+.dk-fc-dot.d2 { left: 8px; opacity: .55; }
+
+.dk-fc-bar {
+  position: absolute;
+  left: 3.5px;
+  right: 3.5px;
+  bottom: 2.5px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .72;
+}
+
+/* 可 3D 翻起的顶层旧日历页 */
+.dk-fc-flap {
+  position: absolute;
+  left: 5.5px;
+  right: 5.5px;
+  top: 10.5px;
+  height: 10.5px;
+  border-radius: 0 0 2.5px 2.5px;
+  background: var(--lg-icon-paper);
+  border-bottom: 1.2px solid currentColor;
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  box-sizing: border-box;
+  backface-visibility: hidden;
+}
+
+.dk-fc-flap-line {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 4px;
+  height: 1.8px;
+  border-radius: 2px;
+  background: var(--lg-icon-off);
+  opacity: .55;
+}
+
+.dock-tab.on .dk-fc-head {
+  background: var(--lg-icon-fill);
+}
+.dock-tab.on .dk-fc-dot.d1 {
+  background: var(--lg-icon-on);
+}
+.dock-tab.on .dk-fc-bar {
+  opacity: 1;
+}
+
+.dock-tab.anim .dk-fc-flap {
+  animation: calPageFlip3D .68s cubic-bezier(.32, .08, .22, 1);
+}
+.dock-tab.anim .dk-fc-bar {
+  animation: calDateReveal .64s cubic-bezier(.22, 1.28, .36, 1);
+}
+.dock-tab.anim .dk-fc-rings {
+  animation: calRingsNudge .48s ease-out;
+}
+
+@keyframes calPageFlip3D {
+  0%   { opacity: .96; transform: rotateX(0deg); }
+  48%  { opacity: .95; transform: rotateX(110deg); }
+  85%  { opacity: .4;  transform: rotateX(168deg); }
+  100% { opacity: 0;   transform: rotateX(175deg); }
+}
+@keyframes calDateReveal {
+  0%, 30% { transform: translateX(-6px); opacity: 0; }
+  100%    { transform: translateX(0); opacity: 1; }
+}
+@keyframes calRingsNudge {
+  0%   { transform: translateY(0); }
+  35%  { transform: translateY(-1.8px); }
+  100% { transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ③ 作业 · 钢笔落纸实时书写（Fountain Pen Live Ink-Stroke）
+   非缩放设计：笔尖真实左右来回书写两行 + 两条墨水笔迹随笔尖同步逐段绘出 + 落笔火花
+   ═══════════════════════════════════════════════════════════════════ */
+.dk-q-pad {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  height: 9px;
+}
+
+.dk-q-ink {
+  position: absolute;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left center;
+}
+.dk-q-ink.i1 {
+  top: 1px;
+  width: 14px;
+  opacity: .75;
+}
+.dk-q-ink.i2 {
+  top: 5.5px;
+  width: 19px;
+  opacity: .52;
+}
+
+.dk-q-nib {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 3.5a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.9 1.1 1.1-3.9 9.2-9.2zM14.4 5.6l2.8 2.8' fill='none' stroke='%236d6355' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transform-origin: 26% 74%;
+}
+
+.dk-q-spark {
+  position: absolute;
+  right: 2px;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--lg-icon-fill);
+  opacity: 0;
+}
+
+.dock-tab.on .dk-q-nib {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 3.5a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.9 1.1 1.1-3.9 9.2-9.2z' fill='%23f3c865' stroke='%23d9583e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14.4 5.6l2.8 2.8' stroke='%23d9583e' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.dock-tab.on .dk-q-ink.i1 { opacity: 1; }
+.dock-tab.on .dk-q-ink.i2 { opacity: .88; }
+
+.dock-tab.anim .dk-q-nib {
+  animation: quillWriteTwoLines .74s cubic-bezier(.34, .06, .28, 1);
+}
+.dock-tab.anim .dk-q-ink.i1 {
+  animation: inkDrawLine1 .74s linear;
+}
+.dock-tab.anim .dk-q-ink.i2 {
+  animation: inkDrawLine2 .74s linear;
+}
+.dock-tab.anim .dk-q-spark {
+  animation: quillEndSpark .74s ease-out;
+}
+
+@keyframes quillWriteTwoLines {
+  0%   { transform: translate(-4px, 0px) rotate(-10deg); }
+  28%  { transform: translate(6px, 0px) rotate(6deg); }
+  44%  { transform: translate(-4px, 4px) rotate(-14deg); }
+  78%  { transform: translate(8px, 4px) rotate(8deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes inkDrawLine1 {
+  0%   { clip-path: inset(0 100% 0 0); }
+  30%  { clip-path: inset(0 0% 0 0); }
+  100% { clip-path: inset(0 0% 0 0); }
+}
+@keyframes inkDrawLine2 {
+  0%, 42% { clip-path: inset(0 100% 0 0); }
+  80%     { clip-path: inset(0 0% 0 0); }
+  100%    { clip-path: inset(0 0% 0 0); }
+}
+@keyframes quillEndSpark {
+  0%, 72% { opacity: 0; transform: translate(0, 0); }
+  84%     { opacity: 1; transform: translate(2px, -4px); }
+  100%    { opacity: 0; transform: translate(4px, -7px); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ④ 通知 · 信封 3D 启封弹信笺（Unsealing Envelope & Rising Letter）
+   非缩放设计：三角封口盖 3D 向上掀开 + 信笺从信封袋滑出展示字行 + 火漆印消融
+   ═══════════════════════════════════════════════════════════════════ */
+.dk-letter {
+  perspective: 90px;
+}
+
+.dk-lt-back {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3.5px;
+  height: 13.5px;
+  border-radius: 3.5px;
+  border: 1.8px solid currentColor;
+  background: transparent;
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+/* 裁切槽：让信笺只能从信封口内部向上滑出 */
+.dk-lt-slot {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 1px;
+  bottom: 5.5px;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.dk-lt-sheet {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  height: 12.5px;
+  border-radius: 2.5px 2.5px 1px 1px;
+  background: var(--lg-icon-paper);
+  border: 1.5px solid currentColor;
+  box-sizing: border-box;
+  transform: translateY(7px);
+  transition: transform .34s cubic-bezier(.22, 1.24, .36, 1), background .24s ease;
+}
+
+.dk-lt-row {
+  position: absolute;
+  left: 2.5px;
+  height: 1.6px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.dk-lt-row.r1 { top: 3px; width: 7px; }
+.dk-lt-row.r2 { top: 6.2px; width: 5px; opacity: .58; }
+
+/* 信封前袋（V 形开口遮挡下半截信笺） */
+.dk-lt-front {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3.5px;
+  height: 9px;
+  border-radius: 0 0 3.5px 3.5px;
+  border-left: 1.8px solid currentColor;
+  border-right: 1.8px solid currentColor;
+  border-bottom: 1.8px solid currentColor;
+  background: var(--lg-icon-paper);
+  box-sizing: border-box;
+  z-index: 3;
+}
+
+/* 信封可掀开三角封口盖 */
+.dk-lt-flap {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 9.2px;
+  height: 7.5px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%236d6355' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% 100%;
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  transition: transform .34s cubic-bezier(.22, 1.2, .36, 1);
+  z-index: 4;
+}
+
+.dk-lt-seal {
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--lg-icon-on);
+  opacity: 0;
+  z-index: 5;
+}
+
+.dock-tab.on .dk-lt-sheet {
+  background: var(--lg-icon-fill);
+  transform: translateY(-2.5px);
+}
+.dock-tab.on .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23d9583e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  transform: rotateX(165deg);
+}
+
+.dock-tab.anim .dk-lt-flap {
+  animation: letterFlapOpen .72s cubic-bezier(.22, 1.18, .36, 1);
+}
+.dock-tab.anim .dk-lt-sheet {
+  animation: letterSlideUp .72s cubic-bezier(.22, 1.28, .36, 1);
+}
+.dock-tab.anim .dk-lt-seal {
+  animation: letterSealPop .52s ease-out;
+}
+
+@keyframes letterFlapOpen {
+  0%   { transform: rotateX(0deg); }
+  38%  { transform: rotateX(176deg); }
+  100% { transform: rotateX(165deg); }
+}
+@keyframes letterSlideUp {
+  0%, 24% { transform: translateY(8px); }
+  66%     { transform: translateY(-5.5px); }
+  100%    { transform: translateY(-2.5px); }
+}
+@keyframes letterSealPop {
+  0%   { opacity: 1; transform: translateY(0); }
+  55%  { opacity: .8; transform: translateY(-4px); }
+  100% { opacity: 0; transform: translateY(-7px); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ⑤ 我 · 探头眨眼小猫（Peeking Kitty · 双耳独立抖动 + 单眼眨眼 + 飞心）
+   非缩放设计：自底部口袋弧沿探身冒头 + 左耳先抖右耳后抖 + 仅右眼单眼俏皮眨眼
+   ═══════════════════════════════════════════════════════════════════ */
+.dk-kt-stage {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 0;
+  bottom: 4.5px;
+  overflow: hidden;
+}
+
+.dk-kt-body {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 18px;
+  height: 17px;
+  margin-left: -9px;
+  transform: translateY(2px);
+  transition: transform .34s cubic-bezier(.22, 1.28, .36, 1);
+}
+
+.dk-kt-ear {
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 6.5px;
+  border-top: 1.8px solid currentColor;
+  border-left: 1.8px solid currentColor;
+  border-radius: 2px 0 0 0;
+  box-sizing: border-box;
+  background: var(--lg-icon-paper);
+  z-index: 1;
+}
+.dk-kt-ear.el {
+  left: 1.5px;
+  transform-origin: bottom right;
+  transform: rotate(14deg);
+}
+.dk-kt-ear.er {
+  right: 1.5px;
+  transform-origin: bottom left;
+  transform: scaleX(-1) rotate(14deg);
+}
+
+.dk-kt-face {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 13.5px;
+  border-radius: 9px 9px 7px 7px;
+  border: 1.8px solid currentColor;
+  background: var(--lg-icon-paper);
+  box-sizing: border-box;
+  z-index: 2;
+  transition: background .24s ease;
+}
+
+.dk-kt-eye {
+  position: absolute;
+  top: 4.5px;
+  width: 2.3px;
+  height: 2.3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dk-kt-eye.left  { left: 3.6px; }
+.dk-kt-eye.right { right: 3.6px; }
+
+.dk-kt-nose {
+  position: absolute;
+  left: 50%;
+  top: 6.5px;
+  width: 2.2px;
+  height: 1.6px;
+  margin-left: -1.1px;
+  border-radius: 50%;
+  background: var(--lg-icon-on);
+  opacity: .85;
+}
+
+.dk-kt-mouth {
+  position: absolute;
+  left: 50%;
+  top: 7.8px;
+  width: 4.6px;
+  height: 2.2px;
+  margin-left: -2.3px;
+  border-bottom: 1.4px solid currentColor;
+  border-radius: 0 0 4px 4px;
+  box-sizing: border-box;
+}
+
+/* 口袋弧沿 */
+.dk-kt-rim {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  z-index: 4;
+}
+
+/* 弧线飞出的小红心 */
+.dk-kt-heart {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 13.5l-4.5-4.3a3 3 0 0 1 4.2-4.2L8 5.4l.3-.4a3 3 0 0 1 4.2 4.2L8 13.5z' fill='%23d9583e'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0;
+  z-index: 6;
+}
+
+.dock-tab.on .dk-kt-body {
+  transform: translateY(-0.5px);
+}
+.dock-tab.on .dk-kt-face,
+.dock-tab.on .dk-kt-ear {
+  background: var(--lg-icon-fill);
+}
+
+.dock-tab.anim .dk-kt-body {
+  animation: kittyPeekUp .68s cubic-bezier(.22, 1.28, .36, 1);
+}
+.dock-tab.anim .dk-kt-ear.el {
+  animation: kittyEarL .56s ease-in-out;
+}
+.dock-tab.anim .dk-kt-ear.er {
+  animation: kittyEarR .56s ease-in-out .1s;
+}
+.dock-tab.anim .dk-kt-eye.right {
+  animation: kittyWink .66s ease;
+}
+.dock-tab.anim .dk-kt-heart {
+  animation: kittyHeartArc .76s cubic-bezier(.22, 1.2, .36, 1);
+}
+
+@keyframes kittyPeekUp {
+  0%   { transform: translateY(8px); }
+  52%  { transform: translateY(-2.5px); }
+  100% { transform: translateY(-0.5px); }
+}
+@keyframes kittyEarL {
+  0%, 100% { transform: rotate(14deg); }
+  35%      { transform: rotate(-6deg); }
+  68%      { transform: rotate(22deg); }
+}
+@keyframes kittyEarR {
+  0%, 100% { transform: scaleX(-1) rotate(14deg); }
+  35%      { transform: scaleX(-1) rotate(-6deg); }
+  68%      { transform: scaleX(-1) rotate(22deg); }
+}
+@keyframes kittyWink {
+  0%, 26%  { transform: scaleY(1); }
+  42%, 68% { transform: scaleY(.18) scaleX(1.35); }
+  88%, 100%{ transform: scaleY(1); }
+}
+@keyframes kittyHeartArc {
+  0%   { opacity: 0; transform: translate(-4px, 7px) rotate(-18deg); }
+  38%  { opacity: 1; transform: translate(1px, -2px) rotate(10deg); }
+  76%  { opacity: .9; transform: translate(4px, -6px) rotate(-6deg); }
+  100% { opacity: 0; transform: translate(6px, -10px) rotate(12deg); }
+}
+
+/* ═══ 深色模式 SVG 线条同步（不依赖 filter 糊色，直接切高亮色）═══ */
+@media (prefers-color-scheme: dark) {
+  .tabs .dk-dawn-rays {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23a99f91' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .tabs .dk-q-nib {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 3.5a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.9 1.1 1.1-3.9 9.2-9.2zM14.4 5.6l2.8 2.8' fill='none' stroke='%23a99f91' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .tabs .dk-lt-flap {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23a99f91' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .tabs .dock-tab.on .dk-dawn-rays {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23eb8467' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .tabs .dock-tab.on .dk-q-nib {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 3.5a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.9 1.1 1.1-3.9 9.2-9.2z' fill='%23f0c469' stroke='%23eb8467' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14.4 5.6l2.8 2.8' stroke='%23eb8467' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  .tabs .dock-tab.on .dk-lt-flap {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23eb8467' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+.tabs.sk-tb-dark .dk-dawn-rays {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23a99f91' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dk-q-nib {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 3.5a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.9 1.1 1.1-3.9 9.2-9.2zM14.4 5.6l2.8 2.8' fill='none' stroke='%23a99f91' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23a99f91' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dock-tab.on .dk-dawn-rays {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23eb8467' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dock-tab.on .dk-q-nib {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 3.5a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.9 1.1 1.1-3.9 9.2-9.2z' fill='%23f0c469' stroke='%23eb8467' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14.4 5.6l2.8 2.8' stroke='%23eb8467' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dock-tab.on .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23eb8467' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.tabs.sk-tb-light .dk-dawn-rays {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%236d6355' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dk-q-nib {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 3.5a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.9 1.1 1.1-3.9 9.2-9.2zM14.4 5.6l2.8 2.8' fill='none' stroke='%236d6355' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%236d6355' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dock-tab.on .dk-dawn-rays {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23d9583e' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dock-tab.on .dk-q-nib {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 3.5a2 2 0 0 1 2.8 2.8l-9.2 9.2-3.9 1.1 1.1-3.9 9.2-9.2z' fill='%23f3c865' stroke='%23d9583e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14.4 5.6l2.8 2.8' stroke='%23d9583e' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dock-tab.on .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23d9583e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab .ti,
-  .tab.bounce .ti,
-  .tab .tl,
-  .tab .ic-off,
-  .tab .ic-on,
-  .tab-pill-track,
-  .tab-ink-track,
-  .tb-badge {
-    transition: none;
-    animation: none;
+  .dock-slider,
+  .dock-slider-pill,
+  .dock-tab .dk-ic view,
+  .dock-tab .dk-ic text,
+  .dock-tl {
+    transition: none !important;
+    animation: none !important;
   }
-}
-
-.tab .ti-0 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAD/klEQVR4nO2ZTW7bRhTH34jRznZ9g6oniH0CSWiyKIo68bIoaiknsH2CMieofALLLoou/VEUXcSF5BPYOUHVG7i2d/qY/B7FOBRFcYYBFSSAfwA9j6OZN38N37zhyEa+MB4FL5vSBff++n1jPBodijE3QRDsN7//6Zrq0ihd8MWfv3XF2hYm3s3Rsx9+bkuJlC74zflxH6d1TLEil8+3dhpSIvgul0fBKfDthrh8SfF1sLJy1Gxu32AvpKjgXu9kfXx/38L8j3g/pcwF3/lEYq09wUSBvQ7W1pp5omfaG7OdJyISe3vbo90Gt872ilPwP+fHe1bkV8wpHqI1tVFIXkqbEwuI2f92a6eDuRDa5BM5vrvri8hTrikZont//1Ebj8d1Y23NWrtBFVrMtTVmQD6+bH7340BiIp8psfA2WF1tJH1m4RSsRAOkRCPq9fMXrTASOhweUtWQfPpBtfpKhb85Owr5Mr9Q9x4vsYqXYCUtmo77zJ5FeYdbf4zZ4ynQ8SHMvMUqjOuPih7d3u5V2HYZ8ClVbcmAzy4p1HmdIosun72dWLv+ZG2t4ytWoV9x5hbilDNiNUwvNF2AxHYoIi+4HmBg5wLLgn7FiGP2X8wpVv43RkLX4NGXtBIy4lfcRhDT32hMSwEKC744P+5RNCQGB94zFYmefTL9Z1s7TUpvDJc3c7NLGDDgS0pvkjuhUnSW6esPM9S2IoeYEcTsZjpmXcQxfYUZgYBXPKGueEL7D8TOdjFrksSYA90y0/mT2TUUhSGsLEXE+3web+k6dpJBEAQHyUmZGfDi7OhKZnefB+i4ORqPO3SocyuW1OV6sVlEKiyi7MJEXWFnMRN29PtAytEMOP38BEchMZmQfmxNEhAGnU8REth7VD3AWIOgUuksDAkXn92ic5GR1k6Z5W1Kb5jdHkVDYpaa1pRU/An2R28c2IXXAeMVI2OWbwi2kBg/wF4IMbpLwIYiss4VUXR2lcKClfRMxZwGQfA6HdNxzGrbhiRgYO8nk4R+/ujr5eT+fhexN9xuMmMtyiz6MqUhWfADC3+vDLNdWVk5WMrrpYpNHmvouE+hcaiz581cv4zjVh70d5MWq5Azo/ypMT0aDrs4qlO9EMsCe1KttjVm0/kcZ96iGSefLLEwd6xR4ZPhsMEpooaYDarQYa85nQwq1WpfhUpM5DNx3IqgrY9op+CMBTYnNo0uNApJL8AkWaIR41yItMmHdKRvUSeYilPsTHvHDyNzoh3tFadgRUVw0q1VVle7eWKV5MZiiVvXxqCiJ3d3bU7gA5dYBd/lUlRwUfBdLo+CU+C7XIj3LouuhYn3L+BfBprSeHcIBXi3CPNS28dQuuBl8yh42bwD8qh0SwOj3UMAAAAASUVORK5CYII='); }
-.tab .ti-0 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAD9UlEQVR4nO2ZbU4TQRjHn9kufMFEbmD9DloTagxoWE+gnIB6AvAELiewnIByAvEEbKMQIySUl+/WG9QEvsB2H//P7grb7XZnhrQGEn7JpDOb6cyvM8+8LCi6ZzwIT5qxCy/WazWicEsx9Vi5H/cPOh08HhtjF16qz7eYeRVZUkpt7x2cNmiMjF14cWEuIKJlJKG9f3jm0Rh5EL4Twm9ezr9nVk/cGWc7CDo9PBqJrbDn1WbDi2hVKf797efpDh6VohUW2X7EX5CV2p3pGfdtmXS2fsVRK2USInt5Ee4SUw1FbX1BK7y08GydKfqMbIKBdLK1EZVtaXlZQZHzce/wpInsSLTC0vDVRRgw03MUEwqkvVe16lUULXMUVVGhRjHcUY7TnXKcdvCj06UUaXNIVtHx1IzrZdssQissSAdD0kQbiE8/Fg3DLUY1KgEdBVOu+0HEEec+EX1CijGVFdCOGXlpmT50xBFHTRSNcZSzjjZwECZhhjaMZQVjYUGkL8/Ddcj20OVzZm5QMW0kYRlpCJyALWJ1DOnZ6Udu01RWUEjWDC3EGPWVVMXPL7R4AXLfJ+J3lAE/WrvAirAWlpi9DMNfyKaoP4qUr+s8+ZHsQ/wxpUy77lOJabLAWnhpYW6X4U0pNiOVSN/MDDoP9g7P3iJrjEIypmB0v+4fnr5HxhjsEAFlYtt2lK2EF+vzDWLeQjZBuS/yMasjienwCNkEpT7sH5y2yJABYWlMUX8NUlXK4DhqU45MjI5Pmf0T+/DA901BO4yPf8T7uRzpUcRrKN+gVJepspkdlIEOF+tzR5Q5fQbAaGJkmsgtIwltdOTRLYBwQNftJLsL2j5CoYDBsBsUHmgox50UTkICJ9FgSOAW1fwfIYFb3jrK1+CA6SIkmiNDQsedW3Q6Cra1HUzXCjLG5PfxiW5rAqYzoOv4kwZuf3CANsLBIwushfOjjGO5h1jzvx+cbKI4ktf1Z2tYGz6O51kUY2xHV7AWFgpGCqgdrPaNfExLzCoOPzN+K2WwmZksVsLp9XINd9oeRuoFRmwVj4dAowEBxleoAMzINmbmCHdpuV5uTuR6GctmXmtkhPCBYn6kyxn6XsHrVhlGwnnZlA0sGD+N6RZlFuII2ojZhsQsFq5Pmf0cFsbSWuEiWVXwWhOL9/se9ukqatQohjuo3J2uVAIRpRRpM/u6FWMorRXOL7Ai2Tyy0PBB+QWYpUhawkW3ELXC6ZH5BVkj2Wx9HOkrcqQjW0heWldf0AoLIhFFqjr1yGmVyQqIz4Bu4rmNOPeohFj6PGo4Dnd1soKRsA22wrY8CN874fv3LwPZ0uI/nAC8SZRtbbdh7MKT5kF40vwFM6V6SwkfA8MAAAAASUVORK5CYII='); }
-
-.tab .ti-1 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADGElEQVR4nO2YTW7aQBiGv7FDVqDQE4TcgNwAVLKoqoSwrKoAOQFwAuAEoSfgT1WXgaCqixDBDUJOEDhBqciqgKevjVHxH7apDYnKI43mxR7PvDP+ZjwDozfG3rDf/B+G7zvNGJOkG2JsKIZC1/F4aozLtvR6t+H5ZFIlziNcEApn51d9cslGhrvt+iPMRiHlCgrvL9IVSFse7hp5TnQDSTA9SCQzp1CuQHvu6d410O4Cznn5LJkpkQPu2/USY6wIqZC4SLtu3/UDMq/acLfTvISrHGSEFskPhoTEGSvbxTVDMkWeINJkUuREefzcGjBUEUKhstVExn1z8NpvkV0i7YIWwiWF3ICpYTUMZMMLOP0igdWIqI8RHzPOe9ALGKtzoho5AI1lUW8GUgEhEMe1MGSMJJ5FgSPoBYylEudXLSgNKG8Eo/uMLEIyMCseBqLxD5+GpIL7QyI6RkL7G0+6EUYxQiq9H98i89/TAf01PcT9E+QaGJIGOXaxuP+EVECBa6yzNVoB62mWE1UhR2IgEFvtzDoUU9Npn9BZm3oVYBjFtBguKF+xlVcuiuJp/OPnAaTv9L5/jc7n80dIBTlk9KuGrWGzXvoJwo0jU9jIsEAUoy0iYWKTykaGd8nesN9sZPjNTbq9YRt8MYy9Rg4Xw5AGOPYaYjBYt9pt2eG5Yd1+wIo2nrtE7hrPDWN0a9jxZCDX8YTnoshd47lh9XtfIqIkkhlPaCivb8gpnhv2m71hJSRmsyqp/0u4YIiKyvo9sB7PDTucdJbo69Pzz4bxV9S71TXV4bJmheZYpEd/2nFkWD3GPEMqmD2Eo0xe4jwM6YqDw8PauuOUYbACgRN9eYNhmW67McadI0iZPkYljtx3NG8Ph99EMm0YFIZkAHFaQZzmIJe00NuCvrde8tBpFjnnJVrC2Bcc8/NQGkwNq7E0gDxG2gUjzJ3o6txZYmpYZrF8zfsocYSf2wOhIB6IMauTuqVhGXWka2T9GfaaNkY2azayS9YaXiIbn728REmSYuQHgtA/CAYH64wucWT4NbE37Dd7w37zByV4/jyjJe4cAAAAAElFTkSuQmCC'); }
-.tab .ti-1 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADMElEQVR4nO2YXU7bQBSF73XcvIBEugLCO0FGSqoqUMmsAFhBwwoIKyCsALoCwgoKK6illqhqIpGWvBNW0CDRFxr79oxj08RxfpzGAdR80sgnjmd8xr53PDNML4y54bj5PwxvZldNh+mYhJvJxcSeZdVbOD0S0zRSD/f2KbGkNaGDL7WGRRGZyHA+t3pFQgYkGtAOLms/TiBHspFdKwo5x5CqYr1SbaxDRWIyw9lVwcHnqFJrlGgMUK9ERIcoLqgX+f6RKyhwY8HB53kZfvcms+M4si/MaRJJUxwwN1mkyej8qLjGNeGoBPn9yz4UkSJ+zgxmPnm1kDgalMgDDeezmY9EsgP5BPB5pXa9C9FHqGEVBrYjMOzDd8RSTjBb4kjLIfqEky54Imd4nWUaA4RVAW/sPaSLRrTFGqdsERN/FohkiTwSGu9+/nZ9DtlDqOF8LnNDj/HKd0k9YVhf603yQPI0iWgZRTFp0t2iXpo8zLdG+qFt1x9NI64r1esVqB4YpQcTsftw3/4J2YF5DxXL1AU6VECHTiFvk7pudndmGB1TbYtUZ4e364IO9fnrO+F+xbpeObG+XqnW0fP4yecMg6R9BemiIWSCo8ZIw2G9jBOEjeDgMpFhJJpJMwQJaJHHRIafkrnhuJnI8ItLurnhEcRieDO3tu+Ik4LsQ2OtpS9oZ4NmW6OYumE0WKK/84EB8AVmWzsQkUH7goPLVAxv5DLl7hlXGMz0/bLaMCAjM3XDne+9XSKSbQpBmWWhYvBG4zJ1w3EzN+yGBLVP/X2JscGEnNRkPzAHDjJ1w+Mk3TCC7QX5Z8PJRf1195iKBks0clgbSM+yKEhwtTOWYW8ZcwPpElbJ23JKQUYCy6nysOVU38PS9ZXg9X2GFVjitzBsLUGqC6zLWmMLMnZ63x7f4eOTguiBUfrAZt8Jkmof0oPPsXI+CPZ2msCsMloiH6YP2CwsQvUQatiLpTrkMspTcIvcMbpzxyfUsMIdvsS2/NCYHWrTJmEOWqkPNKzoPGm7DNPbNBP4AhvkhbAn6zPUsI8y3r5vG8hgk2JAI7L0Rb0+zKjPWIafE3PDcTM3HDd/AENb3zz8+Z0mAAAAAElFTkSuQmCC'); }
-
-.tab .ti-2 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAACUUlEQVR4nO2YTW7aQBiG3xnIMio3CDcIOUGDRBdV1dIuoyqlvQE9QcgJqt7AJKqyDARVXTSVuUHgBhwhVbLD9vQdByLH8vgnqm2Q/Egjf2N/Mo9nvhmJEdgyKuG8qYTzJpXw78n5oVDqhOEh8kCpGaQ87bw9HrEXS6Lwn6uzvgK+MSwCq/Pu0xdejQg2I/bPHy3XdW8YFocQH+JGOlb4enJucbp6DH2UUqecuikCsFRsXh4QYqg4SsiAVKqlFAY0ecGu/pFZp9s7YBRJvPB4eEOJFkNmiu/88j6jJ1xfndHxAf1Br7q9ATISLjuWhdHL+ECTRiZNThKrRW0z9KmEg6TJSaIS1phkTDncYd7z5fsMY5FSjh3Pa5QqrGXZueStdEgcwcMFI5/ChcPbVBJCyq/K8x7zCxe27cuGe3dnAeiymVH4CyksvmBUakkgIxux6LKwEcL2r4umWi73GMYidnfnzv19q1Th8IglcIuaPIbrTRj7FC88Hg6EECe8lYrydwmWg7tcTgHssSUxV0L0gzNSuDAyEi6hSjhImpwkShde1bDNW01Es6jt7LTbr48WIKULp9kl1rkg5QuHBKKo1WoH7TcfZwwRzi9cGESXheM4TURQr9cX63LQbIRwFiphjUkmTU4S/1NYL4p9NmaKIQ9SPiMEcxQvPs8VDv9Deb7w06OqWyZbbCPGj3jAFCv4zNINGfD0yZJSAwANNs2cwi1eI+H7zWzdYaAmPF25Yii7IInCGr0o9LQJ4CW7eTCn7ICyxpFdQ4ftohLOm0o4b/4BfIbNS84eT5kAAAAASUVORK5CYII='); }
-.tab .ti-2 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAACn0lEQVR4nO2YQW7TQBSG/2dHbFjQG7QHSKkrNQi1IMIJgCULBNygnAD3BIgbuCuWFHGARkKtEEFqquYAOQJIXVV2Hv9ECQqjGXsixSSV/EnTvMl7ev1qP7uJBbeMRrhuGuG6CRJ+tNfuKvCeq4s6EAxikaNvP65OuCulUvhg7/6hYvyBYe2ISHbWv3rL0ItwednvJAk0v2D434gjeVF2pEuFDzrbmaq+ZjjjKAJ6mGMMnPJlAo/QsahmWABFlCg0ZXQPBo7HeX+4y8hJqfB+p33BjglDU/mRjQ4Z/cP+Xlv5MuPo/OcwxYLYY8ceXi9vwhAiE1JThbmo588Ue3i9vAlDiExITRWN8BSnTEhNFWsh/PjB9vNirDsMy5HWl0jzjZUKT2U/cx9EjOhlgfEnhhPYw+vlTRhcMrBw1di3qSoE0bv5evbwenkTBpcMLFw13W6ycXNdZPxn8AylyG+IZpHiZKUjgQVZi4tuEdZCuPsw2SqKYpNhKfHd+DK/zpOVCttHrAyB/JIoejUeF1+5ncAeXi9vwuCSgYWrhu+l4Ad+riBWf5fgONzkeQ/AJlcpIrgUxeH8GWEPr5c3YXDJwCKkpgp7hNjD6+VNGEJkQmqqaISnOGVcNZMZLopTqG7BhcjoThw/7X0fjEBWLsz3UlTfJSa1ICsXtgWcSGv3vD8YMIJdzx5eL2/C4JKBha/GjEWe51tw0Gq1RrNxMKyF8CI0wlOcMiE1VSxN+KDTHqhihyHvRHLM515vYLEMYfsbCnt4vbwJw/yjKvOpij8yPqo64fYvhWoPU/hHmXyGBVBIwt+RKnSDW/bA5Vl/mDB0Uip86x4GGuzTVSc8Q86xm6dS2DC9KFIAT7iWjhmDSCQtO7IzgoTXiUa4bhrhuvkDOIcpS4FuCh8AAAAASUVORK5CYII='); }
-
-.tab .ti-3 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAC2klEQVR4nO2XTW7aQBiGZ3CoukgER6AHaHF33RUUsqgqAllWLQROkOQEcU4QuuyKP1VdYoKiLkIEN6hpL8ARqNhUBTN9xzWOjf+qgk3T+JE+fe/49/WMv7GHkntGZDhoIsNBExkOmv/P8ODzpxSb/UwzGhPRDAzKFgqNPxplX70ZEw9cDQ8GnaQ6nXYgMyRcZGFvr5rNHk2gbTgaHlx/FFVVHUAmEdtgIghCNvv6rQJtwdFwv9v6ij1PIbcHI99yhfIzKAs2w7dXrVNGyCXkHZReC7u779yGaV30168OWUQYwNzZ/mG5BmmAbVb6Vy0ZqYBYZYxhOnIapnW46bUzlDFuNkXsdHOH5SKyAUVY6HebX9CjIiTf+wND8xjKgFIq7edLF5Brc9trnzPGJGLGfE/GlFzh+DmUAUVYQA8zJB32AYe8gEgjzAyFeLzqNwW5wadKdTarQ2aIlRFMDtErJ9Aa6GGLR0uDYzaMp784KBxL/V67hoZxEZ0JLlzN5Usy9B+DaxVxrTpkEmGwvNdNtylhFM+xSeOvDBOgvWsLJuOMBJpmGpg3z/wKUi+sS8gKMcPIdxajxYN8aUjAxgxz9Js2iL0oPQtSn9c7kClipYuHrZgfdqOGl2hTHyMSzk6gaYAb2QrSsbDQq5QSaXXK4gRimKP3WoO4FCQycSssjEbFbTQCM7wERVTDgSeQZiYIThJxB6XvUaSnUK4EbpjjUZC/wStgLiwvQjHM8ShIW2F5EZrhJUZBArfC8iJ0w+sSGQ6aB2FYQUojsNd/3tw0K4ZHMCwiGzgZlpEKCM4YJzxBDg3r/zhtosMqxARFWNCmJesSyXMVu0lW/ztgzn+JxEEvK0hpxDaxvQ4cR8Paj81cHWJvAs3wwadc2BEyTj9IjoY5/FM7n05lHPASzTDx/JTDjzfa+ms+F9liIaIZGDQWU4SdHcVvnehr+F8jMhw0keGgiQwHzb0z/At6PsE8g2LuWAAAAABJRU5ErkJggg=='); }
-.tab .ti-3 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAADC0lEQVR4nO2YQU7bQBSG/xdTVKmV4Ah0n4ArhQpBq6YngO67CCconIDhBNBlV9ATEBZdN1JLVDWRMCQH4AggUamCONN/ksZ4sJ0gJQ4F+ZOsec+K5/2emffGE8EDIxOcNpngtMkEp83jE1xacueutL8AX7t008MRb1qck+pP7wwDSBRcKrmz15ftA00TE0Uq08+d9WrVO6cTIVbw8qLriva/aehZuhNHIOdanHe1uufRtUgQXDiF1gWa94dIs1ZvztOyiAheKc5vaHR2aIaQr5ymD0nTNCpm+V1d+nuAXqMbIMhtHjVOd2kGRAQvFwsVPrhK00bkjJnxPm6aRuF1MV/qiOxxRucQQQ5rjeYajYCo4MX8MTRcmtSIP1rjKc0wqtZobbMdmeVifouNQggrpsCr1VsvaQUILwt2otl04eL/DNFL7GCBbgAfqj6ZmlofVoKSMKXyut3eY6ASQlDsCe9VOWAf6Xbh4DDcDZZjCAsm23xAcdR3w50Y+DLnuRzWv/9qVujemTevCmudDig2UoF6sYp5BWCLVxfeszRajoEPaDZ9up2AdNcaaySgZ+gGiMj+k2fO5rCENIl1/dvf0VqXYSEXOSbbj0arCsL4CuMQbDBBmc37FL2KMEMS0tR1wD+IJpYcsvqUwy/L+ArjEtynV/q0ovAZ2Cj+fpttAPvbYqNgIRdcUup2yTLw9wrjFmwwoyZo7+uEhKSJ5MSaKifORlqC+yQlJBvevpVYgk8sUxu0EmF8hTQFG5IS8gY7sQbB+AppCzYkJmRMYg2C8RUmIbjPTUKazuMTaxCMrzBJwaPC+AqZ4BRhfIVHLXhlMe/p/mZwh7o5bsKCzSZzVG+5NAMigq0PeH4j8JjygtbE4EZ0zB3Hpcnw8uWo3iwjhPCy6JWl8BFp8Cl2nHB0zcgq/ONORySDtSzuibjlYIgVbD5soP0ql8YM7gW5gDiluA+kWMGG3lbbrtB8y2uCDN7KEwX3Mecvv+O7fifdv6qcnHhOzvGGnROHCv7fyASnTSY4bTLBafPgBP8FS/emPPihvicAAAAASUVORK5CYII='); }
-
-.tab .ti-4 .ic-off { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAEwUlEQVR4nO2WUVLbVhSGz7UgTwF7B3FWgLMC5BYeOp1g89jpBMwKcFcQsoKaFWDIdPpom0ynD9BaWQH2CiA7MDhPGPn2u7JUZFmyBdgPTPLNHM655urq17nnXEnJM+O74EXz7Qpu//VHQbtuVkTntMoU+EmUHnb421OWdV38+Vfip/Mkwf+eHpe0KFuLlBnmZTpXSqSpRDs/bO22GD8K1ng4Z58+2krr94S2PA5HK/Vh8+07Rx7IgwS3242c2+83CG2ZD461srJdLG73iFORWrCpUdd1jdi8hNFyLRnVJONOZnnZKf70y5WEaP/9Z344GNhk1JahLouSLD/fo3XHWlraS1vjCpuJXwINwhw2AqFadG1pdbWWNkNmh+5ubqpKVJU7Z/kpoGdZVjGN6JmC/cy2CXNYQJettNMKjWKy7g4GTcI1LCCV6KmCTUao2QvCvAQodbzx9l1F5sD5p491SmKXcIQpj9XV4rREKCyR89OTNs6WgDmKDZgQTSNubO0U8bEoLBa/btuEAV0WKuDnDonp4NYwDxq0mHTkJQpmESPWFgMNZq2u5Kdt1VPwavp20EFNlqEhMcsKm4BtKrNNDUIPrfWHzdLugSyQs9bxgVLqPeEIpbYpvybRGEmCa6jcJ0TtYrMb4DX4Tf8KRVmGguBDBFeJxogXfHpyicuLYUqjMe8IV+HhOhul3TfEsYzE3LRZq8Cwznbv4SdgvSauhBmumPcaP4bCxvDP3QtCDybs/bi1U5cYuIHGeUxrlGgDI4RlJ/nn9KSiRY4IPSzLehM9lycujC5uLS+/jr5uA+YtOJqsuDUnLqR+y2xxg9AjaXFDqFFazCvjE+HhmrjSrAZmnsaNiGm8CTEhER4ImZizSMKC4x5uQsyzE/yQklgEYcGSqiQiDZLUdP68I8IOX257s85p72jr949IRl5nMr9Fm8ngvfEGg0tCj1RNF+1UJsQea2TCLJyXET0W344uHuA/XIMwhxm67FwBP8ajjjUDYq5E5BXGjPgXB3OauBL2PyxWI3sdS6kuQ3G1XlPDYUGLVBmGaSG4jB8jsuYX5uQlAveYhDqusXX7hIYeW/46uuX+FjsS+spKSezHv7/eJWEOQ5k6JFFVojGSBJcR3CD0iOtWg3+TutxnZRYtxFaiYg3R00koMQQ3icaIFWw4Oz1x+Oc6oSE2ywF+jVYJk4S3qPFaUo37zXZBmMNEi3ze3NqxJQY0xeOLaBOOmPGBE2CukxBJIsOct44vyGiB0IOHmzgdAhSWSCTLhjqNsIefGzTaEa4iPnpKdg0KS8SvUUfGG2suov21fyesyD1dSs9OKj2Dwqbinct3rsPMLMMRlIf14sV23AslDV7N3t42wmVAaq+tJcuOnrtRZgo2xIqmEenqWubly8NpGQljsjr8+nWfU6fKMIeNSCnWkEqwwRPtunUZLw9DD3Mkk2nyZvoczbqXTdddl+GwzNCWsNARXa6rpBFrSC3YYDJ01+83uWid4ZPRNNjSyko57Q4ZuPfD8Y4urQ/UI4VrhFK/B0lH1zS45+Px3ohmm7U2/hU2jS+IbOKduDdYWp4kOIyp8bvhMMeCOc0HDz+J4kNIU+NLmUwvbY3OgvWfF98FL5pnJ/g/NXmNS7bV5XYAAAAASUVORK5CYII='); }
-.tab .ti-4 .ic-on  { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAYAAAAehFoBAAAEyklEQVR4nO2YYU7jVhDHZ+yQL4tEbtDwHbRZCdoKWmFOsHCChhMsPUHDCQongJ6AcIIYtURtg4RXyXeyN0ik8IXYef2PHcPLi+2YkFRCuz/pkbGVN++feTPzjJneGN8EL5uvV/DOdqViU7AWWFSiQFVwi8hmzx5RLyC732x5Hu68mlcJ3vlh8yOPyFFEB6RUmbJg7mKxurLIbf7TvsKduYCPl/PT1oaI/A3DoTnAoi7GyV+3HZdeCOblx3EqpeHAv5xXqAkWd1dWC4eu6/VwmQvMyYfkKFFwOb313GfGVmPxom277t9elzScHyvlxyBwsJCjFFKH1BpuP8PkERWO8uY4/MwmSgFGZFUJl2O4j8VPi6uF07wRkh16HPjHmIvxLJyJe4rt/TyiZwqWyLIKGrpYRPTzyruCk1eoiUR9GPh1peg9LkPyis4UHEbkIbgjLQ2Y+Y+bVrtKC2B3e/NCKfULzAikR/FdYT8rEJmCd7c2Ggq6acwixcaYoiHIvbnt7MNMhDESkbwdETVghkga3LQ6FZgLZ3d7w1NaelhE+2ktL1XwZHS5X1y1y1lb9Rokpx/9wIsLEaJSo8wYU/z8/eZBMFKXMGNOmredGi2Rna2NGuEwwgixLT788992HeYEiYJ3tjdOSdEnmGC50Y0JC3wQdOMoQ9lZs9U5hjVBiuDNexp3hqxCQ8GcK6Wq8OLB+QfcSiQU8+A3EIQK/F3A3xFuT7GztVmH4I8wCQt3m632OqwJGGMC6buk/DuYEcxHmHhBCWAbFT5CrIxCMQsY6TW1roBAVRGoc5gRXPhg9uWpiabzYqGwbh63MYsXPBmsJJ9TE82CS3MuQHCNwkLhq+Zt+wB2Ktp2ZxYwfCp8hCQV3pQYTKhRKCICzqe+s0ywvsJHzNSPmxKDCTV6S4JfkhLLQBecKyXMAkkruvB7zOdoVR769NGsPh22tkFwTqzKlqJfzWISohPPv4cZkqvozEpNa2toQfdoQWUC8mjIpA5N5zHy45T2PJ32XAKfVfg8hxmRp60J2JYuEX2HAefJB4dW9U/gu6f4gwcZ6zMuYY7eQ0AFh8sxLjWSu4rh8wvSsUwGyYK1o1mit7Jqr5tbLls8fPBdpT1l5UGim/TwH/obBPfxLmDhM5yex7AmSBRsFh44wa+tkYEsgry80KIyA75CvldNsQJ2tUZad0oqOCFRsAAHLhHtYeBLyVGOkRwdRf+npQjnKwv//6XluBTb0A/unqJLdI0AOZRAquBIBDVgRsx4wImReaSRJlIHKXiHFKzADEnqDjGpggU9ygKKKvVJa16envieSY2uwBipSI6ahbUo0ZHv4HddbFpB6jBGJlFfDlzk5xrFID2KNt7YJBwoeZCcfQz8Sz0N4LRPbDtm3zWZKVhIEi2FiCI5xYuUs6yI6EhU8SLlE+YeY24Jt8bkEyvkEiyIaCb/Qk8PAYv3FOHlnsX1Fcu6NqMu0RyORntqpA6wmDMpFPORBooK1TxiBfjIzzhCdZh7GIvgGjt0kHeHhBcJjpHWhZZXo/mFX6N11dJaVxZzCY4JT0SlHArfSkbPHhl8wWp1m9lNOsHy8irBOpLjlvJLyOUSjvUKbsnx6iF3eyMu9PLm6CwWJvj/4pvgZfPmBP8HxO6WS+eXNJ8AAAAASUVORK5CYII='); }
-
-/* ═══ 暗色模式三轨适配（PNG 暖米白翻转 + 选中贴纸高级暗调质感）═══
-   ① @media dark：跟随系统深色
-   ② .tabs.sk-tb-dark：手动深色（压过 @media）
-   ③ .tabs.sk-tb-light：手动浅色（压掉 @media，保持原图） */
-@media (prefers-color-scheme: dark) {
-  .tabs .tab .ic-off {
-    filter: invert(.76) sepia(.16) saturate(.45) brightness(.96);
-  }
-  .tabs .tab .ic-on {
-    filter: invert(.9) sepia(.18) saturate(.55) brightness(1.06);
-  }
-  .tabs .tab-pill-card {
-    background: var(--sk-warm-4);
-    border-color: var(--sk-x-line-ink-30);
-    box-shadow: inset 0 1px 0 var(--sk-x-line-ink-30);
-  }
-  .tabs .tab-ink-stroke {
-    box-shadow: 0 0 6px var(--sk-brand-red);
-  }
-}
-
-.tabs.sk-tb-dark .tab .ic-off {
-  filter: invert(.76) sepia(.16) saturate(.45) brightness(.96);
-}
-
-.tabs.sk-tb-dark .tab .ic-on {
-  filter: invert(.9) sepia(.18) saturate(.55) brightness(1.06);
-}
-
-.tabs.sk-tb-dark .tab-pill-card {
-  background: var(--sk-warm-4);
-  border-color: var(--sk-x-line-ink-30);
-  box-shadow: inset 0 1px 0 var(--sk-x-line-ink-30);
-}
-
-.tabs.sk-tb-dark .tab-ink-stroke {
-  box-shadow: 0 0 6px var(--sk-brand-red);
-}
-
-.tabs.sk-tb-light .tab .ic-off,
-.tabs.sk-tb-light .tab .ic-on {
-  filter: none;
-}
-
-.tabs.sk-tb-light .tab-pill-card,
-.tabs.sk-tb-light .tab-ink-stroke {
-  box-shadow: none;
 }

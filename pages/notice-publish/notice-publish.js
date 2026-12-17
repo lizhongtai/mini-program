@@ -1,6 +1,8 @@
+const { getRole } = require('../../utils/role')
 const { notice, file } = require('../../utils/api')
 const haptic = require('../../utils/haptic')
 const aiIntent = require('../../utils/ai-intent')
+const tabNav = require('../../utils/tab-nav')
 const sk = require('../../utils/sk')
 const theme = require('../../utils/theme')
 const rich = require('../../utils/rich')
@@ -83,6 +85,7 @@ function statOf(text) {
 
 Page({
   data: {
+    denied: false,
     templates: TPL_LIST.map((x) => ({ k: x.k, label: x.label })),
     activeTpl: '',
     title: '',
@@ -124,6 +127,10 @@ Page({
 
   onLoad() {
     this._ctx = null
+    if ((getRole() || 'student') !== 'teacher') {
+      this.setData({ loading: false, denied: true })
+      return
+    }
     this._picking = false
     this._dirty = false
     this._focused = false
@@ -163,6 +170,7 @@ Page({
   },
 
   onShow() {
+    if (this.data.denied) return
     // 对话里已经拟好的文案直接落进表单；「发给谁」是人该拍板的那一步，不替用户勾
     aiIntent.greet('/pages/notice-publish/notice-publish', (it) => this.fillFromAi(it))
   },
@@ -176,7 +184,7 @@ Page({
   },
 
   onPullDownRefresh() {
-    if (this.data.edOn) { wx.stopPullDownRefresh(); return }
+    if (this.data.denied || this.data.edOn) { wx.stopPullDownRefresh(); return }
     this.load().finally(() => wx.stopPullDownRefresh())
   },
 
@@ -668,5 +676,9 @@ Page({
       this.setData({ submitting: false })
       wx.showToast({ title: (e && e.message) || '发布失败', icon: 'none' })
     })
+  },
+
+  goHome() {
+    tabNav.go('/pages/home/home')
   }
 })

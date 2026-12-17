@@ -1,0 +1,1049 @@
+@import "tokens.wxss";
+
+/* ═══════════════════════════════════════════════════════════════════
+   Apple iOS 26 Liquid Glass 液态玻璃悬浮坞（1:1 光学折射质感）
+   ═══════════════════════════════════════════════════════════════════ */
+.tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  padding: 0 14px calc(6px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.dock-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 58px;
+  border-radius: 29px;
+  background: var(--lg-shell-bg);
+  border: 1px solid var(--lg-shell-border);
+  box-shadow: var(--lg-shell-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+  pointer-events: auto;
+  box-sizing: border-box;
+  overflow: visible;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+.dock-glass-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dock-glass-sheen {
+  position: absolute;
+  inset: 0;
+  background: var(--lg-sheen);
+}
+
+.dock-glass-rim {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 1.5px;
+  background: var(--lg-rim-top);
+  opacity: .92;
+}
+
+/* ═══ 液态水滴透镜滑块（方向性表面张力形变 + 顶部高光 + 底部焦散光晕）═══ */
+.dock-slider {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 20%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
+  transition: transform .42s cubic-bezier(.22, 1.22, .34, 1);
+  will-change: transform;
+}
+
+.dock-slider.no-anim {
+  transition: none !important;
+}
+
+.dock-slider-pill {
+  position: relative;
+  width: 86%;
+  height: 100%;
+  border-radius: 24px;
+  background: var(--lg-pill-bg);
+  border: 1px solid var(--lg-pill-border);
+  box-shadow: var(--lg-pill-shadow);
+  box-sizing: border-box;
+  overflow: hidden;
+  transform-origin: center center;
+}
+
+.dock-pill-glint {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 1px;
+  height: 42%;
+  border-radius: 999px;
+  background: var(--lg-pill-glint);
+  pointer-events: none;
+}
+
+.dock-pill-caustic {
+  position: absolute;
+  inset: 0;
+  background: var(--lg-pill-caustic);
+  pointer-events: none;
+}
+
+.dock-slider-pill.is-liquid-r {
+  animation: liquidGlideR .56s cubic-bezier(.22, 1.24, .36, 1);
+}
+.dock-slider-pill.is-liquid-l {
+  animation: liquidGlideL .56s cubic-bezier(.22, 1.24, .36, 1);
+}
+
+@keyframes liquidGlideR {
+  0%   { transform: scaleX(.92) scaleY(1.04) skewX(0deg); }
+  28%  { transform: scaleX(1.24) scaleY(.86) skewX(-6deg); }
+  62%  { transform: scaleX(.94) scaleY(1.06) skewX(2.5deg); }
+  84%  { transform: scaleX(1.03) scaleY(.98) skewX(-.8deg); }
+  100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
+}
+
+@keyframes liquidGlideL {
+  0%   { transform: scaleX(.92) scaleY(1.04) skewX(0deg); }
+  28%  { transform: scaleX(1.24) scaleY(.86) skewX(6deg); }
+  62%  { transform: scaleX(.94) scaleY(1.06) skewX(-2.5deg); }
+  84%  { transform: scaleX(1.03) scaleY(.98) skewX(.8deg); }
+  100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
+}
+
+/* ═══ Tab 项与文字 ═══ */
+.dock-tab {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--lg-icon-off);
+  font-family: var(--sk-sans);
+  box-sizing: border-box;
+  transition: color .24s ease;
+}
+
+.dock-tab--h { opacity: .74; }
+.dock-tab.on { color: var(--lg-icon-on); }
+
+.dock-ti {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.dock-tl {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .3px;
+  transition: transform .28s cubic-bezier(.22, 1.32, .36, 1), color .22s ease, opacity .22s ease;
+  opacity: .88;
+}
+
+.dock-tab.on .dock-tl {
+  font-weight: 700;
+  opacity: 1;
+  transform: translateY(-0.5px);
+}
+
+.dock-badge {
+  position: absolute;
+  right: -7px;
+  top: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--sk-on-red);
+  border: 1.5px solid var(--lg-badge-ring);
+  font-size: 9.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  line-height: 1;
+  z-index: 8;
+  box-shadow: 0 2px 6px rgba(217, 88, 62, .32);
+}
+
+.dock-badge--dim { transform: scale(.88); opacity: .88; }
+
+.dk-ic {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ① 今日 · 弯月变满日（昼夜天体变形 Eclipse Morph）
+   未选中：一弯安静的新月 + 两颗夜星
+   选中后：遮影圆盘滑离（日食退影），弯月蜕变为满圆烈日 + 8 道光芒绽放
+   ═══════════════════════════════════════════════════════════════════ */
+.dk-ec-rays {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg stroke='%23d9583e' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M13 1.8v2.6M13 21.6v2.6M1.8 13h2.6M21.6 13h2.6M5.1 5.1l1.8 1.8M19.1 19.1l1.8 1.8M20.9 5.1l-1.8 1.8M6.9 19.1l-1.8 1.8'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0;
+  transform: rotate(-45deg) scale(.42);
+  transition: transform .42s cubic-bezier(.22, 1.32, .36, 1), opacity .28s ease;
+}
+
+/* 圆形裁切罩：内部放满月盘 + 偏移遮影盘，未选中时精准咬出弯月 */
+.dk-ec-disc-clip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 50%;
+  overflow: hidden;
+  transition: width .34s cubic-bezier(.22, 1.24, .36, 1),
+              height .34s cubic-bezier(.22, 1.24, .36, 1),
+              margin .34s cubic-bezier(.22, 1.24, .36, 1);
+}
+
+.dk-ec-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  transition: background .3s ease;
+}
+
+/* 咬出弯月的遮影圆：未选中时覆盖右上，选中后彻底滑出圆盘外 */
+.dk-ec-shadow {
+  position: absolute;
+  left: 4.5px;
+  top: -2.5px;
+  width: 12.5px;
+  height: 12.5px;
+  border-radius: 50%;
+  background: var(--lg-icon-paper);
+  transform: translate(0, 0);
+  transition: transform .42s cubic-bezier(.22, 1.24, .36, 1);
+}
+
+/* 夜星：仅未选中月夜可见 */
+.dk-ec-star {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .72;
+  transition: opacity .24s ease, transform .34s ease;
+}
+.dk-ec-star.s1 { right: 3px; top: 4px; width: 2.8px; height: 2.8px; }
+.dk-ec-star.s2 { right: 6px; top: 9px; width: 1.8px; height: 1.8px; opacity: .5; }
+
+.dock-tab.on .dk-ec-rays {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+.dock-tab.on .dk-ec-disc-clip {
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  margin-top: -5.5px;
+}
+.dock-tab.on .dk-ec-core {
+  background: var(--lg-icon-fill);
+  box-shadow: inset 0 0 0 1.6px var(--lg-icon-on);
+}
+.dock-tab.on .dk-ec-shadow {
+  transform: translate(11px, -11px);
+}
+.dock-tab.on .dk-ec-star {
+  opacity: 0;
+  transform: translate(4px, -4px) scale(0);
+}
+
+.dock-tab.anim .dk-ec-shadow {
+  animation: eclipseReveal .58s cubic-bezier(.22, 1.18, .36, 1);
+}
+.dock-tab.anim .dk-ec-rays {
+  animation: sunBloom .68s cubic-bezier(.22, 1.32, .36, 1);
+}
+
+@keyframes eclipseReveal {
+  0%   { transform: translate(0, 0); }
+  100% { transform: translate(11px, -11px); }
+}
+@keyframes sunBloom {
+  0%   { opacity: 0; transform: rotate(-75deg) scale(.35); }
+  60%  { opacity: 1; transform: rotate(12deg) scale(1.06); }
+  100% { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ② 课表 · 手撕台历整页飞走 ➔ 朱红顶栏 + 2×2 课表色块多米诺弹出（Tear-Off Calendar）
+   未选中：严格居中的双环台历 + 右下微微卷起的待撕页角
+   选中后：整张旧日历页从框内撕下斜向右上方飞出消失（不裁切！），
+          顶栏点亮朱红，底页 4 枚课程块呈多米诺波浪依次弹入
+   ═══════════════════════════════════════════════════════════════════ */
+/* 顶部双装订环（左右严格对称各 6.5px） */
+.dk-tc-ring {
+  position: absolute;
+  top: 2px;
+  width: 2.2px;
+  height: 4.5px;
+  border-radius: 1.5px;
+  background: currentColor;
+  will-change: transform;
+  z-index: 5;
+}
+.dk-tc-ring.rl { left: 6.5px; }
+.dk-tc-ring.rr { right: 6.5px; }
+
+/* 台历主框（严格居中：left 3px + width 18px，左右各留 3px） */
+.dk-tc-body {
+  position: absolute;
+  left: 3px;
+  top: 4.5px;
+  width: 18px;
+  height: 17px;
+  border-radius: 4px;
+  border: 1.8px solid currentColor;
+  background: var(--lg-icon-paper);
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: background .28s ease;
+  z-index: 2;
+}
+
+/* 顶部月栏 */
+.dk-tc-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4.2px;
+  border-bottom: 1.4px solid currentColor;
+  background: transparent;
+  box-sizing: border-box;
+  transition: background .28s ease, border-color .28s ease;
+  z-index: 3;
+}
+
+/* 2×2 课程色块矩阵 */
+.dk-tc-grid {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 5.5px;
+  bottom: 1.8px;
+  z-index: 2;
+}
+
+.dk-tc-tile {
+  position: absolute;
+  width: 4.5px;
+  height: 2.6px;
+  border-radius: 1px;
+  opacity: 0;
+  transform: scale(.3);
+  will-change: transform, opacity;
+  transition: transform .3s cubic-bezier(.22, 1.38, .36, 1), opacity .22s ease;
+}
+.dk-tc-tile.t1 { left: 0;  top: 0;    background: var(--lg-icon-on); }
+.dk-tc-tile.t2 { right: 0; top: 0;    background: currentColor; }
+.dk-tc-tile.t3 { left: 0;  bottom: 0; background: currentColor; }
+.dk-tc-tile.t4 { right: 0; bottom: 0; background: var(--lg-icon-on); }
+
+/* 独立于主框之外的待撕旧页（不被 overflow:hidden 裁切，清晰描边+撕裂虚线+纸面字痕，飞出时一目了然！） */
+.dk-tc-sheet {
+  position: absolute;
+  left: 4.4px;
+  top: 9px;
+  width: 15.2px;
+  height: 11px;
+  border-radius: 1px 1px 2.8px 2.8px;
+  background: var(--lg-icon-paper);
+  border: 1.4px solid currentColor;
+  border-top: 1.4px dashed currentColor;
+  box-shadow: 0 1.5px 3px rgba(20, 18, 15, .14);
+  box-sizing: border-box;
+  transform-origin: left top;
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  opacity: 1;
+  will-change: transform, opacity;
+  transition: transform .48s cubic-bezier(.22, 1.12, .36, 1), opacity .32s ease;
+  z-index: 8;
+}
+.dk-tc-sheet::before {
+  content: '';
+  position: absolute;
+  left: 2.5px;
+  top: 2.5px;
+  width: 6.4px;
+  height: 1.6px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: .68;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0), 0 3px 0 currentColor;
+}
+
+/* 右下角微卷折角，暗示这是一张可以撕下的台历页 */
+.dk-tc-peel {
+  position: absolute;
+  right: 0.4px;
+  bottom: 0.4px;
+  width: 4.5px;
+  height: 4.5px;
+  border-top: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
+  border-radius: 1.5px 0 0 0;
+  opacity: .78;
+  box-sizing: border-box;
+}
+
+/* 选中态 */
+.dock-tab.on .dk-tc-body {
+  background: var(--lg-icon-fill);
+}
+.dock-tab.on .dk-tc-head {
+  background: var(--lg-icon-on);
+  border-bottom-color: var(--lg-icon-on);
+}
+.dock-tab.on .dk-tc-sheet {
+  opacity: 0;
+  transform: translate3d(20px, -25px, 0) rotate(44deg) scale(.55);
+}
+.dock-tab.on .dk-tc-tile.t1 { opacity: 1;   transform: scale(1); }
+.dock-tab.on .dk-tc-tile.t2 { opacity: .72; transform: scale(1); }
+.dock-tab.on .dk-tc-tile.t3 { opacity: .72; transform: scale(1); }
+.dock-tab.on .dk-tc-tile.t4 { opacity: .68; transform: scale(1); }
+
+/* 点击瞬间：整页撕离斜飞 + 双环回弹 + 4 块课程多米诺波浪弹出 */
+.dock-tab.anim .dk-tc-sheet {
+  transition: none;
+  border-color: var(--lg-icon-on);
+  color: var(--lg-icon-on);
+  box-shadow: 0 4px 8px rgba(20, 18, 15, .24);
+  animation: calTearFly .82s cubic-bezier(.22, .88, .3, 1) both;
+}
+.dock-tab.anim .dk-tc-ring {
+  animation: calRingPop .52s cubic-bezier(.22, 1.42, .36, 1) both;
+}
+.dock-tab.anim .dk-tc-tile.t1 {
+  transition: none;
+  animation: calTilePop1 .56s cubic-bezier(.22, 1.42, .36, 1) both;
+}
+.dock-tab.anim .dk-tc-tile.t2 {
+  transition: none;
+  animation: calTilePop2 .62s cubic-bezier(.22, 1.42, .36, 1) both;
+}
+.dock-tab.anim .dk-tc-tile.t3 {
+  transition: none;
+  animation: calTilePop3 .68s cubic-bezier(.22, 1.42, .36, 1) both;
+}
+.dock-tab.anim .dk-tc-tile.t4 {
+  transition: none;
+  animation: calTilePop4 .74s cubic-bezier(.22, 1.42, .36, 1) both;
+}
+
+@keyframes calTearFly {
+  0%   { opacity: 1;   transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  16%  { opacity: 1;   transform: translate3d(1.5px, -2.5px, 0) rotate(-10deg) scale(1.08); }
+  44%  { opacity: 1;   transform: translate3d(9px, -12px, 0) rotate(18deg) scale(1.05); }
+  76%  { opacity: .88; transform: translate3d(17px, -21px, 0) rotate(36deg) scale(.84); }
+  100% { opacity: 0;   transform: translate3d(23px, -28px, 0) rotate(48deg) scale(.52); }
+}
+@keyframes calRingPop {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  36%      { transform: translate3d(0, -1.8px, 0); }
+  70%      { transform: translate3d(0, 0.4px, 0); }
+}
+@keyframes calTilePop1 {
+  0%, 24% { opacity: 0; transform: scale(.2); }
+  74%     { opacity: 1; transform: scale(1.18); }
+  100%    { opacity: 1; transform: scale(1); }
+}
+@keyframes calTilePop2 {
+  0%, 36% { opacity: 0;   transform: scale(.2); }
+  78%     { opacity: .82; transform: scale(1.16); }
+  100%    { opacity: .72; transform: scale(1); }
+}
+@keyframes calTilePop3 {
+  0%, 46% { opacity: 0;   transform: scale(.2); }
+  82%     { opacity: .82; transform: scale(1.16); }
+  100%    { opacity: .72; transform: scale(1); }
+}
+@keyframes calTilePop4 {
+  0%, 56% { opacity: 0;   transform: scale(.2); }
+  86%     { opacity: .78; transform: scale(1.16); }
+  100%    { opacity: .68; transform: scale(1); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ③ 作业 · 空白作业纸 + 铅笔实地书写两行 ➔ 收笔弹出朱红「✓」徽章（Live Write → Checked）
+   未选中：居中清晰的作业纸 + 右下角静置铅笔（一眼识别为「作业 / 书写」）
+   选中后：铅笔真的飞到纸面上来回扫纸写下两行作业，随后收笔淡出，
+          右下角弹起一枚朱红实心「✓」批改完成圆章
+   ═══════════════════════════════════════════════════════════════════ */
+.dk-wr-page {
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  width: 15px;
+  height: 18px;
+  border-radius: 3.5px;
+  border: 1.8px solid currentColor;
+  background: var(--lg-icon-paper);
+  box-sizing: border-box;
+  transition: background .28s ease;
+  z-index: 2;
+}
+
+.dk-wr-line {
+  position: absolute;
+  left: 2.4px;
+  height: 1.9px;
+  border-radius: 1.2px;
+  background: currentColor;
+  transform-origin: left center;
+  will-change: transform, opacity;
+}
+.dk-wr-line.l1 {
+  top: 4px;
+  width: 6.8px;
+  opacity: .24;
+  transform: scaleX(.38);
+  transition: transform .3s ease, opacity .25s ease;
+}
+.dk-wr-line.l2 {
+  top: 8.2px;
+  width: 5.2px;
+  opacity: 0;
+  transform: scaleX(0);
+  transition: transform .3s ease .08s, opacity .25s ease .08s;
+}
+
+/* 极简高清 SVG 铅笔（未选中静置右下角，选中瞬间飞上纸面实时写字） */
+.dk-wr-pencil {
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  width: 12px;
+  height: 12px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M9.8 1.6l2.6 2.6-6.8 6.8-3.2.6.6-3.2 6.8-6.8z' fill='%23fbf6ea' stroke='%236d6355' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8.1 3.3l2.6 2.6' stroke='%236d6355' stroke-width='1.35'/%3E%3C/svg%3E");
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  will-change: transform, opacity;
+  transition: transform .34s cubic-bezier(.22, 1.2, .36, 1), opacity .24s ease;
+  z-index: 4;
+}
+
+/* 朱红实心「✓」完成圆章（写完后在右下角弹起替代铅笔） */
+.dk-wr-badge {
+  position: absolute;
+  right: 1px;
+  bottom: 1.5px;
+  width: 10.5px;
+  height: 10.5px;
+  border-radius: 50%;
+  background: var(--lg-icon-on);
+  border: 1.5px solid var(--lg-icon-paper);
+  box-sizing: border-box;
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(.2);
+  will-change: transform, opacity;
+  transition: transform .34s cubic-bezier(.22, 1.42, .36, 1) .14s, opacity .22s ease .14s;
+  z-index: 5;
+}
+.dk-wr-badge::after {
+  content: '';
+  position: absolute;
+  left: 1.7px;
+  top: 2px;
+  width: 4px;
+  height: 2.1px;
+  border-left: 1.5px solid #ffffff;
+  border-bottom: 1.5px solid #ffffff;
+  transform: rotate(-45deg);
+}
+
+.dock-tab.on .dk-wr-page {
+  background: var(--lg-icon-fill);
+}
+.dock-tab.on .dk-wr-line.l1 {
+  opacity: .92;
+  transform: scaleX(1);
+}
+.dock-tab.on .dk-wr-line.l2 {
+  opacity: .66;
+  transform: scaleX(1);
+}
+.dock-tab.on .dk-wr-pencil {
+  opacity: 0;
+  transform: translate3d(3px, -8px, 0) rotate(12deg);
+}
+.dock-tab.on .dk-wr-badge {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* 点击瞬间：铅笔实时扫纸写两行 → 抬笔收起 → 朱红对勾弹起 */
+.dock-tab.anim .dk-wr-pencil {
+  transition: none;
+  animation: pencilWriteFlow .72s cubic-bezier(.32, 0, .24, 1) both;
+}
+.dock-tab.anim .dk-wr-line.l1 {
+  transition: none;
+  animation: writeLine1 .72s ease-out both;
+}
+.dock-tab.anim .dk-wr-line.l2 {
+  transition: none;
+  animation: writeLine2 .72s ease-out both;
+}
+.dock-tab.anim .dk-wr-badge {
+  transition: none;
+  animation: writeCheckPop .76s cubic-bezier(.22, 1.42, .36, 1) both;
+}
+
+@keyframes pencilWriteFlow {
+  0%   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  14%  { opacity: 1; transform: translate3d(-10.5px, -8.5px, 0) rotate(-6deg); }
+  34%  { opacity: 1; transform: translate3d(-3.8px, -8.5px, 0) rotate(4deg); }
+  45%  { opacity: 1; transform: translate3d(-10.5px, -4.5px, 0) rotate(-6deg); }
+  66%  { opacity: 1; transform: translate3d(-5px, -4.5px, 0) rotate(4deg); }
+  84%  { opacity: .55; transform: translate3d(1px, -9px, 0) rotate(12deg); }
+  100% { opacity: 0; transform: translate3d(3px, -11px, 0) rotate(14deg); }
+}
+@keyframes writeLine1 {
+  0%, 14%  { opacity: .24; transform: scaleX(.2); }
+  36%      { opacity: .92; transform: scaleX(1); }
+  100%     { opacity: .92; transform: scaleX(1); }
+}
+@keyframes writeLine2 {
+  0%, 45%  { opacity: 0; transform: scaleX(0); }
+  68%      { opacity: .66; transform: scaleX(1); }
+  100%     { opacity: .66; transform: scaleX(1); }
+}
+@keyframes writeCheckPop {
+  0%, 62% { opacity: 0; transform: translate3d(0, 0, 0) scale(.2); }
+  84%     { opacity: 1; transform: translate3d(0, 0, 0) scale(1.2); }
+  100%    { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ④ 通知 · 信封 3D 启封弹信笺（保留广受好评的形态变形）
+   ═══════════════════════════════════════════════════════════════════ */
+.dk-letter {
+  perspective: 90px;
+}
+
+.dk-lt-back {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3.5px;
+  height: 13.5px;
+  border-radius: 3.5px;
+  border: 1.8px solid currentColor;
+  background: transparent;
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+.dk-lt-slot {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 1px;
+  bottom: 5.5px;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.dk-lt-sheet {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  height: 12.5px;
+  border-radius: 2.5px 2.5px 1px 1px;
+  background: var(--lg-icon-paper);
+  border: 1.5px solid currentColor;
+  box-sizing: border-box;
+  transform: translateY(7px);
+  transition: transform .34s cubic-bezier(.22, 1.24, .36, 1), background .24s ease;
+}
+
+.dk-lt-row {
+  position: absolute;
+  left: 2.5px;
+  height: 1.6px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.dk-lt-row.r1 { top: 3px; width: 7px; }
+.dk-lt-row.r2 { top: 6.2px; width: 5px; opacity: .58; }
+
+.dk-lt-front {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3.5px;
+  height: 9px;
+  border-radius: 0 0 3.5px 3.5px;
+  border-left: 1.8px solid currentColor;
+  border-right: 1.8px solid currentColor;
+  border-bottom: 1.8px solid currentColor;
+  background: var(--lg-icon-paper);
+  box-sizing: border-box;
+  z-index: 3;
+}
+
+.dk-lt-flap {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 9.2px;
+  height: 7.5px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%236d6355' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% 100%;
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  transition: transform .34s cubic-bezier(.22, 1.2, .36, 1);
+  z-index: 4;
+}
+
+.dk-lt-seal {
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--lg-icon-on);
+  opacity: 0;
+  z-index: 5;
+}
+
+.dock-tab.on .dk-lt-sheet {
+  background: var(--lg-icon-fill);
+  transform: translateY(-2.5px);
+}
+.dock-tab.on .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23d9583e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  transform: rotateX(165deg);
+}
+
+.dock-tab.anim .dk-lt-flap { animation: letterFlapOpen .72s cubic-bezier(.22, 1.18, .36, 1); }
+.dock-tab.anim .dk-lt-sheet { animation: letterSlideUp .72s cubic-bezier(.22, 1.28, .36, 1); }
+.dock-tab.anim .dk-lt-seal { animation: letterSealPop .52s ease-out; }
+
+@keyframes letterFlapOpen {
+  0%   { transform: rotateX(0deg); }
+  38%  { transform: rotateX(176deg); }
+  100% { transform: rotateX(165deg); }
+}
+@keyframes letterSlideUp {
+  0%, 24% { transform: translateY(8px); }
+  66%     { transform: translateY(-5.5px); }
+  100%    { transform: translateY(-2.5px); }
+}
+@keyframes letterSealPop {
+  0%   { opacity: 1; transform: translateY(0); }
+  55%  { opacity: .8; transform: translateY(-4px); }
+  100% { opacity: 0; transform: translateY(-7px); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ⑤ 我 · 圆形极简人像 ➔ 展开变形为个人档案工牌（Avatar Circle → Lanyard ID Card）
+   未选中：经典清晰的圆形人像（一眼识别为「我 / 个人中心」）
+   选中后：圆形外框横向拉伸变形为圆角档案工牌，顶部挂绳扣环弹起，
+          人像丝滑左移缩小成证件照，右侧依次划出两条个人档案信息条
+   ═══════════════════════════════════════════════════════════════════ */
+/* 顶部工牌挂绳扣（未选中隐藏，选中后从卡片顶缘弹起；常驻合成层杜绝动画结束退层闪动） */
+.dk-id-clip {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 6.5px;
+  height: 3.8px;
+  margin-left: -3.25px;
+  border: 1.7px solid currentColor;
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  box-sizing: border-box;
+  opacity: 0;
+  transform: translate3d(0, 4px, 0) scaleY(.4);
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+  transition: transform .32s cubic-bezier(.22, 1.38, .36, 1), opacity .22s ease;
+  z-index: 2;
+}
+
+/* 外框载体：未选中 = 19×19 正圆人像环；选中 = 21.5×15.5 圆角工牌卡片 */
+.dk-id-frame {
+  position: absolute;
+  left: 2.5px;
+  top: 2.5px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1.8px solid currentColor;
+  background: transparent;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition:
+    left .38s cubic-bezier(.22, 1.26, .36, 1),
+    top .38s cubic-bezier(.22, 1.26, .36, 1),
+    width .38s cubic-bezier(.22, 1.26, .36, 1),
+    height .38s cubic-bezier(.22, 1.26, .36, 1),
+    border-radius .36s cubic-bezier(.22, 1.2, .36, 1),
+    background .28s ease;
+  z-index: 3;
+}
+
+/* 人像（头 + 圆弧双肩）：未选中居中占满圆环；选中后丝滑左移缩小成工牌证件照 */
+.dk-id-avatar {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  margin-top: -6px;
+  transition: transform .38s cubic-bezier(.22, 1.26, .36, 1);
+}
+
+.dk-id-head {
+  position: absolute;
+  left: 50%;
+  top: 0.8px;
+  width: 5.2px;
+  height: 5.2px;
+  margin-left: -2.6px;
+  border-radius: 50%;
+  border: 1.7px solid currentColor;
+  box-sizing: border-box;
+  transition: background .26s ease;
+}
+
+.dk-id-body {
+  position: absolute;
+  left: 50%;
+  bottom: -1.5px;
+  width: 11px;
+  height: 6.2px;
+  margin-left: -5.5px;
+  border: 1.7px solid currentColor;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  box-sizing: border-box;
+  transition: background .26s ease;
+}
+
+/* 右侧档案信息条（未选中收起，选中后在卡片右侧依次划出） */
+.dk-id-line {
+  position: absolute;
+  left: 10.8px;
+  height: 1.9px;
+  border-radius: 1.2px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+}
+.dk-id-line.l1 {
+  top: 4px;
+  width: 6.6px;
+  background: var(--lg-icon-on);
+  transition: transform .3s cubic-bezier(.22, 1.26, .36, 1) .14s, opacity .2s ease .14s;
+}
+.dk-id-line.l2 {
+  top: 7.8px;
+  width: 4.8px;
+  background: currentColor;
+  opacity: 0;
+  transition: transform .3s cubic-bezier(.22, 1.26, .36, 1) .2s, opacity .2s ease .2s;
+}
+
+/* 选中态：圆环 ➔ 工牌卡片 + 挂扣弹起 + 人像左移成证件照 + 右侧档案条显现 */
+.dock-tab.on .dk-id-clip {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scaleY(1);
+}
+.dock-tab.on .dk-id-frame {
+  left: 1.25px;
+  top: 5.2px;
+  width: 21.5px;
+  height: 15.5px;
+  border-radius: 4.5px;
+  background: var(--lg-icon-fill);
+}
+.dock-tab.on .dk-id-avatar {
+  transform: translate(-4.6px, 0.5px) scale(.76);
+}
+.dock-tab.on .dk-id-head {
+  background: currentColor;
+}
+.dock-tab.on .dk-id-line.l1 {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.dock-tab.on .dk-id-line.l2 {
+  opacity: .68;
+  transform: scaleX(1);
+}
+
+/* 点击瞬间的形变弹性帧（播动效期间关闭 transition 并使用 both，彻底杜绝结束瞬间的二次重绘闪动） */
+.dock-tab.anim .dk-id-frame {
+  animation: idCardMorph .62s cubic-bezier(.22, 1.26, .36, 1) both;
+}
+.dock-tab.anim .dk-id-clip {
+  transition: none;
+  animation: idClipPop .58s cubic-bezier(.22, 1.42, .36, 1) both;
+}
+.dock-tab.anim .dk-id-avatar {
+  animation: idAvatarSlide .58s cubic-bezier(.22, 1.28, .36, 1) both;
+}
+.dock-tab.anim .dk-id-line.l1 {
+  transition: none;
+  animation: idLineWipe .56s cubic-bezier(.22, 1.26, .36, 1) both;
+}
+.dock-tab.anim .dk-id-line.l2 {
+  transition: none;
+  animation: idLineWipe2 .64s cubic-bezier(.22, 1.26, .36, 1) both;
+}
+
+@keyframes idCardMorph {
+  0%   { transform: scale(1, 1); }
+  38%  { transform: scale(1.08, .92); }
+  72%  { transform: scale(.98, 1.03); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes idClipPop {
+  0%, 22% { opacity: 0; transform: translate3d(0, 5px, 0) scaleY(.3); }
+  68%     { opacity: 1; transform: translate3d(0, -1.2px, 0) scaleY(1.12); }
+  100%    { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
+}
+@keyframes idAvatarSlide {
+  0%   { transform: translate(0, 0) scale(1); }
+  62%  { transform: translate(-5.3px, 0.5px) scale(.73); }
+  100% { transform: translate(-4.6px, 0.5px) scale(.76); }
+}
+@keyframes idLineWipe {
+  0%, 34% { opacity: 0; transform: scaleX(0); }
+  76%     { opacity: 1; transform: scaleX(1.08); }
+  100%    { opacity: 1; transform: scaleX(1); }
+}
+@keyframes idLineWipe2 {
+  0%, 46% { opacity: 0; transform: scaleX(0); }
+  82%     { opacity: .75; transform: scaleX(1.08); }
+  100%    { opacity: .68; transform: scaleX(1); }
+}
+
+/* ═══ 深色模式 SVG 线条同步 ═══ */
+@media (prefers-color-scheme: dark) {
+  .tabs .dk-lt-flap {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23a99f91' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .tabs .dock-tab.on .dk-lt-flap {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23eb8467' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .tabs .dk-ec-rays {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg stroke='%23eb8467' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M13 1.8v2.6M13 21.6v2.6M1.8 13h2.6M21.6 13h2.6M5.1 5.1l1.8 1.8M19.1 19.1l1.8 1.8M20.9 5.1l-1.8 1.8M6.9 19.1l-1.8 1.8'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .tabs .dk-wr-pencil {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M9.8 1.6l2.6 2.6-6.8 6.8-3.2.6.6-3.2 6.8-6.8z' fill='%23231e18' stroke='%23a99f91' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8.1 3.3l2.6 2.6' stroke='%23a99f91' stroke-width='1.35'/%3E%3C/svg%3E");
+  }
+  .tabs .dock-tab.on .dk-wr-pencil {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M9.8 1.6l2.6 2.6-6.8 6.8-3.2.6.6-3.2 6.8-6.8z' fill='%23231e18' stroke='%23eb8467' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8.1 3.3l2.6 2.6' stroke='%23eb8467' stroke-width='1.35'/%3E%3C/svg%3E");
+  }
+}
+
+.tabs.sk-tb-dark .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23a99f91' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dock-tab.on .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23eb8467' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dk-ec-rays {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg stroke='%23eb8467' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M13 1.8v2.6M13 21.6v2.6M1.8 13h2.6M21.6 13h2.6M5.1 5.1l1.8 1.8M19.1 19.1l1.8 1.8M20.9 5.1l-1.8 1.8M6.9 19.1l-1.8 1.8'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dk-wr-pencil {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M9.8 1.6l2.6 2.6-6.8 6.8-3.2.6.6-3.2 6.8-6.8z' fill='%23231e18' stroke='%23a99f91' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8.1 3.3l2.6 2.6' stroke='%23a99f91' stroke-width='1.35'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-dark .dock-tab.on .dk-wr-pencil {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M9.8 1.6l2.6 2.6-6.8 6.8-3.2.6.6-3.2 6.8-6.8z' fill='%23231e18' stroke='%23eb8467' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8.1 3.3l2.6 2.6' stroke='%23eb8467' stroke-width='1.35'/%3E%3C/svg%3E");
+}
+
+.tabs.sk-tb-light .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%236d6355' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dock-tab.on .dk-lt-flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cpath d='M1 1l9 6.5L19 1' fill='none' stroke='%23d9583e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dk-ec-rays {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg stroke='%23d9583e' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M13 1.8v2.6M13 21.6v2.6M1.8 13h2.6M21.6 13h2.6M5.1 5.1l1.8 1.8M19.1 19.1l1.8 1.8M20.9 5.1l-1.8 1.8M6.9 19.1l-1.8 1.8'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dk-wr-pencil {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M9.8 1.6l2.6 2.6-6.8 6.8-3.2.6.6-3.2 6.8-6.8z' fill='%23fbf6ea' stroke='%236d6355' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8.1 3.3l2.6 2.6' stroke='%236d6355' stroke-width='1.35'/%3E%3C/svg%3E");
+}
+.tabs.sk-tb-light .dock-tab.on .dk-wr-pencil {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M9.8 1.6l2.6 2.6-6.8 6.8-3.2.6.6-3.2 6.8-6.8z' fill='%23fbf6ea' stroke='%23d9583e' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8.1 3.3l2.6 2.6' stroke='%23d9583e' stroke-width='1.35'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-slider,
+  .dock-slider-pill,
+  .dock-tab .dk-ic view,
+  .dock-tab .dk-ic text,
+  .dock-tl {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* 确保课表撕页斜飞出图标框外不被裁切 */
+.dock-tab, .dk-ico, .dk-tcal { overflow: visible !important; }

@@ -1,11 +1,12 @@
 const sk = require('../../utils/sk')
+const tabNav = require('../../utils/tab-nav')
 const theme = require('../../utils/theme')
+const haptic = require('../../utils/haptic')
 const aiIntent = require('../../utils/ai-intent')
 const { getRole } = require('../../utils/role')
 const { schedule, attendance } = require('../../utils/api')
 const A = require('../../utils/adapter')
 const drawQrcode = require('../../utils/weapp.qrcode.min.js')
-
 const qrfit = require('../../utils/qrfit')
 
 const QR_SCHEME = 'teacherhub://attendance/'
@@ -14,7 +15,7 @@ Page({
   data: {
     role: 'student',
     lessons: [],
-    qrSize: 196,
+    qrSize: 200,
     qrImage: '',
     loading: true,
     error: '',
@@ -28,6 +29,7 @@ Page({
 
   onLoad() {
     this._alive = true
+    this._visited = false
     const role = getRole() || 'student'
     this.setData({ role })
     if (role === 'teacher') this.loadToday()
@@ -35,20 +37,21 @@ Page({
   },
 
   onShow() {
-    // 这一页没有「那一条」可定位（扫码签到靠摄像头，卡片也解析不出二维码），
-    // 接货只为出声：告诉用户是 AI 把他带到这里来的
     aiIntent.greet('/pages/scan/scan')
+    if (this._visited && this.data.role === 'teacher' && !this.data.qr) {
+      this.loadToday()
+    }
+    this._visited = true
   },
 
   onPullDownRefresh() {
-    if (this.data.role !== 'teacher') {
+    if (this.data.role !== 'teacher' || this.data.qr) {
       wx.stopPullDownRefresh()
       return
     }
     this.loadToday().finally(() => wx.stopPullDownRefresh())
   },
 
-  /* ---------- 老师：今日课次 → 生成签到码 ---------- */
   onUnload() {
     this._alive = false
     this.stopTick()
@@ -69,40 +72,39 @@ Page({
       const qr = this.data.qr
       if (!qr || !qr.expireAt) return
       const left = Math.max(0, Math.round((qr.expireAt - Date.now()) / 1000))
-      if (left !== this.data.qr.left || left === 0) {
+      if (left !== qr.left || left === 0) {
         this.setData({
-          qr: Object.assign({}, qr, {
-            left,
-            leftMin: Math.floor(left / 60),
-            leftSec: left % 60,
-            expired: left <= 0
-          })
+          'qr.left': left,
+          'qr.leftMin': Math.floor(left / 60),
+          'qr.leftSec': left % 60,
+          'qr.expired': left <= 0
         })
       }
       if (left <= 0) this.stopTick()
     }
-    calc()
-    this._tick = setInterval(calc, 1000)
+    this._tick = setInterval(calc, 500)
   },
 
-  /** 把 qrText 画成真二维码并导出图片（避免真机原生 canvas 层级穿透过期遮罩） */
+  /** 离屏 canvas 绘制并导出二维码，图片落地后再以本机时钟启动 5:00 倒计时（零闪屏、零跳秒） */
   drawQr() {
     const qr = this.data.qr
     if (!qr || !qr.qrText) return
     const fit = qrfit.fitSize(qr.qrText, 200)
     const tokenSnap = qr.token
+    const totalSec = Number(qr.expire) || 300
     if (this._qrTimer) clearTimeout(this._qrTimer)
     this.setData({ qrSize: fit.size, qrImage: '' }, () => {
       this._qrTimer = setTimeout(() => {
         if (!this._alive || !this.data.qr || this.data.qr.token !== tokenSnap) return
         try {
+          const colors = theme.qrColors ? theme.qrColors() : { background: '#ffffff', foreground: '#221e18' }
           drawQrcode({
             canvasId: 'qrCanvas',
             text: qr.qrText,
             width: fit.size,
             height: fit.size,
-            background: theme.qrColors().background,
-            foreground: theme.qrColors().foreground,
+            background: colors.background || '#ffffff',
+            foreground: colors.foreground || '#221e18',
             callback: () => {
               if (!this._alive || !this.data.qr || this.data.qr.token !== tokenSnap) return
               wx.canvasToTempFilePath({
@@ -114,9 +116,18 @@ Page({
                 destWidth: fit.size * 3,
                 destHeight: fit.size * 3,
                 success: (res) => {
-                  if (this._alive && this.data.qr && this.data.qr.token === tokenSnap) {
-                    this.setData({ qrImage: res.tempFilePath })
-                  }
+                  if (!this._alive || !this.data.qr || this.data.qr.token !== tokenSnap) return
+                  const freshExpireAt = Date.now() + totalSec * 1000
+                  this.setData({
+                    qrImage: res.tempFilePath,
+                    'qr.expireAt': freshExpireAt,
+                    'qr.left': totalSec,
+                    'qr.leftMin': Math.floor(totalSec / 60),
+                    'qr.leftSec': totalSec % 60,
+                    'qr.expired': false
+                  }, () => {
+                    this.startTick()
+                  })
                 },
                 fail: (err2) => console.error('[scan] 二维码导出失败：', err2)
               })
@@ -135,10 +146,19 @@ Page({
       const res = await schedule.today()
       if (!this._alive) return
       const items = Array.isArray(res) ? res : ((res && res.items) || [])
-      // 只列「进行中」（st=2）的课：签到码要此刻能扫才有意义 ——
-      // 待上课还没开始（点名还没发生）、已完成考勤已归档（无法再签），
-      // 把它们列出来只会让老师点到一节签不了的课。
-      const lessons = items.map(A.toLesson).filter((l) => l.st === 2)
+      const lessons = items.map((raw) => {
+        const l = A.toLesson(raw)
+        const rStus = Array.isArray(raw.students) ? raw.students : []
+        const stuNames = rStus.map((s) => s.realName || s.name).filter(Boolean)
+        const avList = stuNames.slice(0, 3).map((nm) => ({ ch: String(nm).slice(0, 1), name: nm }))
+        const avMore = Math.max(0, (l.cnt || stuNames.length) - avList.length)
+        return Object.assign({}, l, {
+          ini: String(l.n || '课').slice(0, 1),
+          avList,
+          avMore,
+          stuText: stuNames.length ? stuNames.slice(0, 3).join('、') + (stuNames.length > 3 ? ' 等' : '') : ((l.cnt || 0) + ' 位学员')
+        })
+      }).filter((l) => l.st === 2)
       this.setData({ lessons, loading: false })
     } catch (e) {
       if (!this._alive) return
@@ -146,61 +166,58 @@ Page({
     }
   },
 
-  /**
-   * 左上角返回（backEvent 拦截）：
-   *   · 签到码视图 → 回到课次列表（当前码留在后台自然过期，不再显示）
-   *   · 课次列表视图 → 系统返回（回上一页）
-   */
+  /** 左上角返回：签到码弹窗展示期间必须点击「停用签到码」关闭 */
   onShellBack() {
     if (this.data.qr) {
-      this.stopTick()
-      this.setData({ qr: null })
+      wx.showToast({ title: '请先点击「停用签到码」关闭弹窗', icon: 'none' })
       return
     }
     const stack = getCurrentPages()
     if (stack.length > 1) wx.navigateBack()
-    else wx.switchTab({ url: '/pages/home/home' })
+    else tabNav.go('/pages/home/home')
   },
 
   async pickLesson(e) {
     if (this.data.creating) return
     const id = e.currentTarget.dataset.id
     if (!id) return
+    haptic.light()
+    this.stopTick()
     this.setData({ creating: true })
+    wx.showLoading({ title: '生成签到码…', mask: true })
     try {
       const d = (await attendance.createQr({ scheduleId: id, expireSeconds: 300, maxUseCount: 50 })) || {}
+      wx.hideLoading()
       if (!this._alive) return
       const lesson = this.data.lessons.find((l) => String(l.id) === String(id))
-      const expire = d.expireSeconds || 300
-      const parsedExpire = A.toLocal(d.expireTime)
-      const expireAt = parsedExpire ? parsedExpire.getTime() : (Date.now() + expire * 1000)
-      // 剩余秒数一次算好，下面 qr.left/Min/Sec 全部由它派生（避免首帧缺字段闪 undefined）
-      const left0 = Math.max(0, Math.round((expireAt - Date.now()) / 1000))
+      const totalSec = Number(d.expireSeconds) || 300
+      const expireAt = Date.now() + totalSec * 1000
+      const qrText = d.qrText || (QR_SCHEME + (d.token || ''))
+      const fit0 = qrfit.fitSize(qrText, 200)
       this.setData({
         creating: false,
+        qrSize: fit0.size,
+        qrImage: '',
         qr: {
           scheduleId: id,
           qrCodeId: d.qrCodeId != null ? d.qrCodeId : d.id,
           token: d.token || '',
-          // 后端给的 qrText 就是「teacherhub://attendance/{token}」，与 web 端同源；
-          // 老后端没这个字段时按同一规则拼，保证扫出来都能解析
-          qrText: d.qrText || (QR_SCHEME + (d.token || '')),
+          qrText,
           course: lesson ? lesson.n : '课程',
-          time: lesson ? lesson.s + ' — ' + lesson.e : '',
-          expire,
+          time: lesson ? (lesson.s + ' — ' + lesson.e) : '',
+          room: lesson && lesson.r ? lesson.r : '',
+          expire: totalSec,
           expireAt,
-          // leftMin/leftSec 必须在这里一并算好：它们原本只由 startTick 首次 calc 写入，
-          // 首帧渲染时还是 undefined → 会闪一下「undefined 分 undefined 秒」
-          left: left0,
-          leftMin: Math.floor(left0 / 60),
-          leftSec: left0 % 60,
-          expired: left0 <= 0
+          left: totalSec,
+          leftMin: Math.floor(totalSec / 60),
+          leftSec: totalSec % 60,
+          expired: false
         }
       }, () => {
         this.drawQr()
-        this.startTick()
       })
     } catch (err) {
+      wx.hideLoading()
       if (!this._alive) return
       this.setData({ creating: false })
       wx.showToast({ title: (err && err.message) || '签到码生成失败', icon: 'none' })
@@ -210,25 +227,30 @@ Page({
   async disableQr() {
     if (this.data.disabling) return
     const qr = this.data.qr
-    if (qr && qr.qrCodeId != null) {
+    if (!qr) return
+    const finish = () => {
+      if (!this._alive) return
+      this.stopTick()
+      this.setData({ qr: null, qrImage: '', disabling: false })
+      wx.showToast({ title: '签到码已停用', icon: 'none' })
+    }
+    if (qr.qrCodeId != null && !qr.expired) {
       this.setData({ disabling: true })
       try {
         await attendance.disableQr(qr.qrCodeId)
       } catch (e) {
+        const msg = (e && e.message) || ''
+        if (/过期|失效|停用/.test(msg)) { finish(); return }
         if (this._alive) {
           this.setData({ disabling: false })
-          wx.showToast({ title: (e && e.message) || '停用失败', icon: 'none' })
+          wx.showToast({ title: msg || '停用失败', icon: 'none' })
         }
         return
       }
     }
-    if (!this._alive) return
-    this.stopTick()
-    this.setData({ qr: null, qrImage: '', disabling: false })
-    wx.showToast({ title: '签到码已停用', icon: 'none' })
+    finish()
   },
 
-  /** 刷新：用同一节课重新生成签到码（旧码留在后台自然过期） */
   refreshQr() {
     const qr = this.data.qr
     if (!qr || qr.scheduleId == null || this.data.creating) return
@@ -239,6 +261,7 @@ Page({
   /* ---------- 学生 / 家长：扫码 → 解析 → 确认 ---------- */
   startScan() {
     if (this.data.scanning) return
+    haptic.light()
     this.setData({ scanning: true })
     wx.scanCode({
       scanType: ['qrCode'],
@@ -312,12 +335,13 @@ Page({
       await attendance.signQr(this.data.resolved.token)
       if (!this._alive) return
       this.setData({ signing: false, resolved: null })
+      haptic.medium()
       wx.showToast({ title: '签到成功', icon: 'success' })
       this._backTimer = setTimeout(() => {
         if (!this._alive) return
         const stack = getCurrentPages()
         if (stack.length > 1) wx.navigateBack()
-        else wx.switchTab({ url: '/pages/home/home' })
+        else tabNav.go('/pages/home/home')
       }, 700)
     } catch (e) {
       if (!this._alive) return
@@ -333,6 +357,6 @@ Page({
   },
 
   goSchedule() {
-    wx.switchTab({ url: '/pages/schedule/schedule' })
+    tabNav.go('/pages/schedule/schedule')
   }
 })

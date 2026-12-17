@@ -1,15 +1,15 @@
 /**
  * 实时天气 · 小程序端（后端代理版）
  *
- * 流程：微信定位（wx.getLocation）→ 调自家后端 /api/weather/now?lat&lng
+ * 流程：微信模糊定位（wx.getFuzzyLocation）→ 调自家后端 /api/weather/now?lat&lng
  *   · 私钥只保存在后端配置（Weather:SeniverseKey），小程序端不持有任何密钥
  *   · 定位被拒/失败 → 直接走后端默认链（张家港坐标 → 苏州），不拿旧城市名反查
  *   · 城市名一律用后端给的地级市；为空时由首页落「苏州」（见 home.js loadWeather）
  *   · 30 分钟缓存（成功才缓存），节省接口额度
  *
  * 前提（一次性配置）：
- *   · app.json 已声明 requiredPrivateInfos: ["getLocation"] 与 permission.scope.userLocation
- *   · 微信公众平台「用户隐私保护指引」需勾选「地理位置」
+ *   · app.json 已声明 requiredPrivateInfos: ["getFuzzyLocation"] 与 permission.scope.userFuzzyLocation
+ *   · 微信公众平台「用户隐私保护指引」需勾选「位置信息」
  */
 const { weather: weatherApi } = require('./api')
 
@@ -31,19 +31,18 @@ function kindOf(text) {
   return 'sunny'
 }
 
-/** 取定位（静默失败）：resolve {lat,lng} 或 null */
+/** 取模糊定位（静默失败）：resolve {lat,lng} 或 null */
 function getLocation() {
   return new Promise((resolve) => {
-    if (!wx || typeof wx.getLocation !== 'function') {
+    if (!wx || typeof wx.getFuzzyLocation !== 'function') {
       resolve(null)
       return
     }
-    wx.getLocation({
+    wx.getFuzzyLocation({
       type: 'wgs84',
-      isHighAccuracy: false,
       success: (res) => resolve({ lat: res.latitude, lng: res.longitude }),
       fail: (err) => {
-        console.warn('[weather] 定位不可用', err && err.errMsg)
+        console.warn('[weather] 模糊定位不可用', err && err.errMsg)
         resolve(null)
       }
     })

@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const tabNav = require('../../utils/tab-nav')
 const adapter = require('../../utils/adapter')
 const haptic = require('../../utils/haptic')
 const aiIntent = require('../../utils/ai-intent')
@@ -29,16 +30,18 @@ const DIRECT_BY_ANCHOR = {
 let seq = 0
 const nextId = (p) => p + Date.now() + '_' + ++seq
 
-/** 按当前登录账号与角色隔离本地缓存键，防止切换账号/演示角色时串历史记录 */
+/** 按当前登录账号与角色隔离本地缓存键，防止切换账号/演示角色/多家长时串历史记录 */
 function storageKeys() {
-  let r = 'guest'
+  let r = 'student'
+  let tid = '0'
   let uid = '0'
   try {
-    r = (roleUtil.get && roleUtil.get()) || wx.getStorageSync('sk_role') || 'guest'
+    r = (roleUtil.getRole && roleUtil.getRole()) || wx.getStorageSync('mochi_role') || 'student'
     const info = wx.getStorageSync('user_info') || {}
-    uid = info.teacherId || info.studentId || info.userId || info.nickname || '0'
+    tid = info.tenantId != null ? String(info.tenantId) : '0'
+    uid = info.userId || info.teacherId || info.studentId || info.phone || info.nickname || '0'
   } catch (e) {}
-  const scope = String(r) + '_' + String(uid)
+  const scope = String(tid) + '_' + String(r) + '_' + String(uid)
   return {
     msgKey: 'ai_chat_history_' + scope,
     convKey: 'ai_chat_conv_' + scope
@@ -892,8 +895,14 @@ Page({
 
     if (targetId) {
       aiIntent.set(hit.page, todo)
+      let url = hit.page + '?id=' + encodeURIComponent(String(targetId))
+      const curRole = (roleUtil.getRole && roleUtil.getRole()) || 'student'
+      if (curRole === 'parent' && (hit.page === '/pages/hw-detail/hw-detail' || hit.page === '/pages/lesson-detail/lesson-detail')) {
+        const sid = ids.student || ids.studentId || (roleUtil.getActiveChildId && roleUtil.getActiveChildId()) || 0
+        if (sid) url += '&studentId=' + encodeURIComponent(String(sid))
+      }
       wx.navigateTo({
-        url: hit.page + '?id=' + encodeURIComponent(String(targetId)),
+        url,
         fail: () => wx.showToast({ title: '那一条已经不见了，去列表里再找一次', icon: 'none' })
       })
       return
@@ -910,7 +919,7 @@ Page({
     const cleanPage = String(page).split('?')[0]
     aiIntent.set(cleanPage, todo)
     if (TAB_PAGES[cleanPage]) {
-      wx.switchTab({ url: cleanPage })
+      tabNav.go(cleanPage)
     } else {
       wx.navigateTo({
         url: page,

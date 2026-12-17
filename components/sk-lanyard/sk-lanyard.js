@@ -23,7 +23,7 @@ const DAMPING = 0.945
 
 // 画布相对 .ly-slot 左上角偏移 (-18, -12)，因此挂绳锚点在画布坐标 (18 + 78, 12) = (96, 12)
 const ANCHOR_X = 96
-const ANCHOR_Y = 12
+const ANCHOR_Y = 16
 
 function makeBarcode(seedStr) {
   const s = String(seedStr || 'SKPASS')
@@ -264,17 +264,8 @@ Component({
           this._rafId = null
           return
         }
-        const active = this._stepPhysics()
+        this._stepPhysics()
         this._render()
-        if (!active && !this._dragging) {
-          this._stillFrames = (this._stillFrames || 0) + 1
-          if (this._stillFrames >= 18) {
-            this._rafId = null
-            return
-          }
-        } else {
-          this._stillFrames = 0
-        }
         if (this._canvas && this._canvas.requestAnimationFrame) {
           this._rafId = this._canvas.requestAnimationFrame(tick)
         } else {
@@ -307,7 +298,26 @@ Component({
       const topIdx = SEG_COUNT
       const botIdx = SEG_COUNT + 1
 
-      // 1. 物理自然阻尼收敛：摆荡停稳后自动休眠 rAF，拖拽或唤醒时恢复
+      // 1. 静置状态微风呼吸：持续柔和低频摇曳 + 每 3.6~5.4s 一次轻拂侧转（生动但不夸张）
+      const now = Date.now()
+      if (!this._dragging) {
+        const tSec = now * 0.001 + (this._breezePhase || 0)
+        const breezeX = Math.sin(tSec * 1.35) * 0.052 + Math.sin(tSec * 2.25) * 0.024
+        pts[botIdx].x += breezeX
+        this._flipVel += Math.cos(tSec * 1.15) * 0.0022
+
+        if (!this._nextNudgeAt) {
+          this._nextNudgeAt = now + 2200 + Math.random() * 1400
+        } else if (now >= this._nextNudgeAt) {
+          const vxBot = pts[botIdx].x - pts[botIdx].ox
+          if (Math.abs(vxBot) < 0.85) {
+            const dir = Math.random() > 0.5 ? 1 : -1
+            pts[botIdx].ox -= dir * (1.25 + Math.random() * 0.85)
+            this._flipVel += dir * (0.055 + Math.random() * 0.03)
+          }
+          this._nextNudgeAt = now + 3600 + Math.random() * 2000
+        }
+      }
 
       // 2. Verlet 积分
       for (let i = 1; i < pts.length; i++) {
@@ -465,6 +475,71 @@ Component({
       ctx.globalAlpha = 0.65
       ctx.lineWidth = 1
       ctx.stroke()
+      ctx.restore()
+      ctx.restore()
+
+      // ── 1.5. 挂绳顶部高级质感金属铆钉 / 黄铜图钉（100% 走主题令牌，将挂绳稳稳钉在纸面上） ──
+      const nx = pts[0].x
+      const ny = pts[0].y
+      ctx.save()
+      // 底层柔和投影（立体的浮起感）
+      ctx.save()
+      ctx.globalAlpha = pal.dark ? 0.42 : 0.22
+      ctx.beginPath()
+      ctx.ellipse(nx + 2.2, ny + 3.6, 9.2, 8.6, 0, 0, Math.PI * 2)
+      ctx.fillStyle = pal.ink
+      ctx.fill()
+      ctx.restore()
+
+      // 纸面压痕与外圈金属垫片（精密车削倒角）
+      ctx.beginPath()
+      ctx.arc(nx, ny, 9.0, 0, Math.PI * 2)
+      const washerGrad = ctx.createLinearGradient(nx - 9, ny - 9, nx + 9, ny + 9)
+      washerGrad.addColorStop(0, pal.metalHi)
+      washerGrad.addColorStop(0.5, pal.metal)
+      washerGrad.addColorStop(1, pal.metalDark)
+      ctx.fillStyle = washerGrad
+      ctx.fill()
+      ctx.lineWidth = 1.2
+      ctx.strokeStyle = pal.ink
+      ctx.stroke()
+
+      // 拱形金属钉帽（拉丝香槟金 / 复古黄铜径向高光）
+      ctx.beginPath()
+      ctx.arc(nx, ny, 6.7, 0, Math.PI * 2)
+      const capGrad = ctx.createRadialGradient(nx - 2.4, ny - 2.6, 0.6, nx + 0.5, ny + 0.8, 7.6)
+      capGrad.addColorStop(0, pal.card)
+      capGrad.addColorStop(0.32, pal.yellow)
+      capGrad.addColorStop(0.75, pal.metalDark)
+      capGrad.addColorStop(1, pal.ink)
+      ctx.fillStyle = capGrad
+      ctx.fill()
+      ctx.lineWidth = 0.95
+      ctx.strokeStyle = pal.ink
+      ctx.stroke()
+
+      // 内圈精致车纹高光环
+      ctx.save()
+      ctx.globalAlpha = 0.42
+      ctx.beginPath()
+      ctx.arc(nx, ny, 4.7, 0, Math.PI * 2)
+      ctx.lineWidth = 0.75
+      ctx.strokeStyle = pal.card
+      ctx.stroke()
+      ctx.restore()
+
+      // 左上月牙镜面高光 + 右下微反光点
+      ctx.save()
+      ctx.globalAlpha = 0.86
+      ctx.beginPath()
+      ctx.ellipse(nx - 2.2, ny - 2.3, 2.1, 1.15, -Math.PI / 4, 0, Math.PI * 2)
+      ctx.fillStyle = pal.card
+      ctx.fill()
+      ctx.globalAlpha = 0.46
+      ctx.beginPath()
+      ctx.arc(nx + 2.4, ny + 2.4, 0.9, 0, Math.PI * 2)
+      ctx.fillStyle = pal.card
+      ctx.fill()
       ctx.restore()
       ctx.restore()
 

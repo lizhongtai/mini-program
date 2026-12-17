@@ -20,7 +20,7 @@
      穿得过 sk-shell 的组件边界）。就绪探测拿到结果后换成 running。
      ⚠️ 探测万一失效，styles/sk-theme.wxss 里 var() 的兜底是 running，
      本文件这条是 paused —— 所以真正兜底的是 sk-theme.js 的超时放行。 */
-  --sk-font-hold: paused;
+  --sk-font-hold: running;
   /* 文字色：page{} 上的 color 是在 page 元素上求值的（手动深色档下
      page 上的 --ink 仍是浅色墨），必须在本节点按载体作用域的 --ink 重设，
      否则深色档下会出现「浅墨写在深纸上」。 */

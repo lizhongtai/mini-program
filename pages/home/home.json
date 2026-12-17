@@ -1,12 +1,15 @@
 {
   "navigationStyle": "custom",
-  "backgroundColor": "#fbf6ea",
-  "usingComponents": {
-    "sk-navbar": "/components/sk-navbar/sk-navbar",
-    "sk-ink-desk": "/components/sk-ink-desk/sk-ink-desk",
-    "sk-deck": "/components/sk-deck/sk-deck",
-    "sk-theme": "/components/sk-theme/sk-theme"
-  },
+  "backgroundColor": "@bgColor",
   "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundTextStyle": "@bgTxtStyle",
+  "usingComponents": {
+    "sk-theme": "/components/sk-theme/sk-theme",
+    "sk-tab-bar": "/components/sk-tab-bar/index",
+    "tab-home": "/components/tab-home/index",
+    "tab-schedule": "/components/tab-schedule/index",
+    "tab-homework": "/components/tab-homework/index",
+    "tab-notice": "/components/tab-notice/index",
+    "tab-mine": "/components/tab-mine/index"
+  }
 }

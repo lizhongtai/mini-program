@@ -246,23 +246,57 @@ function subscribe(fn) {
   }
 }
 
-/** 同步原生窗口背景色（防止深/浅色切换后下拉回弹露出反色白底/黑底） */
-function syncWindowBackground() {
+/** 页面应使用的底色：手动深/浅档给精确色；仍是「跟随系统」时返回空串，交给 theme.json + 系统深色去画（避免探针未就绪时误刷浅色） */
+function pageBg() {
+  const m = mode()
+  if (m === 'dark') return DARK.paper
+  if (m === 'light') return LIGHT.paper
+  return ''
+}
+
+let _lastNativeSyncKey = ''
+
+/** 同步原生窗口背景色（按页面路由+色值去重，防止切 Tab 瞬间重复触发原生重绘） */
+function syncWindowBackground(force) {
   try {
-    if (typeof wx !== 'undefined' && typeof wx.setBackgroundColor === 'function') {
-      const bg = isDark() ? DARK.paper : LIGHT.paper
-      wx.setBackgroundColor({
-        backgroundColor: bg,
-        backgroundColorTop: bg,
-        backgroundColorBottom: bg
-      })
+    const dark = isDark()
+    const bg = pageBg()
+    let route = ''
+    let pages = []
+    if (typeof getCurrentPages === 'function') {
+      pages = getCurrentPages() || []
+      const top = pages[pages.length - 1]
+      if (top && top.route) route = top.route
+    }
+    const syncKey = route + '|' + bg + '|' + (dark ? '1' : '0')
+    if (bg && (force || syncKey !== _lastNativeSyncKey)) {
+      _lastNativeSyncKey = syncKey
+      if (typeof wx !== 'undefined' && typeof wx.setBackgroundColor === 'function') {
+        wx.setBackgroundColor({
+          backgroundColor: bg,
+          backgroundColorTop: bg,
+          backgroundColorBottom: bg
+        })
+      }
+      if (typeof wx !== 'undefined' && typeof wx.setBackgroundTextStyle === 'function') {
+        wx.setBackgroundTextStyle({
+          textStyle: dark ? 'light' : 'dark'
+        })
+      }
+    }
+    for (let i = 0; i < pages.length; i++) {
+      const p = pages[i]
+      if (p && typeof p.setData === 'function' && p.data && p.data._skBg !== bg) {
+        p.setData({ _skBg: bg })
+      }
     }
   } catch (e) {}
 }
 
 /** 广播档位变化（内部） */
 function notify() {
-  syncWindowBackground()
+  _lastNativeSyncKey = ''
+  syncWindowBackground(true)
   const payload = { mode: mode(), dark: isDark(), system: systemIsDark() }
   _listeners.slice().forEach(function (fn) {
     try {
@@ -334,6 +368,7 @@ module.exports = {
   tabClass,
   subscribe,
   syncWindowBackground,
+  pageBg,
   token,
   qrColors,
   SHARE_CARD,

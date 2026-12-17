@@ -1,0 +1,100 @@
+<!-- Apple Liquid Glass 液态玻璃悬浮坞 + 5 套形态剧变（Morphing）创意图标 -->
+<view class="tabs {{themeCls}}">
+  <view class="dock-shell">
+    <!-- 光学玻璃折射高光层（严格裁在胶囊内，不遮挡图标溢出） -->
+    <view class="dock-glass-fx">
+      <view class="dock-glass-sheen"></view>
+      <view class="dock-glass-rim"></view>
+    </view>
+
+    <!-- 液态水滴透镜滑块（支持左/右方向表面张力拉伸 + 顶部折射高光） -->
+    <view class="dock-slider {{noAnim ? 'no-anim' : ''}}" style="transform: translateX({{indicatorIdx * 100}}%)">
+      <view class="dock-slider-pill {{bounceIdx >= 0 ? (slideDir === 'l' ? 'is-liquid-l' : 'is-liquid-r') : ''}}">
+        <view class="dock-pill-glint"></view>
+        <view class="dock-pill-caustic"></view>
+      </view>
+    </view>
+
+    <view
+      wx:for="{{list}}"
+      wx:key="pagePath"
+      class="dock-tab {{selected === index ? 'on' : ''}} {{bounceIdx === index ? 'anim' : ''}}"
+      data-i="{{index}}"
+      bindtap="onTap"
+      hover-class="dock-tab--h"
+      hover-stay-time="60"
+    >
+      <view class="dock-ti">
+        <!-- Tab 0 · 今日：弯月变满日（暗影退散日食变形 + 8道光芒绽放 + 夜星隐退） -->
+        <view wx:if="{{index === 0}}" class="dk-ic dk-eclipse">
+          <view class="dk-ec-rays"></view>
+          <view class="dk-ec-disc-clip">
+            <view class="dk-ec-core"></view>
+            <view class="dk-ec-shadow"></view>
+          </view>
+          <view class="dk-ec-star s1"></view>
+          <view class="dk-ec-star s2"></view>
+        </view>
+
+        <!-- Tab 1 · 课表：手撕台历整页斜飞撕走 ➔ 露出朱红顶栏 + 2×2 课表块多米诺弹出 -->
+        <view wx:elif="{{index === 1}}" class="dk-ic dk-tearcal">
+          <view class="dk-tc-ring rl"></view>
+          <view class="dk-tc-ring rr"></view>
+          <view class="dk-tc-body">
+            <view class="dk-tc-head"></view>
+            <view class="dk-tc-grid">
+              <view class="dk-tc-tile t1"></view>
+              <view class="dk-tc-tile t2"></view>
+              <view class="dk-tc-tile t3"></view>
+              <view class="dk-tc-tile t4"></view>
+            </view>
+          </view>
+          <view class="dk-tc-sheet">
+            <view class="dk-tc-peel"></view>
+          </view>
+        </view>
+
+        <!-- Tab 2 · 作业：空白纸页 + 铅笔实地扫纸写下两行作业 ➔ 收笔弹出朱红「✓」徽章 -->
+        <view wx:elif="{{index === 2}}" class="dk-ic dk-write">
+          <view class="dk-wr-page">
+            <view class="dk-wr-line l1"></view>
+            <view class="dk-wr-line l2"></view>
+          </view>
+          <view class="dk-wr-pencil"></view>
+          <view class="dk-wr-badge"></view>
+        </view>
+
+        <!-- Tab 3 · 通知：闭合信封 3D 掀盖启封 + 信笺滑出展示字行（保留好评形态变形） -->
+        <view wx:elif="{{index === 3}}" class="dk-ic dk-letter">
+          <view class="dk-lt-back"></view>
+          <view class="dk-lt-slot">
+            <view class="dk-lt-sheet">
+              <view class="dk-lt-row r1"></view>
+              <view class="dk-lt-row r2"></view>
+            </view>
+          </view>
+          <view class="dk-lt-front"></view>
+          <view class="dk-lt-flap"></view>
+          <view class="dk-lt-seal"></view>
+        </view>
+
+        <!-- Tab 4 · 我：圆形极简人像 ➔ 展开变形为带顶部挂扣的个人档案工牌 -->
+        <view wx:else class="dk-ic dk-idcard">
+          <view class="dk-id-clip"></view>
+          <view class="dk-id-frame">
+            <view class="dk-id-avatar">
+              <view class="dk-id-head"></view>
+              <view class="dk-id-body"></view>
+            </view>
+            <view class="dk-id-line l1"></view>
+            <view class="dk-id-line l2"></view>
+          </view>
+        </view>
+
+        <!-- 角标 -->
+        <view wx:if="{{badges[index]}}" class="dock-badge {{selected === index ? 'dock-badge--on' : 'dock-badge--dim'}}">{{badges[index] > 99 ? '99+' : badges[index]}}</view>
+      </view>
+      <text class="dock-tl">{{item.text}}</text>
+    </view>
+  </view>
+</view>

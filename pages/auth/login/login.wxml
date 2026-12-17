@@ -70,28 +70,24 @@
       <view class="remember__box {{remember ? 'remember__box--on' : ''}}">
         <text wx:if="{{remember}}" class="remember__tick">✓</text>
       </view>
-      <text class="remember__text">记住账号</text>
+      <text class="remember__text">记住密码</text>
     </view>
 
     <!-- 间距必须加在外层 view 上：按钮自身不能带 margin-top -->
     <!-- hover-class="none"：关掉微信 button 的内置按压反馈（默认值 button-hover 会变暗 + 降透明度），
          不写这一项即使删掉自定义动画，真机上仍能看到按压效果 -->
-    <view class="pill--btn">
-      <button class="up-btn lpink" hover-class="none" loading="{{submittingType === 'account'}}" disabled="{{submitting}}" bindtap="handleAccountLogin">登录</button>
+    <view class="login-actions">
+      <view class="pill--btn">
+        <button class="up-btn lpink" hover-class="up-btn--h" loading="{{submittingType === 'account'}}" disabled="{{submitting}}" bindtap="handleAccountLogin">登录</button>
+      </view>
+      <view class="login-or">
+        <view class="login-or__line"></view>
+        <text class="login-or__txt">或</text>
+        <view class="login-or__line"></view>
+      </view>
+      <view class="pill--btn">
+        <button class="up-btn lyellow" hover-class="up-btn--h" loading="{{submittingType === 'wechat'}}" disabled="{{submitting}}" open-type="getPhoneNumber" bindgetphonenumber="onWechatPhoneLogin">手机号快捷登录</button>
+      </view>
     </view>
-    <view class="pill--btn">
-      <button class="up-btn lyellow" hover-class="none" loading="{{submittingType === 'wechat'}}" disabled="{{submitting}}" bindtap="handleWechatLogin">微信一键登录</button>
-    </view>
-
-    <!-- 演示账号：绿色胶囊（仅开发/体验版展示） -->
-    <view wx:if="{{showDemo}}" class="pill pill--demo">
-      <text class="pill__demo-item" data-r="teacher" bindtap="useDemo">老师演示</text>
-      <text class="pill__demo-dot">·</text>
-      <text class="pill__demo-item" data-r="student" bindtap="useDemo">学生演示</text>
-      <text class="pill__demo-dot">·</text>
-      <text class="pill__demo-item" data-r="parent" bindtap="useDemo">家长演示</text>
-    </view>
-
-    <text wx:if="{{showDemo}}" class="stagger stagger--3 content__tip">密码统一为 TeacherHub@2026 · 管理端账号请使用管理后台</text>
   </view>
 </view>

@@ -1,4 +1,5 @@
 const { metrics } = require('../../utils/sk')
+const tabNav = require('../../utils/tab-nav')
 const haptic = require('../../utils/haptic')
 
 const _initM = metrics()
@@ -66,7 +67,7 @@ Component({
       }
       const stack = getCurrentPages()
       if (stack.length > 1) wx.navigateBack()
-      else wx.switchTab({ url: '/pages/home/home' })
+      else tabNav.go('/pages/home/home')
     }
   }
 })

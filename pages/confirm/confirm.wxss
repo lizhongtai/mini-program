@@ -6,13 +6,13 @@
 .tab-pill {
   min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
   padding: 0 18px; border: 1.5px solid var(--sk-x-line-ink-22); border-radius: 999px;
-  font-size: 11.5px; font-weight: 900; color: var(--ink2); background: var(--sk-float-mid);
+  font-size: 12px; font-weight: 900; color: var(--ink2); background: var(--sk-float-mid);
   box-sizing: border-box; transition: transform .12s var(--ease), opacity .12s;
 }
 .tab-pill--h { transform: scale(.96); opacity: .85; }
 .tab-pill.on { background: var(--ink); color: var(--sk-on-ink); border-color: var(--ink); }
-.cf-card { margin-top: 14px; padding: 18px 16px 14px; transform: rotate(-.4deg); }
-.cf-card:nth-child(2n) { transform: rotate(.4deg); }
+.cf-card { margin-top: 14px; padding: 18px 16px 14px; transform: none; }
+.cf-card:nth-child(2n) { transform: none; }
 .cf-tape { top: -10px; left: 50%; margin-left: -29px; width: 58px; height: 18px; }
 .cf-hd { display: flex; align-items: center; gap: 11px; }
 .cf-av {
@@ -23,13 +23,67 @@
 .cf-av.small { width: 30px; height: 30px; font-size: 12px; }
 .cf-b { flex: 1; min-width: 0; }
 .cf-n { font-size: 12.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cf-s { font-size: 10.5px; color: var(--ink3-text); font-weight: 700; margin-top: 3px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-s { font-size: 12px; color: var(--ink3-text); font-weight: 700; margin-top: 3px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-sum {
   margin-top: 11px; padding: 10px 12px; background: var(--sk-warm-13); color: var(--sk-on-warm13);
-  border: 1.5px dashed var(--sk-on-warm13); border-radius: 6px;
+  border: 1.5px dashed var(--sk-on-warm13); border-radius: var(--sk-r-md);
   font-size: 12px; line-height: 1.65;
   word-break: break-word; overflow-wrap: break-word;
 }
 .cf-acts { display: flex; gap: 10px; margin-top: 13px; }
 .cf-acts .sk-btn { flex: 1; }
 .cf-list { margin-top: 14px; padding: 2px 16px; }
+
+/* ── 局部暖纸骨架屏 ── */
+@keyframes wpSkelPulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .92; }
+}
+.wp-skel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.wp-skel-card {
+  padding: 15px 16px;
+  border-radius: var(--sk-r-lg);
+  border: 1.5px solid var(--sk-line-weak);
+  background: var(--card);
+  box-shadow: 2px 3px 0 var(--sk-shadow-weak);
+  animation: wpSkelPulse 1.4s ease-in-out infinite;
+  box-sizing: border-box;
+}
+.wp-skel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wp-skel-pill {
+  width: 68px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--sk-fill-weak);
+}
+.wp-skel-l1 {
+  width: 62%;
+  height: 14px;
+  border-radius: 6px;
+  background: var(--sk-x-fill-12);
+  margin-top: 10px;
+}
+.wp-skel-l2 {
+  width: 84%;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--sk-fill-weak);
+  margin-top: 8px;
+}
+.wp-skel-l3 {
+  width: 44%;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--sk-fill-weak);
+  margin-top: 8px;
+}

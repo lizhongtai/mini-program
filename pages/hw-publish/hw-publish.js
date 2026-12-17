@@ -1,6 +1,8 @@
+const { getRole } = require('../../utils/role')
 const haptic = require('../../utils/haptic')
 const { schedule, student, homework } = require('../../utils/api')
 const aiIntent = require('../../utils/ai-intent')
+const tabNav = require('../../utils/tab-nav')
 const A = require('../../utils/adapter')
 
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -13,8 +15,10 @@ function todayStr() {
 /** 本地日期 + 时间 → Date；解析失败返回 null，别拿 Invalid Date 去比大小 */
 function parseDue(date, time) {
   if (!date) return null
-  const t = /^\d{1,2}:\d{2}$/.test(String(time || '')) ? String(time) : '23:59'
-  const d = new Date(date + 'T' + t + ':00')
+  const raw = /^\d{1,2}:\d{2}$/.test(String(time || '')) ? String(time) : '23:59'
+  const parts = raw.split(':')
+  const t = String(parts[0]).padStart(2, '0') + ':' + String(parts[1]).padStart(2, '0')
+  const d = new Date(String(date).replace(/\//g, '-') + 'T' + t + ':00')
   return isNaN(d.getTime()) ? null : d
 }
 
@@ -51,6 +55,7 @@ function dueInfo(date, time) {
 
 Page({
   data: {
+    denied: false,
     loading: true,
     error: '',
     courses: [],
@@ -84,9 +89,15 @@ Page({
     errText: ''
   },
 
-  onLoad() {
+  onLoad(q) {
     this._alive = true
     this._createdHwId = null
+    this._presetCourseId = q && q.courseId ? Number(q.courseId) || 0 : 0
+    this._presetScheduleId = q && q.scheduleId ? Number(q.scheduleId) || 0 : 0
+    if ((getRole() || 'student') !== 'teacher') {
+      this.setData({ loading: false, denied: true })
+      return
+    }
     this.loadAll()
   },
 
@@ -99,6 +110,7 @@ Page({
   },
 
   onShow() {
+    if (this.data.denied) return
     // 对话里已经问过一遍的，别再让用户在表单里敲第二次
     aiIntent.greet('/pages/hw-publish/hw-publish', (it) => this.fillFromAi(it))
   },
@@ -144,6 +156,7 @@ Page({
   },
 
   onPullDownRefresh() {
+    if (this.data.denied) { wx.stopPullDownRefresh(); return }
     this.loadAll().finally(() => wx.stopPullDownRefresh())
   },
 
@@ -165,16 +178,28 @@ Page({
         // students 是课次名单：决定「发给谁」和能否发布；旧接口没有时退回 studentCount
         const roster = Array.isArray(x.students) ? x.students : null
         const rosterCount = roster ? roster.length : (typeof x.studentCount === 'number' ? x.studentCount : 0)
+        const rosterList = roster
+          ? roster.map((s) => ({ id: s.id, name: s.realName || s.name || '学员' }))
+          : []
+        const avList = rosterList.slice(0, 3).map((s) => ({ ch: String(s.name).slice(0, 1), name: s.name }))
+        const avMore = Math.max(0, rosterCount - avList.length)
+        const mdStr = A.ymd(x.startTime).slice(5)
+        const timeStr = A.hhmm(x.startTime) + '-' + A.hhmm(x.endTime)
+        const roomStr = x.location || ''
         courses.push({
           id: x.id,
           courseId: x.courseId,
           name: x.courseName || '课程',
-          label: (x.courseName || '课程') + ' · ' + A.ymd(x.startTime).slice(5) + ' ' +
-            A.hhmm(x.startTime) + '-' + A.hhmm(x.endTime),
+          ini: String(x.courseName || '课').slice(0, 1),
+          md: mdStr,
+          timeStr,
+          room: roomStr,
+          avList,
+          avMore,
+          metaLine: [mdStr + ' ' + timeStr, roomStr, rosterCount ? (rosterCount + ' 位学员') : ''].filter(Boolean).join(' · '),
+          label: (x.courseName || '课程') + ' · ' + mdStr + ' ' + timeStr,
           rosterKnown: !!roster,
-          roster: roster
-            ? roster.map((s) => ({ id: s.id, name: s.realName || s.name || '学员' }))
-            : [],
+          roster: rosterList,
           rosterIds: roster ? roster.map((s) => s.id) : [],
           rosterCount,
           rosterText: (roster || typeof x.studentCount === 'number') ? rosterCount + ' 人' : '按名单'
@@ -182,12 +207,20 @@ Page({
       })
       const opts = Array.isArray(options) ? options : ((options && options.items) || [])
 
-      // 下拉刷新时尽量停在原来那节课上
+      // 下拉刷新时尽量停在原来那节课上；首次进入时若路由带了 scheduleId/courseId 则预选对应课次
       const keep = this.data.courses[this.data.courseIdx]
       let idx = 0
       if (keep) {
         const hit = courses.findIndex((c) => c.id === keep.id)
         if (hit >= 0) idx = hit
+      } else if (this._presetScheduleId) {
+        const hit = courses.findIndex((c) => c.id === this._presetScheduleId)
+        if (hit >= 0) idx = hit
+        this._presetScheduleId = 0
+      } else if (this._presetCourseId) {
+        const hit = courses.findIndex((c) => Number(c.courseId) === this._presetCourseId)
+        if (hit >= 0) idx = hit
+        this._presetCourseId = 0
       }
 
       this.sync({
@@ -306,8 +339,15 @@ Page({
   onCourse(e) {
     const idx = Number(e.detail.value)
     const c = this.data.courses[idx]
-    // 换课次就是换名单：上一节的勾选 / 取消状态不能带过来
     this.sync({ courseIdx: idx, courseName: c ? c.label : '', rosterOffIds: [], extraIds: [], errText: '' })
+  },
+
+  selectCourseCard(e) {
+    const idx = Number(e.currentTarget.dataset.idx)
+    const c = this.data.courses[idx]
+    if (!c) return
+    haptic.light()
+    this.sync({ courseIdx: idx, courseName: c.label, rosterOffIds: [], extraIds: [], errText: '' })
   },
 
   toggleRecipient(e) {
@@ -432,5 +472,9 @@ Page({
       this.setData({ errText: msg })
       wx.showToast({ title: msg, icon: 'none' })
     })
+  },
+
+  goHome() {
+    tabNav.go('/pages/home/home')
   }
 })

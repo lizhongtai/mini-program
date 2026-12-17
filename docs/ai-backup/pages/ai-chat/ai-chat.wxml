@@ -9,17 +9,20 @@
     bindtap="resetChat"
   >新对话</view>
 
-  <!-- 边界声明：空态完整展开；有消息后自动收折成一行，轻点可展开/收起 -->
-  <view class="ai-lead {{messages.length && !leadExpanded ? 'is-compact' : ''}}" bindtap="toggleLead">
-    <text class="ai-lead__k">确认才动手</text>
-    <text wx:if="{{!messages.length || leadExpanded}}" class="ai-lead__s">课表、课时、出勤、作业都能问。要改的事我会先把参数逐条列出来，你点「确认执行」才生效；批量或撤不回的，只给你原页面入口。</text>
-    <text wx:else class="ai-lead__s ai-lead__s--one">查询秒答 · 写入操作需你点确认才生效（点此展开）</text>
+  <!-- 边界声明 & 微信深度合成合规显著标识：空态完整展开；有消息后自动收折成一行，轻点可展开/收起 -->
+  <view class="ai-lead {{messages.length && !leadExpanded ? 'is-compact' : ''}}" hover-class="ai-lead--h" bindtap="toggleLead">
+    <view class="ai-lead__tags">
+      <text class="ai-lead__k">AI生成</text>
+      <text class="ai-lead__k is-sub">确认才动手</text>
+    </view>
+    <text wx:if="{{!messages.length || leadExpanded}}" class="ai-lead__s">本页面回复内容均由人工智能（AI）生成，仅供参考。课表、课时、出勤、作业都能问；要改的事会先把参数逐条列出来，你点「确认执行」才生效。</text>
+    <text wx:else class="ai-lead__s ai-lead__s--one">内容由人工智能（AI）生成，仅供参考 · 写入操作需确认才生效</text>
   </view>
 
   <!-- ═══ 空态：统一动态大机器人 + 建议问法 ═══ -->
   <view wx:if="{{!messages.length}}" class="ai-hello">
     <view class="ai-hello__hd">
-      <view class="ai-hello__bot-hit" bindtap="pokeBot">
+      <view class="ai-hello__bot-hit" hover-class="ai-hello__bot-hit--h" bindtap="pokeBot">
         <sk-ai-bot size="lg" mood="{{helloMood}}"></sk-ai-bot>
       </view>
       <view class="ai-hello__wt">
@@ -60,6 +63,7 @@
         <view class="ai-av-bot">
           <sk-ai-bot
             size="sm"
+            paused="{{index < messages.length - 1 && !item.pending && !item.streaming}}"
             mood="{{item.pending ? 'thinking' : (item.streaming ? 'talking' : (item.error || (item.failure && item.failure.fatal) ? 'error' : 'idle'))}}"
           ></sk-ai-bot>
         </view>
@@ -174,7 +178,8 @@
                   >确认执行</view>
                   <view
                     wx:else
-                    class="ai-cf__yes is-disabled"
+                    class="ai-cf__yes"
+                    hover-class="ai-cf__yes--h"
                     data-t="{{item.question}}"
                     bindtap="retryAsk"
                   >重新生成</view>
@@ -237,9 +242,10 @@
             >{{item.failure.kind === 'broken' || item.failure.kind === 'stopped' ? '继续' : '再试一次'}}</view>
           </view>
 
-          <!-- 回复工具条（流式结束后展示一键复制，方便老师带走反馈/文案） -->
-          <view wx:if="{{!item.pending && !item.streaming && (item.hasCopyText || item.text)}}" class="ai-tools">
-            <view class="ai-tool-btn" hover-class="ai-tool-btn--h" data-mid="{{item.id}}" bindtap="copyReply">复制文字</view>
+          <!-- 回复工具条（流式结束后展示显著「AI生成」标识与一键复制） -->
+          <view wx:if="{{!item.pending && !item.streaming && (item.hasCopyText || item.text || (item.blocks && item.blocks.length))}}" class="ai-tools">
+            <view class="ai-gen-badge">AI生成 · 仅供参考</view>
+            <view wx:if="{{item.hasCopyText || item.text}}" class="ai-tool-btn" hover-class="ai-tool-btn--h" data-mid="{{item.id}}" bindtap="copyReply">复制文字</view>
           </view>
 
           <!-- 追问 -->
@@ -260,7 +266,7 @@
     </block>
   </view>
 
-  <view class="ai-end" style="padding-bottom:{{keyboardHeight ? keyboardHeight + 132 : safeBottom + 132}}px" aria-hidden="true">— 确认才执行 · 数据来自你的账号权限范围 —</view>
+  <view class="ai-end" style="padding-bottom:{{keyboardHeight ? keyboardHeight + 132 : safeBottom + 132}}px" aria-hidden="true">— 以上内容由人工智能（AI）生成，仅供参考 · 确认才执行 —</view>
 </sk-shell>
 
 <!-- ═══ 底部输入区（横向快捷指令 + 多行自适应 textarea + 发送/停止双态按钮） ═══ -->
@@ -315,5 +321,6 @@
       <text>发送</text>
     </view>
   </view>
+  <view class="ai-bar__tip">内容由人工智能（AI）生成，仅供参考，请注意甄别</view>
 </view>
 </sk-theme>

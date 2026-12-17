@@ -15,7 +15,7 @@
 .ai-new-btn {
   padding: 4px 10px;
   font-family: var(--sk-sans);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink2);
@@ -50,18 +50,18 @@
 .ai-lead__k {
   flex: 0 0 auto;
   padding: 1px 5px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
   color: var(--sk-red-text);
   background: var(--sk-red-face);
-  border-radius: 3px;
+  border-radius: var(--sk-r-sm);
 }
 
 .ai-lead__s {
   flex: 1;
   min-width: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--ink3-text);
 }
@@ -103,7 +103,7 @@
   align-self: center;
   padding: 2px 9px;
   font-family: var(--sk-sans);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
   background: var(--sk-warm-2);
@@ -127,14 +127,14 @@
 .ai-hello__s {
   display: block;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--ink3-text);
 }
 
 .ai-hello__lbl {
   margin: 18px 2px 9px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .6px;
   color: var(--ink3-text);
@@ -167,7 +167,7 @@
 .ai-note {
   margin-top: 16px;
   padding: 9px 11px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--ink3-text);
   background: var(--sk-fill-weak);
@@ -200,14 +200,14 @@
   height: 24px;
   margin-top: 2px;
   font-family: var(--sk-kai);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 22px;
   color: var(--sk-blue-text);
   text-align: center;
   background: var(--sk-blue-face);
   border: 1px solid var(--sk-blue-line);
-  border-radius: 7px;
+  border-radius: var(--sk-r-md);
 }
 
 .ai-col {
@@ -254,7 +254,7 @@
   margin-top: 6px;
   padding: 0 2px;
   font-family: var(--sk-sans);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.02em;
   color: var(--ink3-text);
@@ -276,10 +276,10 @@
   padding: 1px 5px;
   margin: 0 2px;
   font-family: var(--sk-sans);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--sk-blue-text);
   background: var(--sk-blue-face);
-  border-radius: 4px;
+  border-radius: var(--sk-r-sm);
 }
 
 .ai-caret {
@@ -306,12 +306,12 @@
 .ai-tool-btn {
   padding: 3px 8px;
   font-family: var(--sk-sans);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
   background: var(--sk-warm-2);
   border: 1px solid var(--sk-line);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .ai-tool-btn--h {
@@ -358,7 +358,7 @@
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .5px;
   color: var(--ink3-text);
@@ -367,7 +367,7 @@
 
 .ai-card__cnt {
   flex: 0 0 auto;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: 0;
   color: var(--ink3-text);
@@ -375,7 +375,7 @@
 
 .ai-card__sub {
   margin-top: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--ink3-text);
 }
@@ -398,7 +398,7 @@
 }
 
 .ai-metric__u {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink3-text);
 }
 
@@ -426,7 +426,7 @@
 
 .ai-kv__k {
   flex: 0 0 auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink3-text);
 }
 
@@ -468,7 +468,7 @@
 .ai-li__h {
   display: block;
   margin-top: 2px;
-  font-size: 9.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--ink3-text);
 }
@@ -476,7 +476,7 @@
 .ai-li__v {
   flex: 0 0 auto;
   max-width: 42%;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--ink2);
   text-align: right;
@@ -513,13 +513,13 @@
   display: inline-block;
   margin-top: 5px;
   padding: 1px 6px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.6;
   letter-spacing: .4px;
   color: var(--sk-red-text);
   background: var(--sk-red-face);
-  border-radius: 3px;
+  border-radius: var(--sk-r-sm);
 }
 
 .ai-todo__t {
@@ -533,7 +533,7 @@
 
 .ai-todo__d {
   margin-top: 3px;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--sk-yellow-text);
 }
@@ -551,7 +551,7 @@
 
 .ai-todo__k {
   flex: 0 0 40px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--sk-yellow-text);
 }
 
@@ -565,7 +565,7 @@
 .ai-todo__miss {
   margin-top: 7px;
   padding: 6px 8px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--sk-red-text);
   background: var(--sk-red-soft);
@@ -581,7 +581,7 @@
   color: var(--sk-warm-13);
   text-align: center;
   background: var(--red);
-  border-radius: 8px;
+  border-radius: var(--sk-r-md);
   box-shadow: 1.5px 1.5px 0 var(--sk-shadow);
   transition: transform .12s ease-out, box-shadow .12s ease-out;
 }
@@ -608,7 +608,7 @@
 .ai-card__es {
   display: block;
   margin-top: 3px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink3-text);
 }
 
@@ -621,7 +621,7 @@
 
 .ai-sug {
   padding: 6px 10px;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.3;
   color: var(--sk-blue-text);
   background: var(--sk-blue-face);
@@ -637,7 +637,7 @@
 
 .ai-end {
   padding: 22px 0 96px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: .5px;
   color: var(--ink3);
   text-align: center;
@@ -672,7 +672,7 @@
   flex: 0 0 auto;
   padding: 4px 10px;
   font-family: var(--sk-sans);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink2);
@@ -721,7 +721,7 @@
   min-width: 54px;
   padding: 0 13px;
   height: 32px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 32px;
   color: var(--ink3-text);
@@ -811,13 +811,13 @@
   flex: 0 0 auto;
   padding: 1px 6px;
   font-family: var(--sk-sans);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.6;
   letter-spacing: .3px;
   color: var(--ink3-text);
   border: 1px solid var(--sk-line);
-  border-radius: 3px;
+  border-radius: var(--sk-r-sm);
 }
 
 /* 「这件事这轮没做」：虚线左条，比正文轻，但不能看不见 */
@@ -825,12 +825,12 @@
   margin-top: 6px;
   padding: 7px 9px;
   font-family: var(--sk-sans);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--ink3-text);
   background: var(--sk-warm-3);
   border-left: 2px dashed var(--sk-line);
-  border-radius: 0 6px 6px 0;
+  border-radius: var(--sk-r-sm);
 }
 
 /* ---------- 确认卡 ---------- */
@@ -848,13 +848,13 @@
   display: inline-block;
   padding: 1px 6px;
   font-family: var(--sk-sans);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.6;
   letter-spacing: .3px;
   color: var(--sk-red-text);
   background: var(--sk-red-face);
-  border-radius: 3px;
+  border-radius: var(--sk-r-sm);
 }
 
 .ai-cf__t {
@@ -868,7 +868,7 @@
 .ai-cf__d {
   margin-top: 3px;
   font-family: var(--sk-sans);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--ink3-text);
 }
@@ -889,7 +889,7 @@
 .ai-cf__k {
   flex: 0 0 58px;
   font-family: var(--sk-sans);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--ink3-text);
 }
@@ -907,7 +907,7 @@
 .ai-cf__im {
   margin-top: 8px;
   font-family: var(--sk-sans);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--sk-red-text);
 }
@@ -929,7 +929,7 @@
   text-align: center;
   color: var(--ink3-text);
   border: 1px solid var(--sk-line);
-  border-radius: 8px;
+  border-radius: var(--sk-r-md);
 }
 
 .ai-cf__no--h {
@@ -945,7 +945,7 @@
   text-align: center;
   color: var(--sk-warm-13);
   background: var(--red);
-  border-radius: 8px;
+  border-radius: var(--sk-r-md);
   box-shadow: 1.5px 1.5px 0 var(--sk-shadow);
 }
 
@@ -968,7 +968,7 @@
 .ai-cf__tt {
   margin-top: 7px;
   font-family: var(--sk-sans);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   text-align: center;
   color: var(--ink3-text);
@@ -986,14 +986,14 @@
   display: inline-block;
   padding: 1px 6px;
   font-family: var(--sk-sans);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.6;
   letter-spacing: .3px;
   color: var(--sk-green-text);
   background: var(--card);
   border: 1px solid var(--sk-green-line);
-  border-radius: 3px;
+  border-radius: var(--sk-r-sm);
 }
 
 .ai-rc__t {
@@ -1007,7 +1007,7 @@
 .ai-rc__d {
   margin-top: 3px;
   font-family: var(--sk-sans);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--ink3-text);
 }
@@ -1042,7 +1042,7 @@
   flex: 1;
   min-width: 0;
   font-family: var(--sk-sans);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--ink2);
 }
@@ -1051,13 +1051,13 @@
   flex: 0 0 auto;
   padding: 4px 9px;
   font-family: var(--sk-sans);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
   color: var(--sk-red-text);
   background: var(--card);
   border: 1px solid var(--sk-red-line);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .ai-fail__go--h {
@@ -1082,7 +1082,7 @@
 
 .ai-typing-txt {
   margin-left: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink3-text);
   letter-spacing: .2px;
@@ -1100,4 +1100,57 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ai-row, .ai-card--receipt, .ai-caret, .ai-dot { animation: none; }
+}
+
+
+/* ═══ 现代轻手账 v2 统一覆写与交互补丁 ═══ */
+.ai-lead--h,
+.ai-hello__bot-hit--h,
+.ai-cf__yes--h {
+  opacity: .78;
+}
+.ai-card,
+.ai-bub {
+  border-radius: var(--sk-r-lg);
+}
+
+
+/* ---------- 深度合成合规：显著「AI生成 / 人工智能生成」标识（全语义变量，深浅自适应） ---------- */
+.ai-lead__tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ai-lead__k.is-sub {
+  color: var(--sk-blue-text);
+  background: var(--sk-blue-face);
+  border: 1px solid var(--sk-blue-line);
+}
+
+.ai-gen-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-family: var(--sk-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--sk-blue-text);
+  background: var(--sk-blue-face);
+  border: 1px solid var(--sk-blue-line);
+  border-radius: 999px;
+  margin-right: auto;
+}
+
+.ai-bar__tip {
+  margin-top: 5px;
+  font-family: var(--sk-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: .3px;
+  color: var(--ink3-text);
+  text-align: center;
 }

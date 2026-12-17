@@ -25,7 +25,9 @@ function showLoading(text) {
 }
 function hideLoading() {
   loadingCount = Math.max(0, loadingCount - 1)
-  if (loadingCount === 0) wx.hideLoading()
+  if (loadingCount === 0) {
+    try { wx.hideLoading({ fail() {} }) } catch (e) {}
+  }
 }
 
 function toUrl(url, query) {
@@ -44,19 +46,91 @@ function refreshTokenAndRetry() {
   if (_refreshPromise) return _refreshPromise
   const refreshToken = wx.getStorageSync('refresh_token')
   const accessToken = wx.getStorageSync('access_token')
-  if (!refreshToken || !accessToken) return Promise.reject(new Error('登录已过期，请重新登录'))
+  if (!refreshToken || !accessToken) return Promise.reject({ __refreshFailed: true, message: '登录已过期，请重新登录' })
   _refreshPromise = rawRequest({
     url: '/api/auth/refresh',
     method: 'POST',
     data: { refreshToken }
   }).then((res) => {
+    if (!res || !res.accessToken) {
+      throw { __refreshFailed: true, message: '刷新令牌失败，请重新登录' }
+    }
     wx.setStorageSync('access_token', res.accessToken)
     if (res.refreshToken) wx.setStorageSync('refresh_token', res.refreshToken)
     return true
+  }).catch((err) => {
+    throw Object.assign({ __refreshFailed: true }, err instanceof Error ? { message: err.message } : err)
   }).finally(() => {
     _refreshPromise = null
   })
   return _refreshPromise
+}
+
+function extractErrorMessage(rawData, statusCode, fallback) {
+  let body = rawData
+  if (typeof body === 'string') {
+    const trimmed = body.trim()
+    if (trimmed) {
+      try {
+        body = JSON.parse(trimmed)
+      } catch (e) {
+        // 非 HTML 的纯文本报错直接透传（截断过长响应）
+        if (!/^<(!doctype|html)/i.test(trimmed)) {
+          return trimmed.length > 120 ? trimmed.slice(0, 120) + '…' : trimmed
+        }
+        body = null
+      }
+    } else {
+      body = null
+    }
+  }
+
+  if (body && typeof body === 'object') {
+    const direct = [body.message, body.msg, body.detail, body.error, body.errorMessage]
+      .find((v) => typeof v === 'string' && v.trim())
+    if (direct) return direct.trim()
+
+    // ASP.NET Core ValidationProblemDetails: { title, errors: { Field: ['err1', ...] } }
+    if (body.errors) {
+      const list = []
+      if (Array.isArray(body.errors)) {
+        body.errors.forEach((it) => {
+          if (typeof it === 'string' && it.trim()) list.push(it.trim())
+          else if (it && typeof it.message === 'string' && it.message.trim()) list.push(it.message.trim())
+        })
+      } else if (typeof body.errors === 'object') {
+        Object.keys(body.errors).forEach((k) => {
+          const val = body.errors[k]
+          if (Array.isArray(val)) {
+            val.forEach((v) => { if (typeof v === 'string' && v.trim()) list.push(v.trim()) })
+          } else if (typeof val === 'string' && val.trim()) {
+            list.push(val.trim())
+          }
+        })
+      }
+      if (list.length) return list.slice(0, 2).join('；')
+    }
+
+    if (typeof body.title === 'string' && body.title.trim()) {
+      return body.title.trim()
+    }
+    if (body.code !== undefined && body.code !== 0 && typeof body.data === 'string' && body.data.trim()) {
+      return body.data.trim()
+    }
+  }
+
+  if (statusCode === 403) return '无权限执行此操作'
+  if (statusCode === 404) return '请求的资源不存在'
+  if (statusCode === 429) return '操作过于频繁，请稍后再试'
+  return fallback || ('请求失败 ' + statusCode)
+}
+
+function parseBody(rawData) {
+  if (rawData && typeof rawData === 'object') return rawData
+  if (typeof rawData === 'string') {
+    try { return JSON.parse(rawData) || {} } catch (e) { return {} }
+  }
+  return {}
 }
 
 function rawRequest(options) {
@@ -72,16 +146,16 @@ function rawRequest(options) {
         options.header || {}
       ),
       success(res) {
-        const body = res.data || {}
+        const body = parseBody(res.data)
         if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
           resolve(body.data)
         } else if (res.statusCode === 401) {
           // 交由调用方的重试逻辑处理
-          reject({ __unauthorized: true, message: body.message || '登录已过期' })
+          reject({ __unauthorized: true, message: extractErrorMessage(res.data, res.statusCode, '登录已过期') })
         } else if (body.code !== undefined && body.code !== 0) {
-          reject(new Error(body.message || '请求失败'))
+          reject(new Error(extractErrorMessage(res.data, res.statusCode, '请求失败')))
         } else {
-          reject(new Error(body.message || '请求失败 ' + res.statusCode))
+          reject(new Error(extractErrorMessage(res.data, res.statusCode, '请求失败 ' + res.statusCode)))
         }
       },
       fail() {
@@ -93,17 +167,24 @@ function rawRequest(options) {
 
 const request = (options) => {
   const opts = options || {}
-  const showLoadingFlag = opts.loading !== false
+  const showLoadingFlag = opts.loading !== false && !opts.silent
   if (showLoadingFlag) showLoading(opts.loadingText)
+  const reqUrl = String(opts.url || '')
+  // 登录与刷新令牌接口的 401 属于正常业务拒绝（如账号密码错、微信手机号未录入系统），直接透出真实原因，绝不刷新令牌或重刷登录页
+  const isAuthEndpoint = /\/api\/auth\/(login|wechat-login|account-login|refresh)(\?|$)/i.test(reqUrl)
   const p = rawRequest(opts).catch((err) => {
     if (!err || !err.__unauthorized) throw err
+    if (isAuthEndpoint) {
+      throw new Error(err.message || '登录失败，请检查账号信息')
+    }
     // 401：复用模块级单例刷新令牌后重试一次，避免并发刷新风暴
     return refreshTokenAndRetry().then(() => rawRequest(opts)).catch((e2) => {
-      // 续期链路不可用（后端 /api/auth/refresh 依赖 Redis）时，
-      // 旧逻辑会把错误抛回页面，首页于是只剩一张空卡、看不出发生了什么。
-      // 这里显式清登录态并送回登录页，保证「为什么没数据」是可解释的。
-      forceReLogin(e2)
-      throw new Error('登录已过期，请重新登录')
+      // 仅在刷新失败或重试仍返回 401 时才踢回登录页；普通业务/网络错误直接透传，避免单接口异常误踢
+      if (e2 && (e2.__refreshFailed || e2.__unauthorized)) {
+        forceReLogin(e2)
+        throw new Error('登录已过期，请重新登录')
+      }
+      throw e2
     })
   })
   return p.finally(() => {
@@ -126,8 +207,16 @@ function forceReLogin(err) {
     wx.removeStorageSync('access_token')
     wx.removeStorageSync('refresh_token')
     wx.removeStorageSync('user_info')
+    wx.removeStorageSync('mochi_role')
+    wx.removeStorageSync('sk_active_child_id')
     wx.removeStorageSync('sk_weather_cache_v3')
     badge.clear()
+    const app = getApp()
+    if (app && app.globalData) {
+      app.globalData.role = 'student'
+      app.globalData.activeChildId = 0
+      app.globalData.authed = false
+    }
   } catch (e) {}
   setTimeout(() => {
     wx.reLaunch({
@@ -160,14 +249,13 @@ function rawUpload(url, filePath, o) {
       ),
       formData: o.formData || {},
       success(res) {
-        let body = {}
-        try { body = JSON.parse(res.data || '{}') } catch (e) { body = {} }
+        const body = parseBody(res.data)
         if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
           resolve(body.data)
         } else if (res.statusCode === 401) {
-          reject({ __unauthorized: true, message: body.message || '登录已过期' })
+          reject({ __unauthorized: true, message: extractErrorMessage(res.data, res.statusCode, '登录已过期') })
         } else {
-          reject(new Error(body.message || ('上传失败 ' + res.statusCode)))
+          reject(new Error(extractErrorMessage(res.data, res.statusCode, '上传失败 ' + res.statusCode)))
         }
       },
       fail() {
@@ -190,8 +278,11 @@ function upload(url, filePath, opts) {
   return rawUpload(url, filePath, o).catch((err) => {
     if (!err || !err.__unauthorized) throw err
     return refreshTokenAndRetry().then(() => rawUpload(url, filePath, o)).catch((e2) => {
-      forceReLogin(e2)
-      throw new Error('登录已过期，请重新登录')
+      if (e2 && (e2.__refreshFailed || e2.__unauthorized)) {
+        forceReLogin(e2)
+        throw new Error('登录已过期，请重新登录')
+      }
+      throw e2
     })
   }).finally(() => {
     if (showLoadingFlag) hideLoading()

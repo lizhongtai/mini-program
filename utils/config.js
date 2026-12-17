@@ -19,14 +19,18 @@
 
 // ⚠️ 改成「运行后端的那台电脑」的局域网 IP（Windows: ipconfig；macOS: ifconfig | grep inet）
 // 本机实测：192.168.2.34（与 MinIO 的 PublicEndpoint 同一台机，真机同 Wi-Fi 可直达）
-const LAN_IP = '192.168.30.127'
+
+//公司
+const LAN_IP = '192.168.2.28'
+
+//const LAN_IP = '192.168.2.33'
 const PORT = 5001
 
 const DEVTOOLS_HOST = 'http://localhost:' + PORT
 const DEVICE_HOST = 'http://' + LAN_IP + ':' + PORT
 
-// ⚠️ 上线前替换为已备案的 HTTPS 域名，并在小程序后台「开发管理 → 服务器域名」配置 request 合法域名
-const PROD_HOST = 'https://api.example.com'
+// 正式线上 HTTPS 接口域名（与微信公众平台「服务器域名」保持一致）
+const PROD_HOST = 'https://api.grettway.com'
 
 function envVersion() {
   try {
@@ -57,10 +61,10 @@ function overrideHost() {
   }
 }
 
+// 真机默认一律走正式线上 HTTPS 域名（避免微信审核真机/体验版 envVersion 返回 develop 时误连公司内网 IP 导致网络连接失败）
+// 仅开发者工具开发态默认连本机 DEVTOOLS_HOST；如需真机连局域网，可在 Console 设置 debug_base_url
 const BASE_URL = overrideHost()
-  || (ENV === 'develop'
-    ? (ON_DEVTOOLS ? DEVTOOLS_HOST : DEVICE_HOST)
-    : PROD_HOST)
+  || (ON_DEVTOOLS && ENV === 'develop' ? DEVTOOLS_HOST : PROD_HOST)
 
 const IS_LOCAL = /localhost|127\.0\.0\.1/.test(BASE_URL)
 

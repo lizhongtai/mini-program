@@ -1,42 +1,18 @@
-/* ═══ 首页 · 书桌一角（Ink desk corner · 539:208 比例手账和纸胶带贴画） ═══ */
+/* ═══ 首页 · 无界宣纸手绘书桌（539:316 加高全融合版 · 零边框柔晕融入页面底色） ═══ */
 .id-wrap {
   position: relative;
   width: 100%;
-  margin-top: 14px;
+  margin: 0 0 8rpx;
 }
 
-/* 顶部居中微斜半透明和纸胶带（复用全站 --sk-tape-* 令牌，零硬编码） */
-.id-tape {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  width: 66px;
-  height: 17px;
-  margin-left: -33px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--sk-tape-face) 0 6px,
-    var(--sk-tape-face-2) 6px 12px
-  );
-  border-left: 1px dashed var(--sk-tape-line);
-  border-right: 1px dashed var(--sk-tape-line);
-  box-shadow: 0 2px 4px var(--sk-tape-shadow);
-  transform: rotate(-2.2deg);
-  z-index: 5;
-  pointer-events: none;
-}
-
-.id-card {
+.id-stage {
   position: relative;
   width: 100%;
-  /* 539 : 208 黄金宽幅比例，手机端约 134~144px 高，紧凑不占屏 */
-  aspect-ratio: 539 / 208;
-  min-height: 132px;
+  aspect-ratio: 539 / 316;
+  min-height: 204px;
   box-sizing: border-box;
-  border: 1px dashed var(--sk-line-strong);
-  border-radius: 6px;
-  background: var(--card);
-  box-shadow: 0 3px 10px var(--sk-shadow-weak);
+  border-radius: 36rpx;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -46,28 +22,87 @@
   display: block;
 }
 
-/* 台灯与拉绳热区（对应 539×208 中 x∈[75,215], y∈[30,175]） */
+/* 四周极柔边缘羽化遮罩：只做淡淡底色晕染区分，绝不出现硬边框线 */
+.id-fade {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.id-fade--t {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22px;
+  background: linear-gradient(180deg, var(--paper) 0%, transparent 100%);
+}
+
+.id-fade--b {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  background: linear-gradient(0deg, var(--paper) 0%, transparent 100%);
+}
+
+.id-fade--l {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  background: linear-gradient(90deg, var(--paper) 0%, transparent 100%);
+}
+
+.id-fade--r {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  background: linear-gradient(270deg, var(--paper) 0%, transparent 100%);
+}
+
+/* 交互热区 ①：左下折臂台灯与拉绳（随台灯左移至 x∈[54,174], y∈[138,284]） */
 .id-lamp-hit {
   position: absolute;
-  left: 14%;
-  top: 14%;
-  width: 26%;
-  height: 74%;
+  left: 10%;
+  top: 44%;
+  width: 22%;
+  height: 46%;
+  z-index: 4;
+}
+
+/* 交互热区 ②：正中墙面宣纸问候信笺（x∈[152,336], y∈[24,146]） */
+.id-note-hit {
+  position: absolute;
+  left: 28%;
+  top: 7%;
+  width: 35%;
+  height: 41%;
+  z-index: 3;
+}
+
+/* 交互热区 ③：右侧桌面天气木牌（位于原盆栽处，x∈[390,506], y∈[182,262]） */
+.id-wx-hit {
+  position: absolute;
+  left: 72%;
+  top: 56%;
+  width: 24%;
+  height: 29%;
   z-index: 3;
 }
 
 .id-hint {
   position: absolute;
-  left: 8px;
-  bottom: 5px;
-  padding: 1.5px 6px;
+  left: 10px;
+  bottom: 6px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: var(--sk-float-mid);
-  border: 1px dashed var(--sk-line);
+  background: var(--sk-float-soft);
   font-family: var(--sk-sans);
   font-size: 9px;
-  font-weight: 700;
-  color: var(--ink2);
+  font-weight: 600;
+  color: var(--ink3-text);
   pointer-events: none;
-  opacity: .82;
+  opacity: .78;
+  z-index: 5;
 }

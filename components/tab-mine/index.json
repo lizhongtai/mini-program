@@ -1,0 +1,9 @@
+{
+  "component": true,
+  "styleIsolation": "apply-shared",
+  "usingComponents": {
+    "sk-navbar": "/components/sk-navbar/sk-navbar",
+    "sk-lanyard": "/components/sk-lanyard/sk-lanyard",
+    "sk-poetry-book": "/components/sk-poetry-book/sk-poetry-book"
+  }
+}

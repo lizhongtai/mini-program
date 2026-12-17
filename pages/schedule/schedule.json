@@ -1,10 +1,6 @@
 {
   "navigationStyle": "custom",
-  "backgroundColor": "#fbf6ea",
-  "usingComponents": {
-    "sk-navbar": "/components/sk-navbar/sk-navbar",
-    "sk-theme": "/components/sk-theme/sk-theme"
-  },
-  "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundColor": "@bgColor",
+  "backgroundTextStyle": "@bgTxtStyle",
+  "usingComponents": {}
 }

@@ -51,17 +51,23 @@ function fontSwapped(rects) {
 
 Component({
   data: {
-    // 当前档位对应的载体 class（'' = 跟随系统）
-    themeCls: '',
-    // 内联楷体是否已就位（未就位时 .sk-in 入场淡入被按住）
-    fontReady: false
+    // 当前档位对应的载体 class（attached 时同步刷新并放行 themeReady，彻底杜绝手动深色首帧闪白）
+    themeCls: theme.themeClass(),
+    themeReady: false,
+    // 直接放行首帧渲染，不再用 opacity:0 阻塞页面导致切页白屏闪动
+    fontReady: true
   },
 
   lifetimes: {
     attached() {
       // 订阅档位变化 → 换 class（手动档切换的唯一入口）
       this._unsub = theme.subscribe(() => this.applyTheme())
-      this.applyTheme()
+      const cls = theme.themeClass()
+      const patch = {}
+      if (cls !== this.data.themeCls) patch.themeCls = cls
+      if (!this.data.themeReady) patch.themeReady = true
+      if (Object.keys(patch).length) this.setData(patch)
+      theme.syncWindowBackground()
     },
     ready() {
       // 首帧布局完成后才量探针与字体宽度（attached 时节点未排版，读数无效）
@@ -81,6 +87,9 @@ Component({
 
   pageLifetimes: {
     show() {
+      // 切页/从后台切回时立刻同步主题 class 与原生窗口底色，杜绝夜间切 Tab 闪白
+      this.applyTheme()
+      theme.syncWindowBackground()
       // 从后台切回：媒体查询可能已变（transitionend 在后台不触发），重新量一次
       if (this._ready) this.probeSystem()
       // 定时器可能被后台节流掐掉过：回到前台补一次，别把页面留在按住状态

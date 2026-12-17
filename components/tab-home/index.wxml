@@ -1,0 +1,308 @@
+<sk-navbar>
+  <view slot="left" class="tb-l">
+    <!-- 左上角：纤巧温润机构切换胶囊 -->
+    <view
+      class="tb-tenant {{canSwitchTenant ? 'is-switchable' : ''}}"
+      hover-class="tb-tenant--h"
+      bindtap="openTenantPicker"
+    >
+      <view class="tb-tn-ico">
+        <view class="tb-tn-seal">
+          <view class="tb-tn-roof"></view>
+          <view class="tb-tn-body">
+            <view class="tb-tn-win"></view>
+            <view class="tb-tn-win"></view>
+          </view>
+        </view>
+      </view>
+      <text class="tb-tn-name">{{currentTenantName || '当前机构'}}</text>
+      <text wx:if="{{canSwitchTenant}}" class="tb-tn-arw">▾</text>
+    </view>
+  </view>
+  <view slot="right" class="tb-acts">
+    <view class="tb-ic" hover-class="tb-ic--h" bindtap="openSearch">
+      <image class="ico" src="/assets/icons/search.png"></image>
+    </view>
+  </view>
+</sk-navbar>
+
+<view class="sk-veil" style="height:{{veilH}}px"></view>
+
+<view class="sk-body sk-in" style="padding-top:{{topPad}}px;padding-bottom:{{bottomPad}}px">
+
+  <!-- ═══ 无界全融合动态书桌（欢迎栏空间全归书桌：撕页大挂历 + 宣纸问候墙贴与朱砂印 + 窗台天气木立牌 + 拉灯切暗色 + 全套桌面物件） ═══ -->
+  <sk-ink-desk
+    class="sk-st-1"
+    greet="{{greet}}"
+    teacher-name="{{teacherName}}"
+    role-name="{{roleName}}"
+    cal-month-label="{{calMonthLabel}}"
+    date-week="{{dateWeek}}"
+    cal-day="{{calDay}}"
+    weather-city="{{weatherCity}}"
+    weather-temp="{{weatherTemp}}"
+    weather-text="{{weatherText}}"
+    weather-kind="{{weatherKind}}"
+    seal="{{seal}}"
+    meter-total="{{meterTotal}}"
+    meter-done="{{meterDone}}"
+    next-name="{{nextName}}"
+    next-time="{{nextTime}}"
+    next-pre="{{nextPre}}"
+    greet-live="{{greetLive}}"
+    greet-verse="{{greetVerse}}"
+    bind:refreshweather="loadWeather"
+    bind:flipseal="flipSeal"
+    bind:goschedule="goSchedule"
+  ></sk-ink-desk>
+
+  <view class="pdiv sk-st-2">
+    <text class="lb">今日课程</text>
+    <view class="r"></view>
+    <text class="sm">{{cardsLoading ? '正在读课表…' : (cardsEmpty ? '今天没有排课' : cards.length + ' 门 · 点左侧索引仓抽卡')}}</text>
+  </view>
+
+  <view wx:if="{{cardsEmpty && cardsLoading}}" class="home-deck-skel">
+    <view class="sk-tape home-empty-tape"></view>
+    <view class="hds-top">
+      <view class="hds-pill"></view>
+      <view class="hds-time"></view>
+    </view>
+    <view class="hds-title"></view>
+    <view class="hds-sub"></view>
+    <view class="hds-foot">
+      <view class="hds-tag"></view>
+      <view class="hds-btn"></view>
+    </view>
+  </view>
+  <view wx:elif="{{cardsEmpty}}" class="home-empty">
+    <view class="sk-tape home-empty-tape"></view>
+    <view class="he-t">{{loadError ? '没能读到课表' : '今天空着'}}</view>
+    <view class="he-err" wx:if="{{loadError}}">{{loadError}}</view>
+    <block wx:else>
+      <view class="he-s">{{role === 'teacher' ? '今天没有排课，正好把作业批完、反馈写完' : '今天没有排课，去课表看看近期安排'}}</view>
+      <view class="sk-btn he-btn" hover-class="sk-btn--h" bindtap="goSchedule">去课表看看 ›</view>
+    </block>
+    <view wx:if="{{loadError}}" class="home-empty-acts">
+      <view class="sk-btn he-btn" hover-class="sk-btn--h" bindtap="retry">再试一次</view>
+    </view>
+  </view>
+  <sk-deck wx:else id="homeDeck" cards="{{cards}}" bind:cardaction="onCardAct" bind:carddetail="onCardDetail" bind:touchdiag="onTouchDiag"></sk-deck>
+
+  <view wx:if="{{debug}}" class="diag-box">
+    <text class="dg-t">叠卡诊断</text>
+    <text class="dg-s">卡 {{cards.length}} 张 · 空态 {{cardsEmpty ? '是' : '否'}} · 载入中 {{cardsLoading ? '是' : '否'}}</text>
+    <text class="dg-s">{{loadError ? '报错：' + loadError : '无报错'}}</text>
+    <text class="dg-s dg-live">{{diagText || '在卡片上按住上下拖，看这里有没有数字跳'}}</text>
+  </view>
+
+  <!-- ═══ 今日读数 = 票根存折（位于今日课程叠卡下方） ═══ -->
+  <view class="tk-book sk-st-3">
+    <view class="tk-stub" wx:for="{{stats}}" wx:key="k"
+          data-act="{{item.act}}" bindtap="goNote" hover-class="tk-stub--h">
+      <text class="tk-cap">{{item.k}}</text>
+      <view class="tk-v" style="color:{{item.c}}">{{item.v}}<text class="tk-u" wx:if="{{item.u}}">{{item.u}}</text></view>
+      <view class="tk-tl">
+        <view class="tk-zero" wx:if="{{item.tlZero}}"></view>
+        <view class="tk-s {{it2}}" wx:for="{{item.tl}}" wx:for-item="it2" wx:key="index"></view>
+        <text class="tk-more" wx:if="{{item.tlMore}}">…</text>
+      </view>
+      <text class="tk-no" wx:if="{{item.no}}">{{item.no}}</text>
+      <text class="tk-badge" wx:if="{{item.badge}}">{{item.badge}}</text>
+      <text class="tk-to">›</text>
+    </view>
+  </view>
+
+  <!-- ═══ 快捷手账印签带：高频动作紧贴叠卡，一伸手就够得到 ═══ -->
+  <view class="quick-strip sk-st-3">
+    <view class="qseal" bindtap="goScan" hover-class="qseal--h">
+      <view class="qseal-ico">{{role === 'teacher' ? '码' : '签'}}</view>
+      <view class="qseal-bd">
+        <text class="qseal-t">{{role === 'teacher' ? '签到码' : '扫码签到'}}</text>
+        <text class="qseal-s">{{role === 'teacher' ? '让学生扫一下' : '到教室扫一下'}}</text>
+      </view>
+      <text class="qseal-arr">›</text>
+    </view>
+    <view class="qseal qseal--b" bindtap="goPublish" hover-class="qseal--h">
+      <view class="qseal-ico qseal-ico--b">{{role === 'teacher' ? '业' : '假'}}</view>
+      <view class="qseal-bd">
+        <text class="qseal-t">{{role === 'teacher' ? '布置作业' : '请假申请'}}</text>
+        <text class="qseal-s">{{role === 'teacher' ? '选学员 · 写要求' : '提前说一声'}}</text>
+      </view>
+      <text class="qseal-arr">›</text>
+    </view>
+  </view>
+</view>
+
+<!-- ═══ 搜索浮层：课程 / 作业 / 学员 / 通知（支持进退场平滑过渡） ═══ -->
+<view class="sc-mask {{searchOn ? 'is-open' : ''}}" bindtap="closeSearch" catchtouchmove="noop">
+  <view class="sc-panel" catchtap="noop">
+    <view class="sc-bar">
+      <image class="sc-ico" src="/assets/icons/search.png"></image>
+      <input
+        wx:if="{{searchOn}}"
+        class="sc-in"
+        value="{{searchKey}}"
+        focus="{{searchOn}}"
+        placeholder="搜课程、作业、学员、通知"
+        placeholder-class="sc-ph"
+        confirm-type="search"
+        bindinput="onSearchInput"
+      ></input>
+      <view wx:else class="sc-in"></view>
+      <text class="sc-x" hover-class="sc-x--h" bindtap="closeSearch">取消</text>
+    </view>
+
+    <scroll-view class="sc-body" scroll-y>
+      <view wx:if="{{!searchKey}}" class="sc-hint">
+        <text class="sc-h-t">想找什么？</text>
+        <text class="sc-h-s">课程名、作业标题、学员姓名、通知内容都能搜</text>
+      </view>
+      <view wx:elif="{{!searchGroups.length}}" class="sc-hint">
+        <text class="sc-h-t">没找到「{{searchKey}}」</text>
+        <text class="sc-h-s">换个词试试，或者去对应页面翻一翻</text>
+      </view>
+      <block wx:for="{{searchGroups}}" wx:key="k">
+        <view class="sc-gt">{{item.label}}</view>
+        <view
+          class="sc-row"
+          wx:for="{{item.rows}}"
+          wx:for-item="r"
+          wx:key="id"
+          data-go="{{r.go}}"
+          data-tab="{{r.tab}}"
+          bindtap="openSearchRow"
+          hover-class="sc-row--h"
+        >
+          <view class="sc-rb">
+            <view class="sc-rt">{{r.title}}</view>
+            <view class="sc-rs">{{r.sub}}</view>
+          </view>
+          <text class="sc-ra">›</text>
+        </view>
+      </block>
+    </scroll-view>
+  </view>
+</view>
+
+<!-- ═══ 本节课签到二维码直出弹窗（首页课卡点「扫码签到」直接展示，不跳转二级页） ═══ -->
+<view wx:if="{{lessonQr}}" class="hq-mask" catchtap="noop" catchtouchmove="noop">
+  <view class="hq-card" catchtap="noop">
+    <view class="hq-hd">
+      <view class="hq-title-col">
+        <text class="hq-course">{{lessonQr.course}}</text>
+        <text class="hq-time">{{lessonQr.time}}{{lessonQr.meta ? ' · ' + lessonQr.meta : ''}}</text>
+      </view>
+      <text class="hq-live-tag">{{lessonQr.expired ? '已过期' : '签到中'}}</text>
+    </view>
+
+    <view class="hq-qr-box">
+      <image wx:if="{{lessonQrImg}}" class="hq-qr-img" src="{{lessonQrImg}}" mode="aspectFit" style="width:{{lessonQrSize}}px;height:{{lessonQrSize}}px;"></image>
+      <view wx:else class="hq-qr-ph">正在生成签到码…</view>
+      <view wx:if="{{lessonQr.expired}}" class="hq-qr-expired">
+        <text class="hq-exp-t">签到码已过期</text>
+        <text class="hq-exp-s">点击下方「刷新二维码」重新生成</text>
+      </view>
+    </view>
+
+    <view class="hq-left">{{lessonQr.expired ? '已失效' : ('有效期剩 ' + (lessonQr.leftMin || 0) + ' 分 ' + ((lessonQr.leftSec || 0) < 10 ? '0' + (lessonQr.leftSec || 0) : (lessonQr.leftSec || 0)) + ' 秒')}}</view>
+    <view class="hq-hint">请让学生打开小程序「扫码签到」扫描本节课二维码，点击「停用签到码」可结束并关闭</view>
+
+    <view class="hq-acts">
+      <view class="hq-btn" hover-class="hq-btn--h" catchtap="refreshLessonQr">刷新二维码</view>
+      <view class="hq-btn solid" hover-class="hq-btn--h" catchtap="disableLessonQr">停用签到码</view>
+    </view>
+  </view>
+</view>
+<canvas wx:if="{{lessonQr && !lessonQrImg}}" class="hq-offscreen" canvas-id="homeQrCanvas" style="width:{{lessonQrSize}}px;height:{{lessonQrSize}}px;"></canvas>
+
+<!-- ═══ 取消排课原因弹层（与课次详情页同款纸面语言） ═══ -->
+<view wx:if="{{cxShow}}" class="hcx-mask" bindtap="closeCx" catchtouchmove="noop">
+  <view class="hcx-sheet" catchtap="noop">
+    <view class="hcx-bar"></view>
+    <view class="hcx-t">取消这节课？</view>
+    <view class="hcx-course">{{cxCourse}}{{cxWhen ? (' · ' + cxWhen) : ''}}</view>
+    <view class="hcx-note">取消后该课次会从排课表中移除，{{cxCnt}} 名学员与家长会收到取消通知；填写的原因会一并同步给家长。</view>
+    <textarea
+      class="hcx-reason"
+      value="{{cxReason}}"
+      placeholder="请填写取消原因（必填）"
+      placeholder-class="sk-ph"
+      bindinput="onCxReason"
+      maxlength="60"
+      fixed="{{true}}"
+      cursor-spacing="120"
+    ></textarea>
+    <view class="hcx-acts">
+      <view class="hcx-btn" hover-class="hcx-btn--h" bindtap="closeCx">再想想</view>
+      <view class="hcx-btn solid" hover-class="hcx-btn--h" bindtap="submitCx">{{cxSaving ? '取消中…' : '确认取消'}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- 当天最后一节课结束后的收工动画（与课次详情页统一） -->
+<sk-lamp show="{{lampShow}}" bind:close="onLampClose" />
+
+<!-- ═══ 底部半屏「切换工作室 / 所属机构」弹窗 ═══ -->
+<view wx:if="{{tenantPickerOpen}}" class="tn-mask" bindtap="closeTenantPicker" catchtouchmove="noop">
+  <view class="tn-sheet" catchtap="noop">
+    <view class="tn-handle"></view>
+    <view class="tn-head">
+      <view class="tn-head-l">
+        <text class="tn-title">切换工作室 / 所属机构</text>
+        <text class="tn-sub">切换后所有数据与操作均归属当前机构</text>
+      </view>
+      <view class="tn-close" hover-class="tn-close--h" bindtap="closeTenantPicker">✕</view>
+    </view>
+
+    <scroll-view class="tn-list" scroll-y>
+      <!-- 优雅流光骨架屏（拉取列表或无缓存等待时展示） -->
+      <block wx:if="{{tenantsLoading && !myTenants.length}}">
+        <view class="tn-skel-card" wx:for="{{[1,2,3]}}" wx:key="*this">
+          <view class="tn-skel-seal tn-shimmer"></view>
+          <view class="tn-skel-body">
+            <view class="tn-skel-line tn-skel-line--t tn-shimmer"></view>
+            <view class="tn-skel-meta">
+              <view class="tn-skel-chip tn-shimmer"></view>
+              <view class="tn-skel-code tn-shimmer"></view>
+            </view>
+          </view>
+          <view class="tn-skel-radio tn-shimmer"></view>
+        </view>
+      </block>
+
+      <!-- 机构选项卡片列表 -->
+      <block wx:elif="{{myTenants.length}}">
+        <view
+          wx:for="{{myTenants}}"
+          wx:key="tenantId"
+          class="tn-item {{item.isCurrent ? 'is-cur' : ''}} {{switchingTenantId === item.tenantId ? 'is-busy' : ''}}"
+          hover-class="tn-item--h"
+          data-id="{{item.tenantId}}"
+          data-name="{{item.tenantName}}"
+          bindtap="onSelectTenant"
+        >
+          <view class="tn-seal-wrap {{item.isCurrent ? 'is-cur' : ''}}">
+            <view class="tn-seal {{item.isCurrent ? 'is-cur' : ''}}">{{item.initial}}</view>
+          </view>
+          <view class="tn-info">
+            <text class="tn-name">{{item.tenantName}}</text>
+            <view class="tn-tags">
+              <text class="tn-role-chip {{item.isCurrent ? 'is-cur' : ''}}">{{item.roleLabel}}</text>
+              <text wx:if="{{item.tenantCode}}" class="tn-code">{{item.tenantCode}}</text>
+            </view>
+          </view>
+          <view wx:if="{{switchingTenantId === item.tenantId}}" class="tn-radio is-spin">
+            <view class="tn-spinner"></view>
+          </view>
+          <view wx:elif="{{item.isCurrent}}" class="tn-radio is-on">
+            <view class="tn-check-mark"></view>
+          </view>
+          <view wx:else class="tn-radio"></view>
+        </view>
+      </block>
+
+      <view wx:else class="tn-empty">暂无可切换的机构</view>
+    </scroll-view>
+  </view>
+</view>

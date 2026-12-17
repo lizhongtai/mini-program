@@ -1,0 +1,9 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#fbf6ea",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "sk-shell": "/components/sk-shell/sk-shell",
+    "sk-theme": "/components/sk-theme/sk-theme"
+  }
+}

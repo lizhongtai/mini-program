@@ -43,8 +43,36 @@ function metrics() {
   return _m
 }
 
-/** 同步自定义 tabBar 选中项（每个 tab 页 onShow 调用） */
+/** 读取当前主题对应的页面初始底色（用于 Page.data 首帧初始化，避免 <page-meta> 首帧为空） */
+function initialBg() {
+  try {
+    return require('./theme').pageBg()
+  } catch (e) {
+    return ''
+  }
+}
+
+/** 同步页面原生底色并自动订阅主题变化（解决真机后台 Tab 页未更新 _skBg 导致的切页闪白） */
+function syncBg(page) {
+  try {
+    const theme = require('./theme')
+    const apply = () => {
+      const bg = theme.pageBg()
+      if (page && typeof page.setData === 'function' && page.data && page.data._skBg !== bg) {
+        page.setData({ _skBg: bg })
+      }
+    }
+    apply()
+    if (page && !page._skBgSub) {
+      page._skBgSub = theme.subscribe(apply)
+    }
+    theme.syncWindowBackground()
+  } catch (e) {}
+}
+
+/** 同步自定义 tabBar 选中项与页面原生底色（每个 tab 页 onShow 调用） */
 function syncTab(page, index) {
+  syncBg(page)
   if (typeof page.getTabBar === 'function' && page.getTabBar()) {
     const tb = page.getTabBar()
     if (typeof tb.syncActive === 'function') tb.syncActive(index)
@@ -181,6 +209,8 @@ function hhmm(v) {
 
 module.exports = {
   metrics,
+  initialBg,
+  syncBg,
   syncTab,
   celestialMode,
   greeting,

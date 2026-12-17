@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "sk-theme": "/components/sk-theme/sk-theme",
+    "sk-shell": "/components/sk-shell/sk-shell"
+  }
+}

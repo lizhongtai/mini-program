@@ -20,7 +20,7 @@
 }
 
 .ca.is-pop {
-  animation: caPop .48s var(--spring);
+  animation: none;
 }
 
 @keyframes caPop {
@@ -31,7 +31,7 @@
 }
 
 .ca--sm.is-pop {
-  animation: caPopSm .48s var(--spring);
+  animation: none;
 }
 
 @keyframes caPopSm {

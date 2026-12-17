@@ -1,0 +1,338 @@
+<wxs module="weekWxs" src="./schedule.wxs"></wxs>
+<sk-navbar>
+  <view slot="left" class="tb-date">
+    <view class="tb-d1">{{dateTop}}</view>
+    <view class="tb-d2">{{dateSub}}</view>
+  </view>
+  <view slot="right" class="tb-acts">
+    <view class="tb-ic" hover-class="tb-ic--h" bindtap="prevWeek">‹</view>
+    <view class="tb-ic wide" hover-class="tb-ic--h" bindtap="toToday">今</view>
+    <view class="tb-ic" hover-class="tb-ic--h" bindtap="nextWeek">›</view>
+  </view>
+</sk-navbar>
+
+<view class="sk-veil" style="height:{{veilH}}px"></view>
+
+<view class="sk-body sk-in" style="padding-top:{{topPad}}px;padding-bottom:{{bottomPad}}px">
+
+  <!-- 头部两行：第一行「月份 + 第几周」，第二行「一句说明 ……… 全部课程（按钮）」。
+       入口原来贴在 28px 标题末尾，标题一长就被 flex-wrap 甩到第二行，像掉在标题下的贴纸；
+       而且它和便签上的装饰胶带撞语义（胶带在这页=装饰，不是控件）。
+       现在独立成一颗小按钮，靠 margin-left:auto 顶到右端，位置稳定、也不会挤标题。 -->
+  <view class="head sk-st-1">
+    <view class="head-top-row">
+      <view class="sk-ht head-t">
+        <text>{{monthText}}</text>
+        <view class="em">第 {{weekNo}} 周</view>
+      </view>
+      <sk-corner-anim class="head-corner" type="calendar" size="sm"></sk-corner-anim>
+    </view>
+    <view class="head-meta">
+      <text class="head-sub">{{weekSub || '这一周的课都在这里'}}</text>
+      <view class="head-more" hover-class="head-more--h" bindtap="goRange">
+        <text class="hm-t">全部课程</text>
+        <text class="hm-a">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 一周七天是七张微转的便签：上排是星期（今天改写「今」）并描一圈红线，
+       中间大字是日期，底下一行是本日节数 —— 节数从节奏柱搬到这里，
+       柱形只负责长短疏密，不再顶一个数字，两者各说一件事、不重复。
+       底行即使空着也占 9px（CSS 固定高），七张便签的日期才排在同一条线上。 -->
+  <view class="days-wrap sk-st-2">
+    <view class="days {{weekAnim}}"
+      weekSeq="{{weekSeq}}"
+      change:weekSeq="{{weekWxs.onWeekReset}}"
+      bindtouchstart="{{weekWxs.onStart}}"
+      bindtouchmove="{{weekWxs.onMove}}"
+      bindtouchend="{{weekWxs.onEnd}}"
+      bindtouchcancel="{{weekWxs.onEnd}}"
+    >
+      <view
+        class="day {{item.on ? 'on' : ''}} {{item.isToday ? 'today' : ''}}"
+        wx:for="{{days}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="pickDay"
+        hover-class="day--h"
+      >
+        <view class="dw {{item.isToday ? 'today' : ''}}">{{item.isToday ? '今' : item.w}}</view>
+        <view class="dn">{{item.d}}</view>
+        <view class="dc2">{{item.cnt}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 本周节奏与「再添一节课」挪到周历正下方：
+       读一行日期 → 看一周疏密 → 缺课就当场补，三件事在同一屏内完成，
+       不用先翻过当天的课再折回来找柱状图。 -->
+  <view class="sk-lbl bars-lbl sk-st-2">本周节奏 <text class="sm rhythm-hint">左右滑切周 · 点柱切日</text></view>
+  <!-- 铅笔排线柱：只表达疏密，不写数字。柱与上方便签同 gap 同栏宽，
+       眼睛从便签往下落时，柱子正对那一天；点柱即切到那天。 -->
+  <view class="bars sk-st-2"
+    bindtouchstart="{{weekWxs.onStart}}"
+    bindtouchmove="{{weekWxs.onMove}}"
+    bindtouchend="{{weekWxs.onEnd}}"
+    bindtouchcancel="{{weekWxs.onEnd}}"
+  >
+    <view
+      class="bar {{item.on ? 'on' : ''}}"
+      hover-class="bar--h"
+      wx:for="{{bars}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="pickDay"
+    >
+      <view class="bi {{item.zero ? 'bi-zero' : ''}}" style="height:{{item.h}}px"></view>
+    </view>
+  </view>
+
+  <!-- 加课做成一条「待写纸条」：虚线边、微倾、硬投影，右侧常驻当前要排到哪一天。
+       日期和日历里选中的那张便签同源（activeKey），点开弹层也已预填同一天。 -->
+  <view wx:if="{{role === 'teacher'}}" class="add-wrap">
+    <view class="add-strip" hover-class="add-strip--h" bindtap="addLesson">
+      <text class="add-plus">＋</text>
+      <text class="add-t">再添一节课</text>
+      <text wx:if="{{addHint}}" class="add-hint">排到 {{addHint}}</text>
+    </view>
+  </view>
+
+  <view class="sk-lbl">{{dayTitle}} <text class="sm">{{dayRange}}</text></view>
+
+  <view wx:if="{{loading && !lessons.length}}" class="wp-skel-list">
+    <view class="wp-skel-card" wx:for="{{[1,2]}}" wx:key="*this">
+      <view class="wp-skel-row">
+        <view class="wp-skel-pill"></view>
+        <view class="wp-skel-pill" style="width:52px"></view>
+      </view>
+      <view class="wp-skel-l1"></view>
+      <view class="wp-skel-l2"></view>
+    </view>
+  </view>
+  <view wx:elif="{{!lessons.length}}" class="day-empty">
+    <view class="sk-tape de-tape"></view>
+    <text class="de-t">{{loadError ? '没能读到课表' : '这天还没有排课'}}</text>
+    <text class="de-s" wx:if="{{!loadError}}">{{role === 'teacher' ? '点上面「再添一节课」安排上' : '换个日期看看其他排课吧'}}</text>
+    <view wx:if="{{loadError}}" class="sk-btn" hover-class="sk-btn--h" bindtap="refreshWeek" style="margin-top:12px">再试一次</view>
+  </view>
+  <view class="tl sk-st-3" wx:else>
+    <block wx:for="{{lessons}}" wx:key="id">
+      <!-- 当天视角实时当前时刻朱红虚线 -->
+      <view wx:if="{{nowInsertIdx === index}}" class="tl-now">
+        <text class="tl-now-t">{{nowTimeStr}}</text>
+        <view class="tl-now-dot"></view>
+        <view class="tl-now-line"></view>
+      </view>
+      <view
+        class="tlrow tlrow-in"
+        style="animation-delay:{{item.delayMs}}ms"
+        bindtap="goLesson"
+        data-id="{{item.id}}"
+        hover-class="tlrow--h"
+      >
+        <view class="tt" style="color:{{item.color}}">
+          <view class="tt-s">{{item.time}}</view>
+          <view wx:if="{{item.end}}" class="tt-e">— {{item.end}}</view>
+          <view wx:if="{{item.durText}}" class="tt-dur">{{item.durText}}</view>
+        </view>
+        <view class="tc" style="{{item.bg ? 'background:' + item.bg : ''}}">
+          <view class="tc-spine" style="background:{{item.dot}}"></view>
+          <view class="dot" style="background:{{item.dot}}"></view>
+          <view class="tc-head">
+            <text class="tcn">{{item.title}}</text>
+          </view>
+          <view class="tc-tags">
+            <text class="tc-room">{{item.room}}</text>
+            <text wx:if="{{item.durText}}" class="tc-dur">{{item.durText}}</text>
+          </view>
+          <view class="tc-people">
+            <view wx:if="{{item.avList.length}}" class="tc-avs">
+              <text class="tc-av" wx:for="{{item.avList}}" wx:for-item="av" wx:key="name">{{av.ch}}</text>
+            </view>
+            <text class="tc-who">{{item.whoText}}</text>
+          </view>
+          <view wx:if="{{item.progText}}" class="tc-prog">
+            <view class="tc-track" style="width:{{item.progCells * 12}}px">
+              <view class="tc-fill" style="width:{{item.progW}}%;background:{{item.dot}}"></view>
+            </view>
+            <text class="tc-pl">{{item.progText}}</text>
+            <text class="tc-go">详情 ›</text>
+          </view>
+          <view wx:if="{{item.noteText}}" class="tc-note">✎ {{item.noteText}}</view>
+          <view wx:if="{{item.seal.length}}" class="stp {{item.sealCls}}">
+            <view class="stp-in"></view>
+            <text class="stp-c" wx:for="{{item.seal}}" wx:for-item="ch" wx:key="*this">{{ch}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+    <view wx:if="{{nowInsertIdx === lessons.length}}" class="tl-now">
+      <text class="tl-now-t">{{nowTimeStr}}</text>
+      <view class="tl-now-dot"></view>
+      <view class="tl-now-line"></view>
+    </view>
+  </view>
+
+  <view wx:if="{{freeNote}}" class="note sched-note">
+    <view class="sk-tape note-tape"></view>
+    <view class="note-t">{{freeNote.t}}</view>
+    <view class="note-s">{{freeNote.s}}</view>
+  </view>
+
+</view>
+
+<!-- ═══ 排课弹层 · 轻手账 v2 底部工作台抽屉 ═══ -->
+<view class="ad-mask ad-v2-mask {{addOn ? 'is-open' : ''}}" bindtap="closeAdd" catchtouchmove="noop">
+  <view class="ad-v2-sheet" catchtap="noop">
+    <view class="ad-v2-bar"></view>
+
+    <view class="ad-v2-hd">
+      <view class="ad-v2-hd-l">
+        <view class="ad-v2-title-row">
+          <view class="ad-v2-accent"></view>
+          <text class="ad-v2-t">再添一节课</text>
+          <text wx:if="{{courseIdx >= 0 && courses.length}}" class="ad-v2-dur">{{courses[courseIdx].dur}} 分钟</text>
+        </view>
+        <text class="ad-v2-s">选课程与开始时间，结束时刻按课程时长自动推算</text>
+      </view>
+      <view class="ad-v2-x" hover-class="ad-v2-tap" bindtap="closeAdd">×</view>
+    </view>
+
+    <block wx:if="{{courses.length}}">
+      <!-- ① 课程选择：可视化课程卡横滑 + 完整课程详情摘要 + 快捷下拉切换 -->
+      <view class="ad-v2-sec">
+        <view class="ad-v2-lb-row">
+          <text class="ad-v2-lb">选择课程 <text class="ad-v2-opt">共 {{courses.length}} 门</text></text>
+          <picker range="{{courses}}" range-key="label" value="{{courseIdx}}" bindchange="onCourse">
+            <view class="ad-v2-all-pick" hover-class="ad-v2-tap">
+              <text>列表快选</text>
+              <text class="ad-v2-arw">▾</text>
+            </view>
+          </picker>
+        </view>
+
+        <scroll-view class="ad-v2-clist" scroll-x enhanced="{{true}}" show-scrollbar="{{false}}">
+          <view class="ad-v2-crow">
+            <view
+              wx:for="{{courses}}"
+              wx:key="id"
+              class="ad-v2-ccard {{index === courseIdx ? 'is-on' : ''}}"
+              hover-class="ad-v2-tap"
+              data-idx="{{index}}"
+              bindtap="selectCourseCard"
+            >
+              <view class="ad-v2-cc-top">
+                <view class="ad-v2-cc-av">{{item.ini}}</view>
+                <text class="ad-v2-cc-dur">{{item.dur}}分钟</text>
+                <view wx:if="{{index === courseIdx}}" class="ad-v2-cc-ck">✓</view>
+              </view>
+              <view class="ad-v2-cc-name">{{item.name}}</view>
+              <view class="ad-v2-cc-tags">
+                <text wx:if="{{item.subject}}" class="ad-v2-cc-tag is-sub">{{item.subject}}</text>
+                <text wx:if="{{item.courseType}}" class="ad-v2-cc-tag">{{item.courseType}}</text>
+                <text wx:if="{{item.room}}" class="ad-v2-cc-tag">{{item.room}}</text>
+                <text wx:if="{{item.teacher}}" class="ad-v2-cc-tag">{{item.teacher}}</text>
+                <text wx:if="{{item.stuCnt}}" class="ad-v2-cc-tag">{{item.stuCnt}}人</text>
+                <text wx:if="{{!item.subject && !item.courseType && !item.room && !item.teacher}}" class="ad-v2-cc-tag">标准课次</text>
+              </view>
+              <view class="ad-v2-cc-foot">
+                <text class="ad-v2-cc-cnt">{{item.stuCnt ? (item.stuCnt + ' 位学员') : '排课时选学员'}}</text>
+                <view wx:if="{{item.avList && item.avList.length}}" class="ad-v2-cc-avs">
+                  <text class="ad-v2-cc-av" wx:for="{{item.avList}}" wx:for-item="av" wx:key="name">{{av.ch}}</text>
+                  <text wx:if="{{item.avMore > 0}}" class="ad-v2-cc-av is-more">+{{item.avMore}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </scroll-view>
+
+        <!-- 已选课程摘要卡 -->
+        <view wx:if="{{courseIdx >= 0 && courses[courseIdx]}}" class="ad-v2-csel">
+          <view class="ad-v2-csel-dot"></view>
+          <view class="ad-v2-csel-bd">
+            <text class="ad-v2-csel-t">{{courses[courseIdx].name}}</text>
+            <text class="ad-v2-csel-m">{{courses[courseIdx].metaLine}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- ② 日期 + 开始时间双列舱 + 时段预览条 -->
+      <view class="ad-v2-sec">
+        <view class="ad-v2-grid">
+          <view class="ad-v2-col">
+            <text class="ad-v2-lb">上课日期</text>
+            <picker mode="date" value="{{date}}" bindchange="onDate">
+              <view class="ad-v2-box" hover-class="ad-v2-tap">
+                <text class="ad-v2-bv">{{date}}</text>
+                <text class="ad-v2-arw">▾</text>
+              </view>
+            </picker>
+          </view>
+          <view class="ad-v2-col">
+            <text class="ad-v2-lb">开始时刻</text>
+            <picker mode="time" value="{{time}}" bindchange="onTime">
+              <view class="ad-v2-box" hover-class="ad-v2-tap">
+                <text class="ad-v2-bv">{{time}}</text>
+                <text class="ad-v2-arw">▾</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+        <view wx:if="{{endTime}}" class="ad-v2-slot">
+          <view class="ad-v2-sdot"></view>
+          <text class="ad-v2-slb">本节时段</text>
+          <text class="ad-v2-sval">{{time}} — {{endTime}}</text>
+        </view>
+      </view>
+
+      <!-- ③ 上课地点 -->
+      <view class="ad-v2-sec">
+        <text class="ad-v2-lb">上课地点 <text class="ad-v2-opt">选填</text></text>
+        <input
+          wx:if="{{addOn}}"
+          class="ad-v2-in"
+          value="{{location}}"
+          placeholder="填写教室名或线上会议室"
+          placeholder-class="sk-ph"
+          bindinput="onLocation"
+        ></input>
+        <view wx:else class="ad-v2-in"></view>
+      </view>
+
+      <!-- ④ 参与学员 -->
+      <view wx:if="{{students.length}}" class="ad-v2-sec">
+        <text class="ad-v2-lb">参与学员 <text class="ad-v2-opt">点击勾选</text></text>
+        <view class="ad-v2-chips">
+          <view
+            class="ad-v2-chip {{item.sel ? 'on' : ''}}"
+            hover-class="ad-v2-tap"
+            wx:for="{{students}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="toggleStudent"
+          >
+            <text wx:if="{{item.sel}}" class="ad-v2-ck">✓</text>
+            <text>{{item.name}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view wx:else class="ad-v2-none">
+      <text class="ad-v2-none-t">还没读到可排课程</text>
+      <text class="ad-v2-none-s">{{addErr || '请先在管理端建好课程后再排课'}}</text>
+    </view>
+
+    <view wx:if="{{addErr && courses.length}}" class="ad-v2-err">{{addErr}}</view>
+
+    <view class="ad-v2-acts">
+      <view class="ad-v2-btn" hover-class="ad-v2-tap" bindtap="closeAdd">先不排</view>
+      <view
+        class="ad-v2-btn solid {{(submitting || !courses.length) ? 'is-disabled' : ''}}"
+        hover-class="{{(submitting || !courses.length) ? 'none' : 'ad-v2-tap'}}"
+        bindtap="submitAdd"
+      >{{submitting ? '正在排课…' : '确认排课'}}</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,10 @@
+{
+  "component": true,
+  "styleIsolation": "apply-shared",
+  "usingComponents": {
+    "sk-navbar": "/components/sk-navbar/sk-navbar",
+    "sk-ink-desk": "/components/sk-ink-desk/sk-ink-desk",
+    "sk-deck": "/components/sk-deck/sk-deck",
+    "sk-lamp": "/components/sk-lamp/sk-lamp"
+  }
+}

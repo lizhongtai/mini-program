@@ -25,8 +25,8 @@ page{
 
 /* ---------- 3. 圆角 ---------- */
 page{
-  --r-card:40rpx;  /* 卡片圆角（沿用原命名） */
-  --r-cell:40rpx; --r-inner:28rpx; --r-modal:44rpx; --r-pill:999rpx;
+  --r-card:14px;   /* 卡片圆角（对齐 --sk-r-lg） */
+  --r-cell:14px; --r-inner:10px; --r-modal:16px; --r-pill:999px;
 }
 
 /* ---------- 4. 阴影 ---------- */

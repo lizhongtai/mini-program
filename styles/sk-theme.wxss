@@ -170,12 +170,12 @@ page {
      顶部纸帘改为自带纸纹后，方格必须扛得住 7px 模糊层的对照，
      太淡会让导航条那一段看起来「不是同一张纸」。仍属可忽略级，
      不影响任何承载面上的文字对比度（字都落在 .sk-card/.note 上）。 */
-  --sk-wash-warm: rgba(246, 198, 90, .28);
-  --sk-wash-red: rgba(217, 99, 74, .2);
-  --sk-wash-blue: rgba(95, 127, 168, .22);
-  --sk-wash-green: rgba(92, 140, 106, .18);
-  --sk-rule: rgba(58, 52, 44, .05);       /* 横线格 */
-  --sk-rule-soft: rgba(58, 52, 44, .038); /* 竖线格 */
+  --sk-wash-warm: rgba(246, 198, 90, .15);
+  --sk-wash-red: rgba(217, 99, 74, .10);
+  --sk-wash-blue: rgba(95, 127, 168, .11);
+  --sk-wash-green: rgba(92, 140, 106, .09);
+  --sk-rule: rgba(58, 52, 44, .026);
+  --sk-rule-soft: rgba(58, 52, 44, .02);
 
   /* ═══ 10. 角色令牌 · 顶部纸帘 / 底部渐隐 ═══ */
   --sk-veil-top: rgba(251, 246, 234, .985);
@@ -577,7 +577,38 @@ page {
   --spring: cubic-bezier(.34, 1.56, .64, 1);
   --ease: cubic-bezier(.22, 1, .36, 1);
 
-  background: var(--paper);
+  /* ═══ Design Tokens v2（现代轻手账统一规范）═══ */
+  --sk-fs-h1: 22px;
+  --sk-fs-h2: 16px;
+  --sk-fs-body: 14px;
+  --sk-fs-sub: 13px;
+  --sk-fs-cap: 12px;
+  --sk-fs-badge: 11px;
+  --sk-r-sm: 6px;
+  --sk-r-md: 10px;
+  --sk-r-lg: 14px;
+  --sk-r-sheet: 16px;
+  --sk-r-pill: 999px;
+  --sk-sp-1: 4px;
+  --sk-sp-2: 8px;
+  --sk-sp-3: 12px;
+  --sk-sp-4: 16px;
+  --sk-sp-6: 24px;
+  --sk-bd-weak: rgba(58, 52, 44, .10);
+  --sk-bd: rgba(58, 52, 44, .16);
+  --sk-bd-strong: rgba(58, 52, 44, .30);
+  --sk-elev-1: 0 2px 8px rgba(58, 52, 44, .06);
+  --sk-elev-2: 0 6px 20px rgba(58, 52, 44, .12);
+  --sk-z-veil: 38;
+  --sk-z-foot: 50;
+  --sk-z-nav: 53;
+  --sk-z-tab: 60;
+  --sk-z-modal: 260;
+  --sk-z-toast: 900;
+  --sk-star-on: #e2a92e;
+  --sk-star-off: rgba(58, 52, 44, .18);
+
+  background: transparent;
   color: var(--ink);
   font-family: var(--sk-sans);
   font-size: 14px;
@@ -602,6 +633,9 @@ page {
   z-index: 0;
   pointer-events: none;
   background-color: var(--paper);
+  /* 锁定 GPU 独立合成层，防止真机 switchTab 切换瞬间重新光栅化露出底层亮白 */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
   /* 左缘保护：深色档下 webview 默认边缘可能露出白线，用纸色内阴影遮住 */
   box-shadow: inset 1px 0 0 var(--paper);
   background-image:
@@ -655,16 +689,14 @@ page {
     100vw 100vh,
     100% 100%;
   background-repeat: no-repeat;
-  backdrop-filter: blur(7px) saturate(1.02);
-  -webkit-backdrop-filter: blur(7px) saturate(1.02);
 }
 
 /* 内容层 */
 .sk-body {
   position: relative;
   z-index: 1;
-  padding-left: 20px;
-  padding-right: 20px;
+  padding-left: var(--sk-sp-4);
+  padding-right: var(--sk-sp-4);
   max-width: 100vw;
   overflow-x: hidden;
   box-sizing: border-box;
@@ -699,28 +731,21 @@ page {
   transform: rotate(-1deg);
 }
 
-/* 主卡：2px 墨线 + 微旋第二轮廓 + 硬投影（贴纸感） */
+/* 主卡：现代轻手账（1px 暖墨细描边 + 14px 圆角 + 柔和暖调微投影，去除双层微旋框噪声） */
 .sk-card {
   position: relative;
   background: var(--card);
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 3px 4px 0 var(--sk-line-weak);
+  border: 1px solid var(--sk-bd);
+  border-radius: var(--sk-r-lg);
+  padding: var(--sk-sp-4);
+  box-shadow: var(--sk-elev-1);
   box-sizing: border-box;
+  transition: background .15s var(--ease), border-color .15s var(--ease), box-shadow .15s var(--ease);
 }
 
-.sk-card::before {
-  content: '';
-  position: absolute;
-  left: -4px;
-  right: -4px;
-  top: -4px;
-  bottom: -4px;
-  border: 1.5px solid var(--sk-line-weak);
-  border-radius: 15px;
-  transform: rotate(-.5deg);
-  pointer-events: none;
+.sk-card--h {
+  background: var(--sk-warm-3);
+  border-color: var(--sk-bd-strong);
 }
 
 /* 胶带 */
@@ -739,37 +764,61 @@ page {
   pointer-events: none;
 }
 
-/* 按钮：手绘方章 + 硬投影，按下真实位移 */
+/* 按钮：现代轻手账统一 4 级按钮（无歪斜、10px 圆角、44px 触控底线、干脆按压反馈） */
 .sk-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 11px 18px;
+  min-height: 44px;
+  padding: 10px 18px;
   background: var(--sk-warm-4);
-  border: 1.5px solid var(--ink);
-  border-radius: 3px;
-  font-size: 12.5px;
-  font-weight: 900;
-  box-shadow: 2px 3px 0 var(--sk-line);
-  transform: rotate(-.5deg);
-  transition: transform .15s var(--ease), box-shadow .15s var(--ease);
+  border: 1px solid var(--sk-bd-strong);
+  border-radius: var(--sk-r-md);
+  font-size: var(--sk-fs-body);
+  font-weight: 600;
+  box-shadow: var(--sk-elev-1);
+  transition: transform .14s var(--ease), opacity .14s var(--ease), background .14s var(--ease);
   color: var(--ink);
   box-sizing: border-box;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .sk-btn--h {
-  transform: rotate(-.2deg) translate(2px, 2.5px);
-  box-shadow: 0 0 0 var(--sk-line);
+  opacity: .84;
+  transform: scale(.98);
 }
 
 .sk-btn.solid {
   background: var(--red);
-  /* --sk-white 不随档翻转：深色档 --red 翻成亮陶土 #e07a5f，白字压上去只剩 2.25:1，
-     全站 14 个页面的一级按钮都读不出来。--sk-on-red 才是「实心红底上的字」的配对令牌
-     （深色档转深墨 → 5.38:1），与 homework 页 .k-day 今日红底同一套写法。 */
   color: var(--sk-on-red);
   border-color: var(--red);
+}
+
+.sk-btn.ghost {
+  background: transparent;
+  color: var(--ink2);
+  border-color: var(--sk-bd);
+  box-shadow: none;
+}
+
+.sk-btn.text {
+  background: transparent;
+  border-color: transparent;
+  color: var(--red);
+  box-shadow: none;
+  padding: 0 8px;
+}
+
+.sk-btn--sm {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: var(--sk-fs-sub);
+}
+
+.sk-btn.is-disabled {
+  opacity: .45;
+  pointer-events: none;
 }
 
 .sk-btn.block {
@@ -781,15 +830,15 @@ page {
 .sk-tag {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
-  border: 1.5px solid var(--ink);
-  border-radius: 3px;
-  font-size: 9.5px;
-  font-weight: 900;
+  padding: 2px 8px;
+  border: 1px solid var(--sk-bd-strong);
+  border-radius: var(--sk-r-sm);
+  font-size: var(--sk-fs-cap);
+  font-weight: 600;
   background: var(--card);
-  letter-spacing: .4px;
+  letter-spacing: .2px;
   white-space: nowrap;
-  line-height: 1.5;
+  line-height: 1.45;
   box-sizing: border-box;
 }
 
@@ -827,50 +876,49 @@ page {
 /* 分组标题 */
 .sk-lbl {
   font-family: var(--sk-kai);
-  font-size: 15px;
-  font-weight: 900;
-  color: var(--ink2);
-  margin: 20px 2px 2px;
+  font-size: var(--sk-fs-h2);
+  font-weight: 700;
+  color: var(--ink);
+  margin: 20px 2px 6px;
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;   /* 小字过长时换到第二行，而不是被压缩截断 */
+  flex-wrap: wrap;
   row-gap: 2px;
 }
 
 .sk-lbl .sm {
-  font-size: 10.5px;
+  font-size: var(--sk-fs-cap);
   font-family: var(--sk-sans);
   color: var(--ink3-text);
-  font-weight: 800;
+  font-weight: 600;
   margin-left: 8px;
   letter-spacing: .2px;
-  transform: translateY(-1px);
-  flex-shrink: 0;    /* 省略边界贴住文字实际末尾：不允许 flex 压缩出提前的省略 */
+  flex-shrink: 0;
   max-width: 100%;
 }
 
 .sk-lbl .more {
   margin-left: auto;
-  font-size: 10.5px;
-  font-weight: 900;
+  font-size: var(--sk-fs-cap);
+  font-weight: 700;
   color: var(--red);
-  letter-spacing: .3px;
+  letter-spacing: .2px;
 }
 
 /* 数字徽章 */
 .sk-qstats {
   display: flex;
-  gap: 9px;
+  gap: 10px;
 }
 
 .sk-qs {
   flex: 1;
   background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 8px;
-  padding: 10px 6px 9px;
+  border: 1px solid var(--sk-bd);
+  border-radius: var(--sk-r-md);
+  padding: 12px 8px 10px;
   text-align: center;
-  box-shadow: 2px 2.5px 0 var(--sk-shadow-weak);
+  box-shadow: var(--sk-elev-1);
   position: relative;
   box-sizing: border-box;
 }
@@ -878,18 +926,20 @@ page {
 .sk-qs .num {
   font-family: var(--sk-kai);
   font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   display: block;
 }
 
 .sk-qs .cap {
   display: block;
-  font-size: 8.5px;
-  font-weight: 800;
+  font-size: var(--sk-fs-cap);
+  font-weight: 600;
   color: var(--ink2);
-  margin-top: 4px;
-  letter-spacing: .6px;
-  line-height: 1.4;
+  margin-top: 6px;
+  letter-spacing: .2px;
+  line-height: 1.35;
 }
 
 .sk-qs::after {
@@ -991,8 +1041,8 @@ page {
 
 /* 页面进入：轻微横移 + 微旋（对应原型 pagein） */
 @keyframes sk-pagein {
-  from { opacity: 0; transform: translateX(10px) rotate(.25deg); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* ⚠️ 用 backwards 不用 both：both 会在动画结束后保留 transform，
@@ -1001,56 +1051,48 @@ page {
    backwards 只保留「开始之前」的隐藏态，避免首帧闪一下，
    播完即释放图层——to 帧本身就是页面的自然状态，无需继续持有。 */
 .sk-in {
-  animation: sk-pagein .5s var(--ease) backwards;
-  /* 入场闸门：内联楷体换上之前按住不动（停在 backwards 的隐藏态），
-     放行时第一帧就是终态，看不见「透明→出现」的补帧。
-     值由 components/sk-theme 的根节点通过自定义属性下发 —— .sk-in 长在
-     sk-shell 组件内部，跨组件选择器不可靠，而自定义属性顺着 DOM 继承，
-     天然穿得过组件边界。取不到时回退 running：宁可退回旧行为，
-     也绝不能把整页内容永久按住。详见 sk-theme.js 的 watchFont。 */
-  animation-play-state: var(--sk-font-hold, running);
+  /* 取消整页首帧 opacity:0 淡入与字体等待闸门，彻底消除进页白闪/跳帧 */
+  animation: none;
 }
 
-/* ═══ 便签（跨页共用） ═══ */
+/* ═══ 便签（跨页共用：去除摇晃歪斜，保留暖纸便签温度）═══ */
 .note {
   position: relative;
   background: linear-gradient(178deg, var(--sk-warm-10), var(--sk-warm-11));
-  border: 1.5px solid var(--sk-line-strong);
-  border-radius: 3px;
-  padding: 23px 13px 12px;
-  box-shadow: 2px 3px 0 var(--sk-line-weak);
-  transform: rotate(-.9deg);
-  transition: transform .22s var(--spring), box-shadow .22s;
+  border: 1px solid var(--sk-bd-strong);
+  border-radius: var(--sk-r-md);
+  padding: 16px 14px 14px;
+  box-shadow: var(--sk-elev-1);
+  transition: transform .18s var(--ease), box-shadow .18s;
   box-sizing: border-box;
 }
 
 .note.alt {
-  transform: rotate(.9deg);
   background: linear-gradient(178deg, var(--sk-warm-8), var(--sk-warm-9));
 }
 
 .note-t {
   font-family: var(--sk-kai);
-  font-size: 14px;
-  font-weight: 900;
-  line-height: 1.32;
+  font-size: var(--sk-fs-body);
+  font-weight: 700;
+  line-height: 1.38;
 }
 
 .note-s {
-  font-size: 9px;
+  font-size: var(--sk-fs-cap);
   color: var(--ink2);
-  font-weight: 800;
-  margin-top: 5px;
-  letter-spacing: .3px;
-  line-height: 1.4;
+  font-weight: 600;
+  margin-top: 6px;
+  letter-spacing: .2px;
+  line-height: 1.45;
 }
 
 .note-a {
-  font-size: 9.5px;
-  font-weight: 900;
+  font-size: var(--sk-fs-cap);
+  font-weight: 700;
   color: var(--red);
-  margin-top: 9px;
-  letter-spacing: .3px;
+  margin-top: 10px;
+  letter-spacing: .2px;
   line-height: 1.4;
 }
 
@@ -1065,22 +1107,21 @@ page {
 
 /* 区块副标题（问候语下方那行小字） */
 .greet-sub {
-  font-size: 11px;
+  font-size: var(--sk-fs-sub);
   color: var(--ink2);
-  font-weight: 700;
-  margin-top: 7px;
-  letter-spacing: .2px;
+  font-weight: 500;
+  margin-top: 6px;
+  letter-spacing: .1px;
   line-height: 1.5;
 }
 
 /* ═══ 顶部一行：日期 · 铃铛 · 搜索（与微信胶囊同一水平线） ═══ */
 .tb-date {
-  /* 顶部标题：10 → 12px，与 32px 高的按钮组视觉匹配 */
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--ink2);
-  letter-spacing: 1px;
-  line-height: 1;
+  font-size: var(--sk-fs-body);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: .4px;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1090,23 +1131,22 @@ page {
 .tb-acts {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--ink2);
   flex-shrink: 0;
 }
 
 .tb-ic {
   position: relative;
-  /* 宽高 = 微信右上角胶囊按钮高度（32px），与导航条同高 */
   width: 32px;
   height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid var(--sk-line-weak);
-  border-radius: 10px;
+  border: 1px solid var(--sk-bd);
+  border-radius: var(--sk-r-md);
   background: var(--sk-float-mid);
-  transition: transform .18s var(--spring), border-color .18s;
+  transition: transform .15s var(--ease), border-color .15s, opacity .15s;
   box-sizing: border-box;
   color: var(--ink2);
   font-size: 15px;
@@ -1114,18 +1154,19 @@ page {
 }
 
 .tb-ic--h {
-  border-color: var(--ink);
+  border-color: var(--sk-bd-strong);
   color: var(--ink);
-  transform: rotate(-4deg);
+  opacity: .8;
+  transform: scale(.95);
 }
 
 .tb-ic.wide {
   width: auto;
   height: 32px;
-  padding: 0 11px;
-  font-size: 12px;
-  font-weight: 900;
-  font-family: var(--sk-kai);
+  padding: 0 12px;
+  font-size: var(--sk-fs-sub);
+  font-weight: 600;
+  font-family: var(--sk-sans);
 }
 
 .tb-ic .ico {
@@ -1136,16 +1177,16 @@ page {
 
 .tb-ic .badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 13px;
-  height: 13px;
-  padding: 0 3px;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   background: var(--red);
-  color: var(--sk-white);
-  font-size: 7.5px;
-  font-weight: 900;
-  border-radius: 7px;
+  color: var(--sk-on-red);
+  font-size: var(--sk-fs-badge);
+  font-weight: 700;
+  border-radius: var(--sk-r-pill);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1156,15 +1197,15 @@ page {
 
 /* ═══ 表单（二级页共用） ═══ */
 .sk-field {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .sk-flabel {
-  font-family: var(--sk-kai);
-  font-size: 12px;
-  font-weight: 900;
+  font-family: var(--sk-sans);
+  font-size: var(--sk-fs-sub);
+  font-weight: 600;
   color: var(--ink2);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   display: flex;
   align-items: baseline;
 }
@@ -1176,19 +1217,18 @@ page {
 
 .sk-flabel .hint {
   margin-left: auto;
-  font-size: 9px;
-  color: var(--ink3);
-  font-weight: 700;
+  font-size: var(--sk-fs-cap);
+  color: var(--ink3-text);
+  font-weight: 500;
 }
 
 .sk-input {
   height: 44px;
   background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
+  border: 1px solid var(--sk-bd-strong);
+  border-radius: var(--sk-r-md);
   padding: 0 12px;
-  font-size: 13px;
-  box-shadow: 2px 2.5px 0 var(--sk-shadow-soft);
+  font-size: var(--sk-fs-body);
   box-sizing: border-box;
   width: 100%;
 }
@@ -1197,12 +1237,11 @@ page {
   width: 100%;
   min-height: 110px;
   background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
+  border: 1px solid var(--sk-bd-strong);
+  border-radius: var(--sk-r-md);
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: var(--sk-fs-body);
   line-height: 1.6;
-  box-shadow: 2px 2.5px 0 var(--sk-shadow-soft);
   box-sizing: border-box;
 }
 
@@ -1213,25 +1252,55 @@ page {
   justify-content: space-between;
   gap: 8px;
   background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
+  border: 1px solid var(--sk-bd-strong);
+  border-radius: var(--sk-r-md);
   padding: 0 12px;
-  font-size: 13px;
-  box-shadow: 2px 2.5px 0 var(--sk-shadow-soft);
+  font-size: var(--sk-fs-body);
   box-sizing: border-box;
 }
 
+.sk-pick--h {
+  background: var(--sk-warm-3);
+}
+
 .sk-pick .ph {
-  color: var(--ink3);
+  color: var(--ink3-text);
 }
 
 .sk-pick .arw {
-  color: var(--ink3);
-  font-size: 13px;
+  color: var(--ink3-text);
+  font-size: 14px;
 }
 
 .sk-ph {
-  color: var(--ink3);
+  color: var(--ink3-text);
+}
+
+/* 统一分段胶囊 */
+.sk-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--sk-r-pill);
+  border: 1px solid var(--sk-bd);
+  background: var(--card);
+  color: var(--ink2);
+  font-size: var(--sk-fs-sub);
+  font-weight: 600;
+  box-sizing: border-box;
+  transition: background .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease);
+}
+
+.sk-tab-pill.on {
+  background: var(--ink);
+  color: var(--sk-on-ink);
+  border-color: var(--ink);
+}
+
+.sk-tab-pill--h {
+  opacity: .8;
 }
 
 /* 行式列表（二级页通用） */
@@ -1262,10 +1331,10 @@ page {
 
 .sk-empty .s {
   display: block;
-  font-size: 10px;
-  color: var(--ink3);
-  font-weight: 700;
-  margin-top: 7px;
+  font-size: var(--sk-fs-cap);
+  color: var(--ink3-text);
+  font-weight: 500;
+  margin-top: 8px;
 }
 
 /* 底部固定操作条（二级页） */
@@ -1350,6 +1419,13 @@ page {
     --sk-line: rgba(232, 224, 210, .24);
     --sk-line-strong: rgba(232, 224, 210, .38);
     --sk-line-hair: rgba(232, 224, 210, .1);
+    --sk-bd-weak: rgba(232, 224, 210, .10);
+    --sk-bd: rgba(232, 224, 210, .18);
+    --sk-bd-strong: rgba(232, 224, 210, .34);
+    --sk-elev-1: 0 2px 10px rgba(0, 0, 0, .32);
+    --sk-elev-2: 0 8px 24px rgba(0, 0, 0, .52);
+    --sk-star-on: #e8bd62;
+    --sk-star-off: rgba(232, 224, 210, .18);
 
     /* ── 墨色影：保持暗，仅略微提纯 ── */
     --sk-shadow-weak: rgba(0, 0, 0, .38);
@@ -1801,10 +1877,7 @@ page {
   to { opacity: 1; transform: none; }
 }
 
-.sk-st-1 { animation: skRiseIn .50s cubic-bezier(.2, 1.22, .34, 1) .02s backwards; }
-.sk-st-2 { animation: skRiseIn .52s cubic-bezier(.2, 1.22, .34, 1) .10s backwards; }
-.sk-st-3 { animation: skRiseIn .54s cubic-bezier(.2, 1.22, .34, 1) .18s backwards; }
-.sk-st-4 { animation: skRiseIn .56s cubic-bezier(.2, 1.22, .34, 1) .26s backwards; }
+.sk-st-1, .sk-st-2, .sk-st-3, .sk-st-4 { animation: none; }
 
 /* 2. 朱印砸落仪式动效 */
 @keyframes skStampSlam {
@@ -1905,3 +1978,164 @@ page {
     transition: none !important;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+ * 立体五瓣小红花荣誉勋章（全端共用：作业详情 / 课次详情 / 学员档案）
+ * ═══════════════════════════════════════════════════════════════════ */
+.sk-flw-emblem {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+.sk-flw-emblem.sm {
+  width: 22px;
+  height: 22px;
+}
+.sk-flw-emblem .flw-p {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin-left: -7.5px;
+  margin-top: -7.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8599 0%, #ef233c 65%, #c1121f 100%);
+  box-shadow: inset 0 -1px 2px rgba(130, 0, 15, .35);
+}
+.sk-flw-emblem.sm .flw-p {
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  margin-top: -4.5px;
+}
+.sk-flw-emblem .flw-p.p1 { transform: translate(0, -10px); }
+.sk-flw-emblem .flw-p.p2 { transform: translate(9.5px, -3.1px); }
+.sk-flw-emblem .flw-p.p3 { transform: translate(5.9px, 8.1px); }
+.sk-flw-emblem .flw-p.p4 { transform: translate(-5.9px, 8.1px); }
+.sk-flw-emblem .flw-p.p5 { transform: translate(-9.5px, -3.1px); }
+.sk-flw-emblem.sm .flw-p.p1 { transform: translate(0, -5.8px); }
+.sk-flw-emblem.sm .flw-p.p2 { transform: translate(5.5px, -1.8px); }
+.sk-flw-emblem.sm .flw-p.p3 { transform: translate(3.4px, 4.7px); }
+.sk-flw-emblem.sm .flw-p.p4 { transform: translate(-3.4px, 4.7px); }
+.sk-flw-emblem.sm .flw-p.p5 { transform: translate(-5.5px, -1.8px); }
+.sk-flw-emblem .flw-c {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff59d 0%, #fbbf24 55%, #d97706 100%);
+  border: 1.5px solid #fff7ed;
+  box-sizing: border-box;
+  z-index: 2;
+}
+.sk-flw-emblem.sm .flw-c {
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  margin-top: -3.5px;
+  border-width: 1px;
+}
+
+.flower-medal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 241, 242, .96) 0%, rgba(255, 228, 230, .92) 60%, rgba(254, 243, 199, .85) 100%);
+  border: 1.5px solid rgba(225, 29, 72, .35);
+  box-shadow: 0 4px 14px rgba(225, 29, 72, .12), inset 0 1px 0 rgba(255, 255, 255, .8);
+  overflow: hidden;
+}
+.flower-medal.compact {
+  margin: 8px 0 6px;
+  padding: 9px 12px;
+  gap: 10px;
+}
+.fm-badge {
+  position: relative;
+  width: 44px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fm-ribbon-l, .fm-ribbon-r {
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 16px;
+  background: linear-gradient(180deg, #e11d48, #be123c);
+  border-radius: 0 0 3px 3px;
+  z-index: 0;
+}
+.fm-ribbon-l { left: 10px; transform: rotate(16deg); }
+.fm-ribbon-r { right: 10px; transform: rotate(-16deg); }
+.fm-body { flex: 1; min-width: 0; }
+.fm-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #9f1239;
+  letter-spacing: .3px;
+}
+.fm-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #be123c;
+  opacity: .85;
+}
+.fm-seal {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #e11d48;
+  color: #e11d48;
+  font-size: 14px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-12deg);
+  background: rgba(255, 255, 255, .65);
+  flex-shrink: 0;
+}
+.k-flower-row {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-start;
+}
+.k-flower-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #be123c;
+  background: rgba(255, 241, 242, .92);
+  border: 1.5px solid rgba(225, 29, 72, .35);
+}
+.k-flower-btn.on {
+  color: #fff;
+  background: linear-gradient(135deg, #f43f5e, #dc2626);
+  border-color: #e11d48;
+  box-shadow: 0 3px 10px rgba(225, 29, 72, .28);
+}
+
+/* ═══ 全局重置与语义化工具类（取代废弃的 tokens.wxss）═══ */
+.el-b { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .2px; }
+.el-i { font-style: normal; font-weight: 700; }
+.screen { position: relative; min-height: 100vh; box-sizing: border-box; }
+button { margin: 0; padding: 0; background: none; border: none; line-height: inherit; color: inherit; }
+button::after { border: none; }

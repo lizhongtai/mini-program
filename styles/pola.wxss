@@ -28,7 +28,7 @@
   margin-bottom: 28px;
   background: var(--card);
   border: 1.5px solid var(--sk-x-line-ink-22);
-  border-radius: 3px;
+  border-radius: var(--sk-r-md);
   padding: 10px 9px 14px;
   box-sizing: border-box;
   box-shadow: 2px 4px 0 var(--sk-x-shadow-ink-14), 0 6px 14px var(--sk-shadow-soft);
@@ -62,7 +62,7 @@
   height: auto;
   min-height: 120px; /* 老基础库不支持 aspect-ratio 时的兜底 */
   border: 1.5px solid var(--sk-x-line-ink-22);
-  border-radius: 2px;
+  border-radius: var(--sk-r-sm);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1,9 +1,12 @@
+const { getRole } = require('../../utils/role')
+const tabNav = require('../../utils/tab-nav')
 const { student } = require('../../utils/api')
 const aiIntent = require('../../utils/ai-intent')
 const A = require('../../utils/adapter')
 
 Page({
   data: {
+    denied: false,
     keyword: '',
     list: [],
     total: 0,
@@ -16,6 +19,10 @@ Page({
   onLoad() {
     this._alive = true
     this._reqSeq = 0
+    if ((getRole() || 'student') !== 'teacher') {
+      this.setData({ loading: false, denied: true })
+      return
+    }
     this.load()
   },
 
@@ -24,6 +31,7 @@ Page({
   },
 
   onShow() {
+    if (this.data.denied) return
     aiIntent.greet('/pages/students/students', (it) => this.filterFromAi(it))
   },
 
@@ -40,6 +48,7 @@ Page({
   },
 
   onPullDownRefresh() {
+    if (this.data.denied) { wx.stopPullDownRefresh(); return }
     this.load().finally(() => wx.stopPullDownRefresh())
   },
 
@@ -88,5 +97,9 @@ Page({
     const id = e.currentTarget.dataset.id
     if (!id) return
     wx.navigateTo({ url: '/pages/student-detail/student-detail?id=' + id })
+  },
+
+  goHome() {
+    tabNav.go('/pages/home/home')
   }
 })
