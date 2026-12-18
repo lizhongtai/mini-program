@@ -198,7 +198,7 @@
     <view class="ln-pc-nav" style="padding-top:{{navTop}}px;height:{{navBarH}}px;">
       <view class="ln-pc-back" hover-class="ln-tap" bindtap="changePick">
         <text class="ln-pc-back-ic">‹</text>
-        <text class="ln-pc-back-t">选课</text>
+        <text class="ln-pc-back-t">{{directEntry ? '返回' : '选课'}}</text>
       </view>
       <text class="ln-pc-title">填写课后反馈</text>
       <view class="ln-pc-right"></view>

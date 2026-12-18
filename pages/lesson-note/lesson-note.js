@@ -65,6 +65,7 @@ Page({
   data: {
     denied: false,
     mode: 'pick',
+    directEntry: false,
     loading: true,
     error: '',
 
@@ -113,6 +114,7 @@ Page({
     }
     const id = q && q.id ? Number(q.id) : null
     this._directEntry = Boolean(id)
+    if (this._directEntry) this.setData({ directEntry: true })
     if (id) this.startEdit(id)
     else this.loadCandidates()
   },
@@ -324,7 +326,12 @@ Page({
       this._draft = {}
       this._fieldDraft = {}
       this._syncLeaveAlert(false)
-      this._directEntry = false
+      if (this._directEntry) {
+        const stack = getCurrentPages()
+        if (stack.length > 1) wx.navigateBack()
+        else tabNav.go('/pages/home/home')
+        return
+      }
       this.setData({ mode: 'pick', picked: null, roster: [], notes: [], charCounts: [], extCounts: [] })
       if (!this.data.todo.length && !this.data.done.length) this.loadCandidates()
     }
