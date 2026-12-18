@@ -1025,32 +1025,24 @@
 }
 
 
-/* ═══ 恢复原版「一格一人」分段签到格子（12px/格 + 铅笔分割线，浅/深主题自动适配） ═══ */
-.dc-focus-box .dc-prog .track,
-.dc-prog .track {
-  position: relative !important;
-  flex: 0 0 auto !important;
-  height: 12px !important;
-  border-radius: 4px !important;
-  border: none !important;
-  background: var(--sk-x-fill-ink-12, rgba(58, 52, 44, 0.14)) !important;
-  overflow: hidden !important;
+/* ═══ 独立分段签到格子（一格一人，无伪元素白边遮罩，浅/深主题与三态底色自然融合） ═══ */
+.dc-prog .prog-cells {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
 }
-.dc-prog .fill {
-  position: absolute !important;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: 4px !important;
+.dc-prog .prog-cell {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: rgba(58, 52, 44, 0.14);
+  transition: background-color 0.28s var(--d-spring), transform 0.28s var(--d-spring);
 }
-.dc-prog .track::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 10px, var(--d-card) 10px 12px);
-  border-radius: 4px;
-  pointer-events: none;
+.deck-d.is-dark .dc-prog .prog-cell,
+:host-context(.sk-theme-dark) .dc-prog .prog-cell {
+  background: rgba(232, 224, 210, 0.18);
+}
+.dc-prog .prog-cell.is-on {
+  background: var(--d-red);
 }

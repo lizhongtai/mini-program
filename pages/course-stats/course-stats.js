@@ -408,14 +408,15 @@ Page({
     let cancelledLessons = 0
 
     scheds.forEach((it) => {
-      if (it.status === 4) { cancelledLessons++; return }
+      if (it.status === 5) return
+      if (it.status === 4 || it.status === 6) { cancelledLessons++; return }
       const st = A.toLocal(it.startTime)
       const ed = A.toLocal(it.endTime)
       if (!st) return
       const dk = fmtYmd(st)
       if (dk < from || dk > to) return
-      const mins = ed ? Math.max(0, (ed.getTime() - st.getTime()) / 60000) : (crsDurMap[it.courseId] || 60)
-      const hrs = Math.round(((mins > 0 ? mins : 60) / 60) * 100) / 100
+      // 业务规则：1 课时 = 1 节课（不按分钟/小时折算）
+      const hrs = 1
       const unitPrice = crsPriceMap[it.courseId] || 0
       const stus = Array.isArray(it.students) ? it.students : []
       const billCnt = stus.length || 1

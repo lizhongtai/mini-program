@@ -140,10 +140,19 @@ Component({
     normalizeList(cards) {
       return (cards || []).map((c, idx) => {
         const bayStatus = inferBayStatus(c)
+        const totalCells = Math.max(0, Math.min(8, Number(c.progCells) || 0))
+        const filledCells = totalCells
+          ? Math.max(0, Math.min(totalCells, Math.round(((Number(c.progW) || 0) / 100) * totalCells)))
+          : 0
+        const progCellList = []
+        for (let i = 0; i < totalCells; i++) {
+          progCellList.push({ idx: i, on: i < filledCells })
+        }
         return Object.assign({}, c, {
           bayStatus,
           bayLabel: statusLabelOf(bayStatus),
-          idxNo: idx + 1 < 10 ? '0' + (idx + 1) : String(idx + 1)
+          idxNo: idx + 1 < 10 ? '0' + (idx + 1) : String(idx + 1),
+          progCellList
         })
       })
     },

@@ -118,8 +118,14 @@
           </view>
           <view class="dc-prog" wx:if="{{activeCard.progLabel}}">
             <text class="pl2">签到</text>
-            <view class="track" style="width:{{(activeCard.progCells || 1) * 12}}px">
-              <view class="fill" style="width:{{activeCard.progW}}%;background:{{activeCard.progColor}}"></view>
+            <view class="prog-cells" wx:if="{{activeCard.progCellList && activeCard.progCellList.length}}">
+              <view
+                wx:for="{{activeCard.progCellList}}"
+                wx:for-item="cell"
+                wx:key="idx"
+                class="prog-cell {{cell.on ? 'is-on' : ''}}"
+                style="{{cell.on ? 'background:' + activeCard.progColor : ''}}"
+              ></view>
             </view>
             <text class="pl">{{activeCard.progLabel}}</text>
           </view>

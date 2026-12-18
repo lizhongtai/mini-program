@@ -1,6 +1,7 @@
 const { message } = require('../../utils/api')
 const haptic = require('../../utils/haptic')
 const aiIntent = require('../../utils/ai-intent')
+const subscribe = require('../../utils/subscribe')
 
 Page({
   data: {
@@ -82,8 +83,10 @@ Page({
       const r = await message.subscriptions()
       if (!this._alive) return
       const raw = Array.isArray(r) ? r : ((r && r.items) || [])
+      subscribe.cacheFromSubscriptions(raw)
       const subs = raw.map((s) => this.withAi({
         code: s.templateCode || s.code || s.id,
+        wxTplId: s.weChatTemplateId || '',
         name: s.templateName || s.name || s.title || '提醒',
         desc: s.description || '',
         on: s.enabled !== false && s.subscribed !== false
@@ -126,9 +129,13 @@ Page({
 
   async save() {
     if (this.data.saving || !this.data.subs.length) return
+    const codes = this.data.subs.filter((s) => s.on).map((s) => s.code)
     this.setData({ saving: true })
     try {
-      const codes = this.data.subs.filter((s) => s.on).map((s) => s.code)
+      // 必须在点击事件同步调用链内触发 wx.requestSubscribeMessage
+      if (codes.length) {
+        await subscribe.requestForCodes(codes, this.data.subs)
+      }
       await message.saveSubscriptions(codes)
       if (!this._alive) return
       this._setDirty(false)
